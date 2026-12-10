@@ -1,3 +1,44 @@
 # Tamabot UB-Xa Editor
 
 Paquete inicial de traspaso a Codex. Leer AGENTS.md antes de desarrollar. index.html es el prototipo experimental existente, todavía no validado con el UB-Xa D real. Abrir mediante HTTPS o localhost en un navegador de escritorio compatible con Web MIDI. El botón de simulación no requiere sintetizador.
+
+## Diagnóstico de cutoff
+
+La página [prueba-cutoff.html](prueba-cutoff.html) es una prueba aislada; el prototipo original sigue en `index.html`. Selecciona manualmente entrada, salida y canal. La recepción muestra mensajes RX y el valor NRPN completo; la transmisión se realiza únicamente al pulsar el botón de envío. No lee ni escribe presets. La página puede servirse desde HTTPS o localhost con Chrome/Edge de escritorio. Consulta [la revisión inicial](docs/revision-inicial.md) para fuentes y resultados de la prueba física.
+
+La versión autocontenida `prueba-cutoff.html` conserva la prueba física original. El código del diagnóstico posterior está en `diagnostico/` y comparte el lector NRPN `midi.js` con el editor.
+
+En macOS, las pruebas MIDI se pueden ejecutar desde la raíz con:
+
+```sh
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc tests/midi-test.js
+```
+
+Se comprobaron cutoff y resonancia en ambos sentidos con el diagnóstico.
+
+## Editor MIDI
+
+Sirve la raíz del proyecto con `python3 -m http.server 8766 --bind 127.0.0.1` y abre `http://127.0.0.1:8766/` en Chrome o Edge de escritorio. Pulsa **Activar MIDI** y selecciona los puertos del UB-Xa D y el canal de la parte a editar. Para USB, comprueba **Surface NRPN** y **USB Control → NRPN Tx/Rx**. Para una prueba sin dispositivo, **Simular filtro** mueve los controles en pantalla con la etiqueta SIM.
+
+El editor maneja 24 parámetros continuos del manual del UB-Xa D. Cutoff (NRPN 640) y resonancia (641) se verificaron en ambos sentidos con el diagnóstico USB. La integración usa esas capturas en las pruebas automatizadas. La recepción marca el valor como HW y no lo reenvía. Los cambios hechos en pantalla se agrupan antes de enviarse y se marcan como WEB. El monitor identifica RX y TX. Los demás parámetros se basan en el manual y quedan pendientes de validación física.
+
+La biblioteca guarda los valores conocidos en el navegador y permite importarlos y exportarlos en JSON. Aplicar un sonido actualiza los controles y envía esos parámetros si hay salida seleccionada. La biblioteca no es un volcado completo del preset del sintetizador.
+
+Para repetir la prueba de integración MIDI en macOS, ejecuta desde la raíz:
+
+```sh
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc tests/editor-midi-test.js
+```
+
+**Variaciones** ofrece A/B, interpolación de parámetros continuos compartidos, variación por sección y deshacer/rehacer. Cambiar de puerto o canal reinicia el historial de la sesión. Deshacer un cambio cuyo valor previo se desconocía recupera la indicación de valor desconocido en pantalla. El editor solo puede restaurar en el sintetizador valores que haya conocido antes.
+
+## Lectura del preset activo
+
+Selecciona entrada y salida del UB-Xa D, elige Upper o Lower según la parte y pulsa **Leer preset del UB-Xa D**. El navegador pide acceso SysEx al usar esta función. El volcado actualiza los 24 parámetros del panel y el nombre del sonido. Para guardarlos en la biblioteca, pulsa **Guardar valores conocidos**.
+
+Validado por USB con un UB-Xa D Desktop con firmware 0.3.124. La solicitud Upper devolvió 739 bytes. El lector comprobó la secuencia, la suma de control y el fin del archivo y recuperó cutoff 6644 y resonancia 14643. Este último coincide con el valor enviado en la prueba anterior. El código de modelo y el empaquetado del Desktop se confirmaron con la captura real. Lee los parámetros del panel, sin edición de secuencias ni escritura de bancos.
+
+Prueba reproducible en macOS, con un volcado sintético:
+```sh
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc tests/sysex-test.js
+```
