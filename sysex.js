@@ -189,7 +189,8 @@ function encodeUbxaCopy(dump, bytes) {
   return new Uint8Array(result);
 }
 
-// Fields preceding the firmware-dependent envelope and filter section.
+// Desktop 0.3.124: cross-checked against physical dumps and the UB-Xa VX
+// field mapping, which omits several positions listed in the exchange guide.
 const ATROPHY_FIELDS = [
   ['Velocidad máxima del LFO de interpretación',0,255],
   ['Velocidad máxima del LFO de modulación',0,255],
@@ -206,9 +207,23 @@ const ATROPHY_FIELDS = [
   ['Nota de referencia de osciladores',0,127],
   ['Ajuste de resonancia · 2 polos',0,255],
   ['Ajuste de resonancia · 4 polos',0,255],
-  ['Rango de frecuencia del filtro',0,63],
   ['Frecuencia mínima · 2 polos',0,48],
-  ['Frecuencia mínima · 4 polos',0,48]
+  ['Frecuencia mínima · 4 polos',0,48],
+  ['Filtro · linealidad de ataque',0,63],
+  ['Filtro · linealidad de caída',0,255],
+  ['Filtro · variación de envolvente',0,31],
+  ['Filtro · deriva',0,63],
+  ['Filtro · velocidad de deriva',0,63],
+  ['Filtro · desplazamiento de seguimiento',0,63],
+  ['Filtro · error de voltios por octava',0,63],
+  ['Filtro · deriva de voltios por octava',0,63],
+  ['Filtro · nota de referencia',0,127],
+  ['VCA · sesgo con filtro de 2 polos',0,255],
+  ['VCA · sesgo en unísono',0,255],
+  ['VCA · sesgo principal',0,255],
+  ['VCA · linealidad de ataque',0,63],
+  ['VCA · linealidad de caída',0,96],
+  ['VCA · variación de envolvente',0,31]
 ];
 
 function inspectUbxaAtrophy(bytes, firmware) {
