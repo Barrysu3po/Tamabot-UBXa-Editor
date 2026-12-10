@@ -8,6 +8,8 @@ let input;
 let output;
 let transfer;
 let lastDump;
+let editedBytes;
+let dumpFirmware;
 const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
 
 $('preset-part').onchange = () => {
@@ -25,17 +27,53 @@ function showDump(patch) {
     ? 'Atrophy: ' + patch.sections.atrophyName
     : 'Atrophy: datos conservados en el volcado.';
   lastDump = patch.dump;
+  editedBytes = patch.bytes;
+  dumpFirmware = patch.firmware;
   $('dump-details').hidden = false;
+  $('step-editor').hidden = !sequence?.steps;
+  $('atrophy-editor').hidden = !patch.sections?.panning;
+  $('download-edited').hidden = true;
+  $('dump-edit-status').textContent = '';
+  $('seq-step').replaceChildren(...(sequence?.notes || []).map((_, i) => new Option(String(i + 1), String(i))));
+  $('pan-voice').replaceChildren(...(patch.sections?.panning || []).map((_, i) => new Option(String(i + 1), String(i))));
+  refreshDumpFields();
 }
 
-$('download-dump').onclick = () => {
-  if (!lastDump) return;
-  const url = URL.createObjectURL(new Blob([lastDump], {type:'application/octet-stream'}));
+function refreshDumpFields() {
+  const sections = inspectUbxaSections(editedBytes, dumpFirmware);
+  const notes = sections?.sequence?.notes[Number($('seq-step').value)];
+  $('seq-notes').value = notes ? formatUbxaStep(notes) : '';
+  $('pan-value').value = sections?.panning[Number($('pan-voice').value)] ?? '';
+}
+
+function changeDump(notes, pan) {
+  editedBytes = editUbxaSections(editedBytes, notes, Number($('seq-step').value), Number($('pan-voice').value), pan);
+  refreshDumpFields();
+  $('download-edited').hidden = false;
+  $('dump-edit-status').textContent = 'Cambio aplicado a la copia local.';
+}
+$('seq-step').onchange = $('pan-voice').onchange = refreshDumpFields;
+$('edit-step').onclick = () => {
+  try { changeDump(parseUbxaStep($('seq-notes').value), null); }
+  catch (error) { $('dump-edit-status').textContent = error.message; }
+};
+$('edit-pan').onclick = () => {
+  try { changeDump(null, $('pan-value').valueAsNumber); }
+  catch (error) { $('dump-edit-status').textContent = error.message; }
+};
+
+function downloadDump(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], {type:'application/octet-stream'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'UB-Xa-D.syx';
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$('download-dump').onclick = () => downloadDump(lastDump, 'UB-Xa-D.syx');
+$('download-edited').onclick = () => {
+  try { downloadDump(encodeUbxaCopy(lastDump, editedBytes), 'UB-Xa-D-editado.syx'); }
+  catch (error) { $('dump-edit-status').textContent = error.message; }
 };
 
 function endPresetRead(message) {

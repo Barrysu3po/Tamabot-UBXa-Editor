@@ -25,10 +25,11 @@ function inspectUbxaSections(bytes, firmware) {
   if (bytes.length !== 739 || firmware.join('.') !== '0.3.124') return null;
   const [steps, division, gate, sync] = bytes.slice(667, 671);
   const sequence = steps <= 64 && division <= 6 && gate <= 99 && sync <= 1
-    ? {steps, division, gate, sync}
+    ? {steps, division, gate, sync, notes:Array.from({length:steps}, (_, i) =>
+      Array.from(bytes.slice(155 + i * 8, 163 + i * 8)).filter(value => value !== 255))}
     : null;
   const atrophyName = String.fromCharCode(...bytes.slice(733, 739)).trim();
-  return {sequence, atrophyName:/^[ -~]*$/.test(atrophyName) ? atrophyName : ''};
+  return {sequence, panning:Array.from(bytes.slice(717, 733)), atrophyName:/^[ -~]*$/.test(atrophyName) ? atrophyName : ''};
 }
 
 function requestUbxaPatch(part) {
@@ -64,7 +65,7 @@ function createUbxaPatchReader(part) {
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
       frames.push(...message);
       return {...decodeUbxaPatch(data), firmware, byteLength:length,
-        sections:inspectUbxaSections(data, firmware), dump:new Uint8Array(frames)};
+        sections:inspectUbxaSections(data, firmware), bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
     }
     if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&
         message[3] === 0x7e && message[5] === 0xf7) {
@@ -115,4 +116,70 @@ function createUbxaPatchReader(part) {
     previous = Array.from(message);
     next++;
   };
+}
+
+function formatUbxaStep(notes) {
+  return notes.map(value => String(value & 127) + (value & 128 ? '*' : '')).join(' ');
+}
+
+function parseUbxaStep(text) {
+  const tokens = text.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length > 8) throw new Error('Cada paso admite hasta ocho notas.');
+  return tokens.map(token => {
+    if (!/^\d{1,3}\*?$/.test(token)) throw new Error('Escribe números MIDI separados por espacios.');
+    const flag = token.endsWith('*');
+    const note = Number(flag ? token.slice(0, -1) : token);
+    if (note > 127 || (flag && note === 127)) throw new Error('Nota MIDI fuera del rango del paso.');
+    return note + (flag ? 128 : 0);
+  });
+}
+
+function editUbxaSections(bytes, notes, step, voice, pan) {
+  if (bytes.length !== 739) throw new Error('Formato de preset no compatible.');
+  const copy = bytes.slice();
+  if (notes !== null) {
+    if (!Number.isInteger(step) || step < 0 || step >= copy[667] || step >= 64 ||
+        notes.length > 8 || notes.some(value => !Number.isInteger(value) || value < 0 || value > 254)) {
+      throw new Error('Paso no válido.');
+    }
+    const offset = 155 + step * 8;
+    copy.fill(255, offset, offset + 8);
+    copy.set(notes, offset);
+  }
+  if (pan !== null) {
+    if (!Number.isInteger(voice) || voice < 0 || voice > 15 || !Number.isInteger(pan) || pan < 0 || pan > 255) {
+      throw new Error('Panorama fuera de rango.');
+    }
+    copy[717 + voice] = pan;
+  }
+  return copy;
+}
+
+function encodeUbxaCopy(dump, bytes) {
+  const result = [];
+  let start = 0;
+  let offset = 0;
+  for (let end = 0; end < dump.length; end++) {
+    if (dump[end] !== 247) continue;
+    const frame = Array.from(dump.slice(start, end + 1));
+    start = end + 1;
+    if (frame[8] === 116 && frame[9] === 7 && frame[10] === 2) {
+      let i = 13;
+      while (i < frame.length - 2) {
+        const count = Math.min(7, frame.length - i - 3);
+        let mask = 0;
+        for (let j = 0; j < count; j++) {
+          const value = bytes[offset++] ?? 0;
+          mask |= (value >> 7) << j;
+          frame[i + j + 1] = value & 127;
+        }
+        frame[i] = mask;
+        i += count + 1;
+      }
+      frame[frame.length - 2] = frame.slice(11, -2).reduce((a, b) => a ^ b, 0);
+    }
+    result.push(...frame);
+  }
+  if (offset < bytes.length) throw new Error('La copia SysEx está incompleta.');
+  return new Uint8Array(result);
 }
