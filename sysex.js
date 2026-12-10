@@ -13,6 +13,10 @@ const PATCH_WORDS = {
 
 function patchFileName(target) {
   if (target === 'Upper' || target === 'Lower') return (target + ' Patch').padEnd(16);
+  if (target && Object.hasOwn(target, 'profile')) {
+    if (!Number.isInteger(target.profile) || target.profile < 0 || target.profile > 7) throw new Error('Elige un perfil Atrophy de 0 a 7.');
+    return ('AtrophyX ' + target.profile).padEnd(16);
+  }
   const {bank, slot} = target;
   if (!['A', 'B', 'C', 'D'].includes(bank) || !Number.isInteger(slot) || slot < 1 || slot > 128) {
     throw new Error('Selecciona un banco de A a D y un número de 1 a 128.');
@@ -28,8 +32,7 @@ function inspectUbxaSections(bytes, firmware) {
     ? {steps, division, gate, sync, notes:Array.from({length:steps}, (_, i) =>
       Array.from(bytes.slice(155 + i * 8, 163 + i * 8)).filter(value => value !== 255))}
     : null;
-  const atrophyName = String.fromCharCode(...bytes.slice(733, 739)).trim();
-  return {sequence, panning:Array.from(bytes.slice(717, 733)), atrophyName:/^[ -~]*$/.test(atrophyName) ? atrophyName : ''};
+  return {sequence, ...inspectUbxaAtrophy(bytes, firmware)};
 }
 
 function requestUbxaPatch(part) {
@@ -51,6 +54,7 @@ function decodeUbxaPatch(bytes) {
 
 function createUbxaPatchReader(part) {
   const expectedName = patchFileName(part);
+  const profile = typeof part === 'object' && Object.hasOwn(part, 'profile');
   let length;
   let previous;
   let next = 0;
@@ -64,8 +68,9 @@ function createUbxaPatchReader(part) {
       if (length === undefined) return;
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
       frames.push(...message);
-      return {...decodeUbxaPatch(data), firmware, byteLength:length,
-        sections:inspectUbxaSections(data, firmware), bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
+      const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
+      return {...(profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data)), firmware,
+        byteLength:length, sections, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
     }
     if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&
         message[3] === 0x7e && message[5] === 0xf7) {
@@ -83,7 +88,7 @@ function createUbxaPatchReader(part) {
         throw new Error('Cabecera SysEx no compatible.');
       }
       length = message.slice(16, 20).reduce((size, value, i) => size + value * 128 ** i, 0);
-      if (length < 108 || length > 16384) throw new Error('Tamaño de preset no compatible.');
+      if (profile ? length !== 54 : length < 108 || length > 16384) throw new Error('Tamaño de preset no compatible.');
       firmware = Array.from(message.slice(36, -1));
       if (!frames.length) frames.push(...message);
       return;
@@ -135,7 +140,7 @@ function parseUbxaStep(text) {
 }
 
 function editUbxaSections(bytes, notes, step, voice, pan) {
-  if (bytes.length !== 739) throw new Error('Formato de preset no compatible.');
+  if (bytes.length !== 739 && (bytes.length !== 54 || notes !== null)) throw new Error('Formato de preset no compatible.');
   const copy = bytes.slice();
   if (notes !== null) {
     if (!Number.isInteger(step) || step < 0 || step >= copy[667] || step >= 64 ||
@@ -150,7 +155,7 @@ function editUbxaSections(bytes, notes, step, voice, pan) {
     if (!Number.isInteger(voice) || voice < 0 || voice > 15 || !Number.isInteger(pan) || pan < 0 || pan > 255) {
       throw new Error('Panorama fuera de rango.');
     }
-    copy[717 + voice] = pan;
+    copy[copy.length - 22 + voice] = pan;
   }
   return copy;
 }
@@ -182,4 +187,48 @@ function encodeUbxaCopy(dump, bytes) {
   }
   if (offset < bytes.length) throw new Error('La copia SysEx está incompleta.');
   return new Uint8Array(result);
+}
+
+// Fields preceding the firmware-dependent envelope and filter section.
+const ATROPHY_FIELDS = [
+  ['Velocidad máxima del LFO de interpretación',0,255],
+  ['Velocidad máxima del LFO de modulación',0,255],
+  ['Inversión de onda y modulación del filtro (máscara)',0,3],
+  ['Oscilador 1 · ancho de pulso mínimo',0,255],
+  ['Oscilador 1 · ancho de pulso máximo',127,255],
+  ['Oscilador 2 · ancho de pulso mínimo',0,255],
+  ['Oscilador 2 · ancho de pulso máximo',127,255],
+  ['Desplazamiento de modulación de pulso',0,255],
+  ['Deriva de osciladores',0,63],
+  ['Error de seguimiento de osciladores',0,31],
+  ['Velocidad de deriva de osciladores',0,63],
+  ['Variación de seguimiento de osciladores',0,63],
+  ['Nota de referencia de osciladores',0,127],
+  ['Ajuste de resonancia · 2 polos',0,255],
+  ['Ajuste de resonancia · 4 polos',0,255],
+  ['Rango de frecuencia del filtro',0,63],
+  ['Frecuencia mínima · 2 polos',0,48],
+  ['Frecuencia mínima · 4 polos',0,48]
+];
+
+function inspectUbxaAtrophy(bytes, firmware) {
+  if (![54,739].includes(bytes.length) || firmware.join('.') !== '0.3.124') return null;
+  const base = bytes.length - 54;
+  const atrophyName = String.fromCharCode(...bytes.slice(base + 48)).trim();
+  return {
+    atrophyName:/^[ -~]*$/.test(atrophyName) ? atrophyName : '',
+    atrophyValues:Array.from(bytes.slice(base, base + ATROPHY_FIELDS.length)),
+    panning:Array.from(bytes.slice(base + 32, base + 48))
+  };
+}
+
+function editUbxaAtrophy(bytes, firmware, field, value) {
+  const definition = ATROPHY_FIELDS[field];
+  const sections = inspectUbxaAtrophy(bytes, firmware);
+  if (!definition || !sections || !Number.isInteger(value) || value < definition[1] || value > definition[2]) {
+    throw new Error('Valor de Atrophy fuera de rango.');
+  }
+  const copy = bytes.slice();
+  copy[copy.length - 54 + field] = value;
+  return copy;
 }

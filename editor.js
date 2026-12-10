@@ -74,7 +74,9 @@ $('audition-play').onclick = () => {
 const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
 
 $('preset-part').onchange = () => {
-  const bank = $('preset-part').value === 'bank';
+  const selection = $('preset-part').value;
+  const bank = selection === 'bank';
+  $('profile-label').hidden = selection !== 'atrophy';
   $('bank-label').hidden = $('slot-label').hidden = !bank;
 };
 
@@ -89,6 +91,8 @@ function showDump(patch) {
     : 'Atrophy: datos conservados en el volcado.';
   if (audition) endAudition('Escucha detenida al leer otro preset.', true);
   originalPanning = patch.sections?.panning;
+  $('atrophy-field').replaceChildren(...(patch.sections?.atrophyValues || []).map((value, i) =>
+    new Option(ATROPHY_FIELDS[i][0], String(i))));
   lastDump = patch.dump;
   editedBytes = patch.bytes;
   dumpFirmware = patch.firmware;
@@ -104,9 +108,18 @@ function showDump(patch) {
 
 function refreshDumpFields() {
   const sections = inspectUbxaSections(editedBytes, dumpFirmware);
+  const atrophy = sections || inspectUbxaAtrophy(editedBytes, dumpFirmware);
+  const id = Number($('atrophy-field').value);
+  if (atrophy?.atrophyValues && ATROPHY_FIELDS[id]) {
+    const field = $('atrophy-value');
+    const [, min, max] = ATROPHY_FIELDS[id];
+    field.min = min;
+    field.max = max;
+    field.value = atrophy.atrophyValues[id];
+  }
   const notes = sections?.sequence?.notes[Number($('seq-step').value)];
   $('seq-notes').value = notes ? formatUbxaStep(notes) : '';
-  $('pan-value').value = sections?.panning[Number($('pan-voice').value)] ?? '';
+  $('pan-value').value = atrophy?.panning[Number($('pan-voice').value)] ?? '';
 }
 
 function changeDump(notes, pan) {
@@ -115,7 +128,18 @@ function changeDump(notes, pan) {
   $('download-edited').hidden = false;
   $('dump-edit-status').textContent = 'Cambio aplicado a la copia local.';
 }
-$('seq-step').onchange = $('pan-voice').onchange = refreshDumpFields;
+$('seq-step').onchange = $('pan-voice').onchange = $('atrophy-field').onchange = refreshDumpFields;
+$('edit-atrophy').onclick = () => {
+  try {
+    editedBytes = editUbxaAtrophy(editedBytes, dumpFirmware,
+      Number($('atrophy-field').value), $('atrophy-value').valueAsNumber);
+    refreshDumpFields();
+    $('download-edited').hidden = false;
+    $('dump-edit-status').textContent = 'Parámetro Atrophy aplicado a la copia local.';
+  } catch (error) {
+    $('dump-edit-status').textContent = error.message;
+  }
+};
 $('edit-step').onclick = () => {
   try { changeDump(parseUbxaStep($('seq-notes').value), null); }
   catch (error) { $('dump-edit-status').textContent = error.message; }
@@ -159,14 +183,16 @@ function receivePreset(data) {
   try {
     const patch = transfer.read(data);
     if (!patch) return;
-    clearVariations();
-    for (const [id, value] of Object.entries(patch.values)) show(Number(id), value, 'HW');
-    if (patch.name) $('patch-name').value = patch.name;
+    if (patch.values) {
+      clearVariations();
+      for (const [id, value] of Object.entries(patch.values)) show(Number(id), value, 'HW');
+      if (patch.name) $('patch-name').value = patch.name;
+    }
     showDump(patch);
     const label = patch.name || transfer.label;
     if (transfer.stored) log('El volcado del banco se cargó en el editor.');
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
-    endPresetRead('Preset leído: ' + label);
+    endPresetRead((transfer.profile ? 'Perfil Atrophy leído: ' : 'Preset leído: ') + label);
   } catch (error) {
     endPresetRead(error.message);
   }
@@ -179,8 +205,12 @@ $('read-preset').onclick = async () => {
   const ch = channel();
   const selection = $('preset-part').value;
   const stored = selection === 'bank';
-  const part = stored ? {bank:$('preset-bank').value, slot:Number($('preset-slot').value)} : selection;
-  const label = stored ? part.bank + String(part.slot).padStart(3, '0') : part;
+  const profile = selection === 'atrophy';
+  let part = selection;
+  if (stored) part = {bank:$('preset-bank').value, slot:$('preset-slot').valueAsNumber};
+  if (profile) part = {profile:$('atrophy-profile').valueAsNumber};
+  const label = stored ? part.bank + String(part.slot).padStart(3, '0') :
+    profile ? 'Atrophy ' + part.profile : part;
   $('read-preset').disabled = $('preset-part').disabled = true;
   try {
     const request = requestUbxaPatch(part);
@@ -199,7 +229,7 @@ $('read-preset').onclick = async () => {
     }
     $('read-preset').disabled = true;
     transfer = {
-      label, stored,
+      label, stored, profile,
       read:createUbxaPatchReader(part),
       timer:setTimeout(() => endPresetRead('El UB-Xa D no completó la respuesta SysEx.'), 5000)
     };
