@@ -11,9 +11,24 @@ const PATCH_WORDS = {
   640:54, 641:56, 642:58, 643:60
 };
 
-function patchFileName(part) {
-  if (part !== 'Upper' && part !== 'Lower') throw new Error('Parte no válida.');
-  return (part + ' Patch').padEnd(16);
+function patchFileName(target) {
+  if (target === 'Upper' || target === 'Lower') return (target + ' Patch').padEnd(16);
+  const {bank, slot} = target;
+  if (!['A', 'B', 'C', 'D'].includes(bank) || !Number.isInteger(slot) || slot < 1 || slot > 128) {
+    throw new Error('Selecciona un banco de A a D y un número de 1 a 128.');
+  }
+  return ('PatchX ' + bank + String(slot - 1).padStart(3, '0')).padEnd(16);
+}
+
+function inspectUbxaSections(bytes, firmware) {
+  // Offsets checked against the Desktop's 739-byte 0.3.124 dump.
+  if (bytes.length !== 739 || firmware.join('.') !== '0.3.124') return null;
+  const [steps, division, gate, sync] = bytes.slice(667, 671);
+  const sequence = steps <= 64 && division <= 6 && gate <= 99 && sync <= 1
+    ? {steps, division, gate, sync}
+    : null;
+  const atrophyName = String.fromCharCode(...bytes.slice(733, 739)).trim();
+  return {sequence, atrophyName:/^[ -~]*$/.test(atrophyName) ? atrophyName : ''};
 }
 
 function requestUbxaPatch(part) {
@@ -40,13 +55,20 @@ function createUbxaPatchReader(part) {
   let next = 0;
   let firmware = [];
   const data = [];
+  const frames = [];
   return function receive(message) {
     const eof = message.length === 6 && message[0] === 0xf0 &&
       message[1] === 0x7e && message[3] === 0x7b && message[5] === 0xf7;
     if (eof) {
       if (length === undefined) return;
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
-      return {...decodeUbxaPatch(data), firmware, byteLength:length};
+      frames.push(...message);
+      return {...decodeUbxaPatch(data), firmware, byteLength:length,
+        sections:inspectUbxaSections(data, firmware), dump:new Uint8Array(frames)};
+    }
+    if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&
+        message[3] === 0x7e && message[5] === 0xf7) {
+      throw new Error('El UB-Xa D rechazó la solicitud de lectura.');
     }
     if (!UBXA_D_FILE.every((byte, index) => byte === message[index])) return;
     if (message.at(-1) !== 0xf7 || message.slice(1, -1).some(value => value > 127)) {
@@ -62,6 +84,7 @@ function createUbxaPatchReader(part) {
       length = message.slice(16, 20).reduce((size, value, i) => size + value * 128 ** i, 0);
       if (length < 108 || length > 16384) throw new Error('Tamaño de preset no compatible.');
       firmware = Array.from(message.slice(36, -1));
+      if (!frames.length) frames.push(...message);
       return;
     }
     if (message[10] !== 2 || length === undefined) return;
@@ -88,6 +111,7 @@ function createUbxaPatchReader(part) {
       }
       data.length = length;
     }
+    frames.push(...message);
     previous = Array.from(message);
     next++;
   };

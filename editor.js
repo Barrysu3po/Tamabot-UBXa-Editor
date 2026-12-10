@@ -7,6 +7,36 @@ let access;
 let input;
 let output;
 let transfer;
+let lastDump;
+const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
+
+$('preset-part').onchange = () => {
+  const bank = $('preset-part').value === 'bank';
+  $('bank-label').hidden = $('slot-label').hidden = !bank;
+};
+
+function showDump(patch) {
+  const sequence = patch.sections?.sequence;
+  $('sequence-info').textContent = sequence
+    ? 'Secuencia: ' + sequence.steps + ' pasos · ' + divisions[sequence.division] +
+      ' · Gate ' + sequence.gate + '/99 · ' + (sequence.sync ? 'Retrigger' : 'Global')
+    : 'Secuencia: datos conservados en el volcado.';
+  $('atrophy-info').textContent = patch.sections?.atrophyName
+    ? 'Atrophy: ' + patch.sections.atrophyName
+    : 'Atrophy: datos conservados en el volcado.';
+  lastDump = patch.dump;
+  $('dump-details').hidden = false;
+}
+
+$('download-dump').onclick = () => {
+  if (!lastDump) return;
+  const url = URL.createObjectURL(new Blob([lastDump], {type:'application/octet-stream'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'UB-Xa-D.syx';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 
 function endPresetRead(message) {
   if (transfer) clearTimeout(transfer.timer);
@@ -24,7 +54,9 @@ function receivePreset(data) {
     clearVariations();
     for (const [id, value] of Object.entries(patch.values)) show(Number(id), value, 'HW');
     if (patch.name) $('patch-name').value = patch.name;
-    const label = patch.name || transfer.part;
+    showDump(patch);
+    const label = patch.name || transfer.label;
+    if (transfer.stored) log('El volcado del banco se cargó en el editor.');
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
     endPresetRead('Preset leído: ' + label);
   } catch (error) {
@@ -37,9 +69,13 @@ $('read-preset').onclick = async () => {
   const source = input.id;
   const target = output.id;
   const ch = channel();
-  const part = $('preset-part').value;
+  const selection = $('preset-part').value;
+  const stored = selection === 'bank';
+  const part = stored ? {bank:$('preset-bank').value, slot:Number($('preset-slot').value)} : selection;
+  const label = stored ? part.bank + String(part.slot).padStart(3, '0') : part;
   $('read-preset').disabled = $('preset-part').disabled = true;
   try {
+    const request = requestUbxaPatch(part);
     if (!access.sysexEnabled) {
       const upgraded = await navigator.requestMIDIAccess({sysex:true});
       if (input?.id !== source || output?.id !== target || channel() !== ch) {
@@ -55,12 +91,12 @@ $('read-preset').onclick = async () => {
     }
     $('read-preset').disabled = true;
     transfer = {
-      part,
+      label, stored,
       read:createUbxaPatchReader(part),
       timer:setTimeout(() => endPresetRead('El UB-Xa D no completó la respuesta SysEx.'), 5000)
     };
-    $('preset-status').textContent = 'Leyendo el preset ' + part + '…';
-    output.send(requestUbxaPatch(part));
+    $('preset-status').textContent = 'Leyendo el preset ' + label + '…';
+    output.send(request);
   } catch (error) {
     endPresetRead('No se pudo leer el preset: ' + error.message);
   }
