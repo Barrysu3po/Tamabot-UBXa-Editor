@@ -6,10 +6,14 @@
 <label>Paso<select id="seq-step"></select></label>
 <label>Notas MIDI<input id="seq-notes" maxlength="40"></label>
 <p>Separa las notas con espacios. El asterisco conserva la bandera del archivo original.</p>
-<button id="edit-step">Aplicar paso a la copia</button></div>
+<button id="edit-step">Aplicar paso a la copia</button>
+<div class="bar"><label>Tempo<input id="audition-tempo" type="number" min="40" max="240" value="120"></label>
+<label><input id="audition-tie" type="checkbox">Ligar notas repetidas consecutivas al escuchar</label>
+<button id="audition-play">Escuchar copia por MIDI</button><button id="audition-stop" disabled>Detener escucha</button></div>
+<p id="audition-status" role="status">Usa el sonido activo del sintetizador para escuchar las notas de la copia.</p></div>
 <div id="atrophy-editor" hidden><label>Voz<select id="pan-voice"></select></label>
 <label>Panorama (0–255)<input id="pan-value" type="number" min="0" max="255"></label>
-<button id="edit-pan">Aplicar panorama a la copia</button></div>
+<button id="edit-pan">Aplicar panorama a la copia</button> <button id="reset-pan">Restaurar panorama original</button></div>
 <p id="dump-edit-status" role="status"></p>
 <button id="download-dump">Descargar volcado original</button>
 <button id="download-edited" hidden>Exportar copia editada</button></section>
@@ -25,5 +29,6 @@
 <script src="editor-parameters.js"></script>
 <script src="editor-midi.js"></script>
 <script src="sysex.js"></script>
+<script src="audition.js"></script>
 <script src="editor.js"></script>
 </html>

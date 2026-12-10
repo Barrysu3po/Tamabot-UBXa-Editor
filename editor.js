@@ -10,6 +10,67 @@ let transfer;
 let lastDump;
 let editedBytes;
 let dumpFirmware;
+let originalPanning;
+let audition;
+
+function endAudition(message, interrupt = false) {
+  if (audition) {
+    clearTimeout(audition.timer);
+    if (interrupt && audition.port.state === 'connected') {
+      for (const note of audition.active) {
+        try { audition.port.send([0x80 | audition.channel, note, 0]); }
+        catch (_) { break; }
+      }
+    }
+    audition = undefined;
+  }
+  $('audition-play').disabled = !!transfer;
+  $('audition-stop').disabled = true;
+  $('audition-status').textContent = message;
+}
+$('audition-stop').onclick = () => endAudition('Escucha detenida.', true);
+$('audition-play').onclick = () => {
+  if (audition || transfer) return;
+  if (output?.state !== 'connected') {
+    $('audition-status').textContent = 'Selecciona la salida MIDI del UB-Xa D.';
+    return;
+  }
+  try {
+    const {events, duration} = buildAudition(inspectUbxaSections(editedBytes, dumpFirmware)?.sequence,
+      $('audition-tempo').valueAsNumber, $('audition-tie').checked, channel());
+    if (!events.length) throw new Error('La secuencia solo contiene pausas.');
+    const start = performance.now() + 40;
+    const port = output;
+    const ch = channel();
+    audition = {port, channel:ch, active:new Set(), timer:undefined};
+    let position = 0;
+    function tick() {
+      if (port.state !== 'connected') return endAudition('Se desconectó la salida MIDI.');
+      try {
+        while (position < events.length && start + events[position].at <= performance.now() + 1) {
+          const {bytes} = events[position++];
+          port.send(bytes);
+          if ((bytes[0] & 0xf0) === 0x90) audition.active.add(bytes[1]);
+          else audition.active.delete(bytes[1]);
+        }
+        const next = position < events.length ? events[position].at : duration;
+        if (position === events.length && performance.now() >= start + duration) {
+          log('TX · Escucha MIDI · ' + events.length + ' mensajes de nota · canal ' + (ch + 1));
+          return endAudition('Escucha terminada. ' + events.length + ' mensajes MIDI de nota.');
+        }
+        audition.timer = setTimeout(tick, Math.max(1, start + next - performance.now()));
+      } catch (error) {
+        endAudition('No se pudo completar la escucha: ' + error.message, true);
+      }
+    }
+    $('audition-play').disabled = true;
+    $('audition-stop').disabled = false;
+    $('audition-status').textContent = 'Enviando notas MIDI…';
+    tick();
+  } catch (error) {
+    endAudition(error.message, true);
+  }
+};
 const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
 
 $('preset-part').onchange = () => {
@@ -26,6 +87,8 @@ function showDump(patch) {
   $('atrophy-info').textContent = patch.sections?.atrophyName
     ? 'Atrophy: ' + patch.sections.atrophyName
     : 'Atrophy: datos conservados en el volcado.';
+  if (audition) endAudition('Escucha detenida al leer otro preset.', true);
+  originalPanning = patch.sections?.panning;
   lastDump = patch.dump;
   editedBytes = patch.bytes;
   dumpFirmware = patch.firmware;
@@ -56,6 +119,13 @@ $('seq-step').onchange = $('pan-voice').onchange = refreshDumpFields;
 $('edit-step').onclick = () => {
   try { changeDump(parseUbxaStep($('seq-notes').value), null); }
   catch (error) { $('dump-edit-status').textContent = error.message; }
+};
+$('reset-pan').onclick = () => {
+  originalPanning.forEach((value, voice) => {
+    editedBytes = editUbxaSections(editedBytes, null, 0, voice, value);
+  });
+  refreshDumpFields();
+  $('dump-edit-status').textContent = 'Panorama original restaurado en la copia.';
 };
 $('edit-pan').onclick = () => {
   try { changeDump(null, $('pan-value').valueAsNumber); }
@@ -103,7 +173,7 @@ function receivePreset(data) {
 }
 
 $('read-preset').onclick = async () => {
-  if (!input || !output || transfer || $('read-preset').disabled) return;
+  if (!input || !output || audition || transfer || $('read-preset').disabled) return;
   const source = input.id;
   const target = output.id;
   const ch = channel();
@@ -181,6 +251,7 @@ function edit(id, value) {
 }
 
 function resetConnection() {
+  if (audition) endAudition('Escucha detenida por un cambio de puerto o canal.', true);
   if (transfer) endPresetRead('Lectura cancelada por un cambio de puerto o canal.');
   clearVariations();
   midi.configure(channel(), output);
