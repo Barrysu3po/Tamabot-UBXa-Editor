@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UB-Xa D · Prueba de cutoff</title><style>
+body{font:16px system-ui,sans-serif;background:#111923;color:#ecf3fa;max-width:820px;margin:auto;padding:24px;line-height:1.5}h1{margin-bottom:0}p{color:#bdccdb}section{background:#1b2939;border:1px solid #3c5269;border-radius:10px;padding:18px;margin:16px 0}label{display:inline-grid;gap:6px;margin:6px 12px 6px 0}button,select,input{font:inherit;padding:9px;border-radius:6px;border:1px solid #718ba3;background:#25394d;color:white}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}input[type=range]{width:min(100%,400px);padding:0}output{font-weight:bold;font-size:1.3em}pre{background:#09111a;padding:14px;min-height:120px;max-height:300px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere} .warning{border-left:4px solid #e6bd67;padding-left:12px} .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+</style></head><body><h1>Prueba MIDI · cutoff</h1><p>Diagnóstico experimental para el Behringer UB-Xa D. No recupera presets ni guarda sonidos.</p>
+<section><h2>1. Conexión</h2><button id="connect">Activar MIDI</button><div class="row"><label>Entrada MIDI<select id="input" disabled><option value="">— elegir —</option></select></label><label>Salida MIDI<select id="output" disabled><option value="">— elegir —</option></select></label><label>Canal<select id="channel"></select></label></div><p id="status" role="status">Sin conectar. No se envían mensajes al activar MIDI.</p></section>
+<section><h2>2. Recibir del sintetizador</h2><p>Mueve lentamente el cutoff físico. El valor aparecerá cuando se reciba un mensaje NRPN completo en el canal seleccionado. El monitor muestra los datos aunque no se interpreten.</p><output id="received">Valor recibido: desconocido</output><p><button id="simulate">Probar recepción simulada</button></p></section>
+<section><h2>3. Enviar al sintetizador</h2><p class="warning">Enviar cambia temporalmente el sonido que estás escuchando. No guarda ni sobrescribe presets. Mover el control por sí solo no envía nada.</p><label>Valor a enviar <input id="value" type="range" min="0" max="16383" value="8192"><span id="pending">8192</span></label><p><button id="send" disabled>Enviar cutoff una vez</button></p><p id="sent">Aún no se ha enviado ningún valor.</p></section>
+<section><h2>Monitor MIDI</h2><p>RX: entrada del sintetizador. TX: datos enviados. La simulación no usa la salida MIDI.</p><button id="clear">Borrar monitor</button><pre id="log" aria-live="polite"></pre></section>
+<script>
+'use strict';
+function encodeNrpn(channel, parameter, value) {
+  if (![channel, parameter, value].every(Number.isInteger) || channel < 0 || channel > 15 || parameter < 0 || parameter > 16383 || value < 0 || value > 16383) throw new RangeError('Valor MIDI fuera de rango');
+  const status = 0xb0 | channel;
+  return [[status,99,parameter >> 7],[status,98,parameter & 127],[status,6,value >> 7],[status,38,value & 127]];
+}
+function createNrpnDecoder(onValue) {
+  const states = Array.from({length:16}, () => ({msb:null, lsb:null, value:null}));
+  return function (data) {
+    if (data.length !== 3 || (data[0] & 0xf0) !== 0xb0 || data[1] > 127 || data[2] > 127) return;
+    const channel = data[0] & 15, s = states[channel], cc = data[1], value = data[2];
+    if (cc === 99) { s.msb=value; s.lsb=null; s.value=null; }
+    else if (cc === 98) { s.lsb=value; s.value=null; }
+    else if (cc === 100 || cc === 101) { s.msb=s.lsb=s.value=null; }
+    else if (cc === 6) { s.value=value; }
+    else if (cc === 38 && s.msb !== null && s.lsb !== null && s.value !== null && !(s.msb === 127 && s.lsb === 127)) {
+      onValue(channel, (s.msb << 7) | s.lsb, (s.value << 7) | value);
+      s.value=null;
+    }
+  };
+}
+
+'use strict';
+const el = id => document.getElementById(id);
+let access, input, output;
+let decode = makeDecoder();
+function log(text) { el('log').textContent = (new Date().toLocaleTimeString() + ' ' + text + '\n' + el('log').textContent).slice(0,20000); }
+function makeDecoder() { return createNrpnDecoder((channel,id,value) => { if (channel === Number(el('channel').value) && id === 640) { el('received').textContent = 'Valor recibido: ' + value; log('RX interpretado: cutoff ' + value + ', canal ' + (channel+1)); } }); }
+function resetReceived() { decode=makeDecoder(); el('received').textContent='Valor recibido: desconocido'; }
+function receive(data, source) { const bytes=Array.from(data); log(source + ' ' + bytes.map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' ')); decode(bytes); }
+function bind() {
+  if (input) input.onmidimessage=null;
+  input=access.inputs.get(el('input').value); output=access.outputs.get(el('output').value); resetReceived();
+  if(input) input.onmidimessage=e=>receive(e.data,'RX');
+  el('send').disabled=!output || output.state!=='connected';
+  el('status').textContent='Entrada: '+(input?.name || 'sin seleccionar')+' · Salida: '+(output?.name || 'sin seleccionar')+'.';
+}
+function ports() {
+  for(const [id,collection] of [['input',access.inputs],['output',access.outputs]]) {
+    const select=el(id), old=select.value;
+    select.replaceChildren(new Option('— elegir —',''));
+    for(const port of collection.values()) if(port.state==='connected') select.add(new Option(port.name || port.id,port.id));
+    if([...select.options].some(option=>option.value===old)) select.value=old;
+    select.disabled=false;
+  }
+  bind();
+}
+for(let i=0;i<16;i++) el('channel').add(new Option(String(i+1),String(i)));
+el('connect').onclick=async()=>{ try { if(!navigator.requestMIDIAccess) throw new Error('Web MIDI no está disponible en este navegador o contexto'); access=await navigator.requestMIDIAccess({sysex:false}); access.onstatechange=ports; ports(); } catch(error){el('status').textContent='No se pudo activar MIDI: '+error.message;} };
+el('input').onchange=el('output').onchange=()=>bind(); el('channel').onchange=resetReceived;
+el('value').oninput=()=>el('pending').textContent=el('value').value;
+el('send').onclick=()=>{ if(!output || output.state!=='connected') return; const value=Number(el('value').value); try { for(const bytes of encodeNrpn(Number(el('channel').value),640,value)){output.send(bytes);log('TX '+bytes.map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' '));} el('sent').textContent='Enviado: '+value+'; sin confirmación del hardware.'; } catch(error){el('sent').textContent='Error al enviar: '+error.message;} };
+el('simulate').onclick=()=>{ resetReceived(); for(const bytes of encodeNrpn(Number(el('channel').value),640,8199)) receive(bytes,'SIM'); };
+el('clear').onclick=()=>{el('log').textContent='';};
+
+</script></body></html>
