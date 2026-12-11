@@ -110,13 +110,17 @@ function refreshDumpFields() {
   const sections = inspectUbxaSections(editedBytes, dumpFirmware);
   const atrophy = sections || inspectUbxaAtrophy(editedBytes, dumpFirmware);
   const id = Number($('atrophy-field').value);
-  if (atrophy?.atrophyValues && ATROPHY_FIELDS[id]) {
+  const definition = atrophy?.atrophyValues && ATROPHY_FIELDS[id];
+  if (definition) {
     const field = $('atrophy-value');
-    const [, min, max] = ATROPHY_FIELDS[id];
+    const [, min, max] = definition;
     field.min = min;
     field.max = max;
     field.value = atrophy.atrophyValues[id];
   }
+  const effect = $('atrophy-effect');
+  effect.textContent = definition?.[3] || '';
+  effect.hidden = !effect.textContent;
   const notes = sections?.sequence?.notes[Number($('seq-step').value)];
   $('seq-notes').value = notes ? formatUbxaStep(notes) : '';
   $('pan-value').value = atrophy?.panning[Number($('pan-voice').value)] ?? '';

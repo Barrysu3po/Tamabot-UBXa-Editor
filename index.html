@@ -13,10 +13,11 @@
 <p id="audition-status" role="status">Usa el sonido activo del sintetizador para escuchar las notas de la copia.</p></div>
 <div id="atrophy-editor" hidden>
 <label>Parámetro Atrophy<select id="atrophy-field"></select></label>
-<label>Valor Atrophy<input id="atrophy-value" type="number"></label>
+<label>Valor Atrophy<input id="atrophy-value" type="number" aria-describedby="atrophy-effect"></label>
+<p id="atrophy-effect" hidden></p>
 <button id="edit-atrophy">Aplicar Atrophy a la copia</button>
 <label>Voz<select id="pan-voice"></select></label>
-<label>Panorama (0–255)<input id="pan-value" type="number" min="0" max="255"></label>
+<label>Panorama de la voz (0 izquierda · 128 centro · 255 derecha)<input id="pan-value" type="number" min="0" max="255"></label>
 <button id="edit-pan">Aplicar panorama a la copia</button> <button id="reset-pan">Restaurar panorama original</button></div>
 <p id="dump-edit-status" role="status"></p>
 <button id="download-dump">Descargar volcado original</button>
@@ -32,7 +33,7 @@
 <script src="midi.js"></script>
 <script src="editor-parameters.js"></script>
 <script src="editor-midi.js"></script>
-<script src="sysex.js"></script>
+<script src="sysex.js?v=atrophy-1"></script>
 <script src="audition.js"></script>
-<script src="editor.js"></script>
+<script src="editor.js?v=atrophy-1"></script>
 </html>
