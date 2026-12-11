@@ -15,5 +15,13 @@ try { editUbxaAtrophy(input, version, 4, 126); } catch (_) { rejected = true; }
 if (!rejected) throw Error('Límite inferior de ancho de pulso');
 print('Pruebas de perfiles Atrophy OK');
 if (profile.atrophyValues.length !== 32) throw Error('Tamaño del bloque de parámetros');
-const amp = editUbxaAtrophy(input, version, 30, 96);
-if (amp[30] !== 96 || amp[32] !== 127 || amp[48] !== 77) throw Error('Atrophy sin tocar panorama o nombre');
+const amp = editUbxaAtrophy(input, version, 30, 31);
+if (amp[30] !== 31 || amp[32] !== 127 || amp[48] !== 77) throw Error('Atrophy sin tocar panorama o nombre');
+for (const field of [17, 18, 29, 30]) {
+  const patch = new Uint8Array(739);
+  const limit = editUbxaAtrophy(patch, version, field, 31);
+  if (limit[685 + field] !== 31 || patch[685 + field] !== 0) throw Error('Límite de linealidad');
+  let rejected = false;
+  try { editUbxaAtrophy(patch, version, field, 32); } catch (_) { rejected = true; }
+  if (!rejected) throw Error('El firmware limita la linealidad a 31');
+}
