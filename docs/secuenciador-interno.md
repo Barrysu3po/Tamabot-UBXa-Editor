@@ -29,6 +29,19 @@ La salida de línea de la SSL 2+, medida en ventanas de 20 ms, decayó durante e
 
 Se guardaron copias locales antes de la prueba. El estado inicial coincidía con A108 · JN60 Piano tal como estaba guardado, con resonancia 548. Después se restauraron la selección del sonido, el reloj interno y el reenvío MIDI original. Los volcados completos de Upper, Lower, programa actual y ajustes globales fueron idénticos a los originales. No se escribieron presets.
 
+## Escucha web en Chrome
+
+El 11 de diciembre de 2026 se abrió el editor en Chrome de escritorio desde localhost y se conectó por USB al UB-Xa D con firmware 0.3.124. Se leyeron A035 y A034 desde el banco A por SysEx. Ambos volcados fueron de 739 bytes. Con el canal MIDI 1, el tempo a 120 BPM y la casilla de ligadura adicional desmarcada, se pulsó **Escuchar copia por MIDI** para cada secuencia. El sintetizador reprodujo las notas con el sonido que ya tenía activo, A108 · JN60 Piano.
+
+| Secuencia | Pasos leídos | Mensajes de nota enviados según el monitor de Chrome |
+| --- | ---: | ---: |
+| A035 · Chess+ | 17 | 48 |
+| A034 · Bass I | 16 | 22 |
+
+Con los mismos volcados, la prueba del reproductor programó en Chess+ la liberación del primer acorde a los 855 ms y el ataque del tercer paso a los 1.000 ms. Para Bass I programó la liberación de la primera nota a los 101,25 ms y el siguiente ataque a los 250 ms, con el paso 2 vacío. La SSL 2+ confirmó señal de línea durante ambas escuchas. Se guardaron niveles RMS en ventanas de 20 ms, sin grabar audio. Los tiempos citados son los del reproductor web, calculados sobre los volcados.
+
+Antes y después de la prueba se leyeron Upper, Lower, el programa actual, los ajustes globales y ambos presets del banco. Los seis pares de archivos SysEx coincidieron byte por byte. No se envió ningún comando de escritura ni de cambio de programa.
+
 Fuentes:
 - [Manual UB-Xa D, secuenciador, p. 10](https://mediadl.musictribe.com/media/PLM/data/docs/0718-AAL/M_BE_0718-AAL_UB-Xa%20D_EN.pdf#page=10)
 - [Guía de intercambio SysEx de Behringer, v1.1](https://cdn.mediavalet.com/aunsw/musictribe/M_ZolFT2MEm5CiTQvZCxzA/YkqPSXM0I0uSlIHtGIsNkg/Original/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09-06_Rev.1.1.pdf)
