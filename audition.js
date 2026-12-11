@@ -8,18 +8,35 @@ function buildAudition(sequence, tempo, tieRepeated, channel) {
   }
   const stepTime = 60000 * divisions[sequence.division] / tempo;
   const gate = Math.max(0.01, Math.min(0.99, sequence.gate / 100));
-  const steps = sequence.notes.map(notes => new Set(notes.map(value => {
-    const note = value & 127;
-    if (note === 127) throw new Error('La secuencia contiene un marcador 127 sin interpretar. Retíralo de la copia para escucharla.');
-    return note;
-  })));
+  const steps = [];
+  const tiedSteps = new Set();
+  let lastSoundingStep = -1;
+  for (const [step, rawNotes] of sequence.notes.entries()) {
+    const notes = new Set(rawNotes.map(value => value & 127));
+    if (!notes.has(127)) {
+      steps.push(notes);
+      if (notes.size) lastSoundingStep = step;
+      continue;
+    }
+
+    const chord = steps[lastSoundingStep];
+    if (notes.size !== 1 || chord?.size !== rawNotes.length) {
+      throw new Error('El paso ' + (step + 1) + ' contiene marcadores 127 sin interpretar.');
+    }
+    // In Chess+, the marker extends the previous chord through any intervening empty steps.
+    for (let held = lastSoundingStep + 1; held <= step; held++) {
+      steps[held] = chord;
+      tiedSteps.add(held);
+    }
+    lastSoundingStep = step;
+  }
   const events = [];
   const pitches = new Set(steps.flatMap(notes => [...notes]));
   for (const note of pitches) {
     for (let step = 0; step < steps.length; step++) {
       if (!steps[step].has(note)) continue;
       const start = step;
-      while (tieRepeated && steps[step + 1]?.has(note)) step++;
+      while ((tieRepeated || tiedSteps.has(step + 1)) && steps[step + 1]?.has(note)) step++;
       events.push({at:start * stepTime, bytes:[0x90 | channel, note, 72]});
       events.push({at:(step + gate) * stepTime, bytes:[0x80 | channel, note, 0]});
     }
