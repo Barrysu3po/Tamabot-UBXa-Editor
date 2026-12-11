@@ -1,0 +1,53 @@
+load('sysex.js');
+function check(value, label) { if (!value) throw new Error(label); }
+function frames(hex) {
+  return hex.trim().split(/\s+/).map(value => parseInt(value, 16))
+    .reduce((all, value) => {
+      if (value === 0xf0) all.push([]);
+      all.at(-1).push(value);
+      return all;
+    }, []);
+}
+function fixture() {
+  const name = 'Upper Patch     ';
+  const bytes = Array(112).fill(0);
+  bytes[54] = 0xd0;
+  bytes[55] = 0x67;
+  bytes[56] = 0xcc;
+  bytes[57] = 0xe4;
+  const word = ('T'.charCodeAt(0) << 7) | 'X'.charCodeAt(0);
+  bytes[78] = word & 255;
+  bytes[79] = word >> 8;
+  const header = [...UBXA_D_FILE, 1, 127, ...UBXA_BIN, 108, 0, 0, 0,
+    ...Array.from(name, char => char.charCodeAt(0)), 0, 3, 124, 247];
+  const body = [0, 127];
+  for (let index = 0; index < bytes.length; index += 7) {
+    const group = bytes.slice(index, index + 7);
+    body.push(group.reduce((mask, value, i) => mask | ((value >> 7) << i), 0));
+    body.push(...group.map(value => value & 127));
+  }
+  return [header, [...UBXA_D_FILE, 2, ...body, body.reduce((a,b) => a ^ b, 0), 247],
+    [240,126,0,123,0,247]];
+}
+const capture = typeof arguments === 'undefined' ? undefined : arguments[0];
+const input = capture ? frames(readFile(capture)) : fixture();
+const read = createUbxaPatchReader('Upper');
+let result;
+for (const frame of input) result = read(frame) || result;
+check(result.name === (capture ? 'JN60 Piano' : 'TX'), 'nombre del preset');
+check(result.byteLength === (capture ? 739 : 108) && result.firmware.join('.') === '0.3.124', 'cabecera');
+check(result.values[640] === 6644 && result.values[641] === 14643, 'cutoff y resonancia');
+const truncated = createUbxaPatchReader('Upper');
+truncated(input[0]);
+let incomplete = false;
+try { truncated(input.at(-1)); } catch (_) { incomplete = true; }
+check(incomplete, 'rechaza un volcado incompleto');
+const corrupt = createUbxaPatchReader('Upper');
+corrupt(input[0]);
+const packet = [...input[1]];
+packet[13] ^= 1;
+let rejected = false;
+try { corrupt(packet); } catch (_) { rejected = true; }
+check(rejected, 'rechaza paquete dañado');
+check(requestUbxaPatch('Upper').slice(10, 16).join(',') === '3,127,66,73,78,32', 'solicitud de lectura');
+print('Pruebas SysEx OK');
