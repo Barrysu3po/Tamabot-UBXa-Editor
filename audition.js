@@ -11,21 +11,25 @@ function buildAudition(sequence, tempo, tieRepeated, channel) {
   const steps = [];
   const tiedSteps = new Set();
   let lastSoundingStep = -1;
+  let notesToHold = new Set();
   for (const [step, rawNotes] of sequence.notes.entries()) {
     const notes = new Set(rawNotes.map(value => value & 127));
     if (!notes.has(127)) {
       steps.push(notes);
-      if (notes.size) lastSoundingStep = step;
+      if (notes.size) {
+        lastSoundingStep = step;
+        // The high bit releases that note in this step, even in a partially tied chord.
+        notesToHold = new Set(rawNotes.filter(value => value < 128));
+      }
       continue;
     }
 
-    const chord = steps[lastSoundingStep];
-    if (notes.size !== 1 || chord?.size !== rawNotes.length) {
+    if (notes.size !== 1 || notesToHold.size !== rawNotes.length) {
       throw new Error('El paso ' + (step + 1) + ' contiene marcadores 127 sin interpretar.');
     }
-    // In Chess+, the marker extends the previous chord through any intervening empty steps.
+    // A group of 127 markers ends the hold, including any intervening empty steps.
     for (let held = lastSoundingStep + 1; held <= step; held++) {
-      steps[held] = chord;
+      steps[held] = notesToHold;
       tiedSteps.add(held);
     }
     lastSoundingStep = step;

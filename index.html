@@ -5,7 +5,7 @@
 <section id="dump-details" hidden><h2>Datos del volcado</h2><p id="sequence-info"></p><p id="atrophy-info"></p><div id="step-editor" hidden>
 <label>Paso<select id="seq-step"></select></label>
 <label>Notas MIDI<input id="seq-notes" maxlength="40"></label>
-<p>Separa las notas con espacios. El asterisco conserva la bandera del archivo original.</p>
+<p>Separa las notas con espacios. El asterisco indica que la nota se suelta en ese paso. En el paso donde termina una ligadura, usa un 127 por cada nota ligada.</p>
 <button id="edit-step">Aplicar paso a la copia</button>
 <div class="bar"><label>Tempo<input id="audition-tempo" type="number" min="40" max="240" value="120"></label>
 <label><input id="audition-tie" type="checkbox">Ligar notas repetidas consecutivas al escuchar</label>
