@@ -53,6 +53,21 @@ Se repitieron los 20 campos pendientes en el mismo UB-Xa D y con la SSL 2+. Para
 | Nota de referencia del filtro | 36 → 90 → 36, con seguimiento activo | Al disparar MIDI 36, el centroide pasó de 352 a 233 y luego a 298 Hz. Al disparar MIDI 84, pasó de 2.581 a 3.080 y luego a 2.597 Hz. |
 | Sesgo del VCA con filtro de 2 polos | 48 → 255 → 48, con ese modo activo | El RMS pasó de 0,00142 a 0,01597 y luego a 0,00124. |
 
-Quedaron sin un efecto atribuible con suficiente confianza los dos límites de LFO, las dos opciones de inversión del campo compartido, el error de seguimiento, la variación de seguimiento y la nota de referencia de los osciladores, la cantidad y la velocidad de deriva del filtro, la deriva de voltios por octava del filtro y la variación de envolvente del VCA. En el LFO se buscó un cambio de frecuencia en la modulación de amplitud, y en los campos estocásticos se comparó la dispersión de varias notas. Las diferencias que aparecieron en esos campos no se separaron de las diferencias entre las dos medidas de control.
+Quedaron sin un efecto atribuible con suficiente confianza los dos límites de LFO, las dos opciones de inversión del campo compartido, el error de seguimiento, la variación de seguimiento y la nota de referencia de los osciladores, la cantidad y la velocidad de deriva del filtro y la deriva de voltios por octava del filtro. Las diferencias que aparecieron no se separaron de las diferencias entre las medidas de control.
 
 La prueba se hizo en el búfer temporal Upper. Después se recuperó A108 · JN60 Piano. Upper, Lower, programa actual, ajustes globales, A108 guardado y los perfiles Atrophy 1 y 2 coincidieron byte por byte con las lecturas iniciales.
+
+## Repetición con señales específicas del 12 de diciembre de 2026
+
+La copia de Upper activa se leyó antes de cada serie. Se cargaron cambios solo en ese búfer, sin cambiar de programa ni enviar volcados de escritura `PatchX` o `AtrophyX`. Al terminar, Upper se restauró desde su copia y Upper, Lower, Globals y Current Program volvieron a coincidir byte por byte. La interfaz queda sin afirmar los campos que no mostraron una diferencia repetible.
+
+| Campo | Señal y comparación A → B → A | Resultado |
+| --- | --- | --- |
+| VCA · variación de envolvente | Dos series independientes de 16 disparos de la misma nota, con 0 → 31 → 0. Se comparó el RMS mediano de cada nota y su coeficiente de variación entre disparos. | En la primera serie, el RMS mediano fue 0,00366 → 0,00639 → 0,00348 y el coeficiente de variación 0,264 → 0,366 → 0,220. En la repetición fue 0,00430 → 0,00780 → 0,00358 y 0,189 → 0,419 → 0,194. La subida del nivel y de la dispersión en B se repitió; A2 volvió cerca de A. |
+| Filtro · deriva | Ruido filtrado sostenido, dos notas por estado, 0 → 63 → 0. | El centroide mediano fue 117,9 → 122,9 → 122,3 Hz. La diferencia no superó de forma clara la variación entre A y A2. |
+| Filtro · velocidad de deriva | Cantidad de deriva del filtro alta, dos notas sostenidas por estado, 0 → 63 → 0. | La dispersión de la caída del centroide fue 14,7 → 5,6 → 2,0 Hz; el sentido no se repitió al volver a A. |
+| Filtro · deriva de voltios por octava | Doce reataques con la misma nota, 0 → 63 → 0. | Los centroides medianos fueron 5.005 → 5.221 → 4.878 Hz; la serie A2 no volvió al nivel de A. |
+| Límites de LFO e inversión | Notas sostenidas con modulación activa; cada bit de inversión se aisló por separado. | Los picos de modulación y las medidas espectrales cambiaron entre controles A y A2, por lo que no se atribuye el cambio al campo. |
+| Oscilador · error, variación y referencia | Barrido repetido de MIDI 36, 60 y 84, tres ciclos por estado. | El detector de tono no obtuvo lecturas estables en suficientes notas para confirmar un efecto. |
+
+El campo VCA · variación de envolvente se añadió a la ayuda de la interfaz. Los demás campos anteriores siguen editables en la copia del perfil y sin una descripción de efecto confirmado.
