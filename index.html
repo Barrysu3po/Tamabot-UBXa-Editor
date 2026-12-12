@@ -175,3 +175,12 @@
 .envelope-graphs{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
 @media(max-width:720px){.control-section[data-group="Envolventes"]{grid-column:span 1}}
 </style>
+
+<style>
+/* Compact envelope cards and share unused vertical space between sections. */
+.instrument-panel{grid-auto-rows:1px;grid-auto-flow:row;row-gap:0;align-content:start}
+.control-section{align-self:start;min-height:0;min-width:0;margin:0}
+.control-section[data-group="Envolventes"]{grid-column:span 4}
+.envelope-graphs{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+@media(max-width:720px){.control-section[data-group="Envolventes"]{grid-column:span 1}.envelope-graphs{grid-template-columns:1fr}}
+</style>
