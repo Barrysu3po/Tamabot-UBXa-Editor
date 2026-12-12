@@ -1,0 +1,272 @@
+'use strict';
+
+const UBXA_D_FILE = [0xf0, 0, 0x20, 0x32, 0, 1, 0x3a, 0x7f, 0x74, 7];
+const UBXA_BIN = [0x42, 0x49, 0x4e, 0x20];
+const PATCH_WORDS = {
+  0:0, 2:4, 3:6, 128:8,
+  257:12, 258:14, 259:16, 260:18,
+  384:20, 385:22, 386:24, 387:26,
+  388:28, 389:30, 390:32, 391:34,
+  512:46, 513:48, 514:50, 515:52,
+  640:54, 641:56, 642:58, 643:60
+};
+
+function patchFileName(target) {
+  if (target === 'Upper' || target === 'Lower') return (target + ' Patch').padEnd(16);
+  if (target && Object.hasOwn(target, 'profile')) {
+    if (!Number.isInteger(target.profile) || target.profile < 0 || target.profile > 7) throw new Error('Elige un perfil Atrophy de 0 a 7.');
+    return ('AtrophyX ' + target.profile).padEnd(16);
+  }
+  const {bank, slot} = target;
+  if (!['A', 'B', 'C', 'D'].includes(bank) || !Number.isInteger(slot) || slot < 1 || slot > 128) {
+    throw new Error('Selecciona un banco de A a D y un número de 1 a 128.');
+  }
+  return ('PatchX ' + bank + String(slot - 1).padStart(3, '0')).padEnd(16);
+}
+
+function inspectUbxaSections(bytes, firmware) {
+  // Offsets checked against the Desktop's 739-byte 0.3.124 dump.
+  if (bytes.length !== 739 || firmware.join('.') !== '0.3.124') return null;
+  const [steps, division, gate, sync] = bytes.slice(667, 671);
+  const sequence = steps <= 64 && division <= 6 && gate <= 99 && sync <= 1
+    ? {steps, division, gate, sync, notes:Array.from({length:steps}, (_, i) =>
+      Array.from(bytes.slice(155 + i * 8, 163 + i * 8)).filter(value => value !== 255))}
+    : null;
+  return {sequence, ...inspectUbxaAtrophy(bytes, firmware)};
+}
+
+function requestUbxaPatch(part) {
+  return [...UBXA_D_FILE, 3, 0x7f, ...UBXA_BIN,
+    ...Array.from(patchFileName(part), char => char.charCodeAt(0)), 0xf7];
+}
+
+function decodeUbxaPatch(bytes) {
+  if (bytes.length < 108) throw new Error('El volcado no contiene un preset completo.');
+  const word = offset => bytes[offset] | (bytes[offset + 1] << 8);
+  const values = Object.fromEntries(Object.entries(PATCH_WORDS).map(([id, offset]) => [id, word(offset) >>> 2]));
+  let name = '';
+  for (let offset = 78; offset < 94; offset += 2) {
+    const pair = word(offset);
+    name += String.fromCharCode((pair >> 7) & 127, pair & 127);
+  }
+  return {name:name.replace(/[^\x20-\x7e]/g, '').trim(), values};
+}
+
+function createUbxaPatchReader(part) {
+  const expectedName = patchFileName(part);
+  const profile = typeof part === 'object' && Object.hasOwn(part, 'profile');
+  let length;
+  let previous;
+  let next = 0;
+  let firmware = [];
+  const data = [];
+  const frames = [];
+  return function receive(message) {
+    const eof = message.length === 6 && message[0] === 0xf0 &&
+      message[1] === 0x7e && message[3] === 0x7b && message[5] === 0xf7;
+    if (eof) {
+      if (length === undefined) return;
+      if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
+      frames.push(...message);
+      const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
+      return {...(profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data)), firmware,
+        byteLength:length, sections, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
+    }
+    if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&
+        message[3] === 0x7e && message[5] === 0xf7) {
+      throw new Error('El UB-Xa D rechazó la solicitud de lectura.');
+    }
+    if (!UBXA_D_FILE.every((byte, index) => byte === message[index])) return;
+    if (message.at(-1) !== 0xf7 || message.slice(1, -1).some(value => value > 127)) {
+      throw new Error('Trama SysEx no válida.');
+    }
+    if (message[10] === 1) {
+      const file = String.fromCharCode(...message.slice(20, 36));
+      if (file !== expectedName) return;
+      if (length !== undefined && data.length) throw new Error('Se interrumpió el volcado SysEx.');
+      if (![37,40].includes(message.length) || !UBXA_BIN.every((value, i) => value === message[12 + i])) {
+        throw new Error('Cabecera SysEx no compatible.');
+      }
+      length = message.slice(16, 20).reduce((size, value, i) => size + value * 128 ** i, 0);
+      if (profile ? length !== 54 : length < 108 || length > 16384) throw new Error('Tamaño de preset no compatible.');
+      firmware = Array.from(message.slice(36, -1));
+      if (!frames.length) frames.push(...message);
+      return;
+    }
+    if (message[10] !== 2 || length === undefined) return;
+    const packet = message[11];
+    const payload = message.slice(13, -2);
+    const checksum = message.slice(11, -2).reduce((sum, value) => sum ^ value, 0);
+    if (payload.length < 2 || payload.length !== message[12] + 1 ||
+        payload.length % 8 === 1 || checksum !== message.at(-2)) {
+      throw new Error('Paquete SysEx dañado.');
+    }
+    if (previous && packet === ((next - 1) & 127) &&
+        previous.length === message.length && previous.every((byte, i) => byte === message[i])) return;
+    if (data.length === length || packet !== (next & 127)) throw new Error('Paquete SysEx fuera de orden.');
+    for (let i = 0; i < payload.length; i += 8) {
+      for (let j = 0; j < Math.min(7, payload.length - i - 1); j++) {
+        data.push(payload[i + j + 1] | (((payload[i] >> j) & 1) << 7));
+      }
+    }
+    if (data.length > length) {
+      // The Desktop pads the last group to seven bytes with zeros.
+      const paddedLength = Math.ceil(length / 7) * 7;
+      if (data.length !== paddedLength || data.slice(length).some(Boolean)) {
+        throw new Error('El volcado supera el tamaño anunciado.');
+      }
+      data.length = length;
+    }
+    frames.push(...message);
+    previous = Array.from(message);
+    next++;
+  };
+}
+
+function formatUbxaStep(notes) {
+  return notes.map(value => String(value & 127) + (value & 128 ? '*' : '')).join(' ');
+}
+
+function parseUbxaStep(text) {
+  const tokens = text.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length > 8) throw new Error('Cada paso admite hasta ocho notas.');
+  return tokens.map(token => {
+    if (!/^\d{1,3}\*?$/.test(token)) throw new Error('Escribe números MIDI separados por espacios.');
+    const flag = token.endsWith('*');
+    const note = Number(flag ? token.slice(0, -1) : token);
+    if (note > 127 || (flag && note === 127)) throw new Error('Nota MIDI fuera del rango del paso.');
+    return note + (flag ? 128 : 0);
+  });
+}
+
+function editUbxaSections(bytes, notes, step, voice, pan) {
+  if (bytes.length !== 739 && (bytes.length !== 54 || notes !== null)) throw new Error('Formato de preset no compatible.');
+  const copy = bytes.slice();
+  if (notes !== null) {
+    if (!Number.isInteger(step) || step < 0 || step >= copy[667] || step >= 64 ||
+        notes.length > 8 || notes.some(value => !Number.isInteger(value) || value < 0 || value > 254)) {
+      throw new Error('Paso no válido.');
+    }
+    const offset = 155 + step * 8;
+    copy.fill(255, offset, offset + 8);
+    copy.set(notes, offset);
+  }
+  if (pan !== null) {
+    if (!Number.isInteger(voice) || voice < 0 || voice > 15 || !Number.isInteger(pan) || pan < 0 || pan > 255) {
+      throw new Error('Panorama fuera de rango.');
+    }
+    copy[copy.length - 22 + voice] = pan;
+  }
+  return copy;
+}
+
+function encodeUbxaCopy(dump, bytes) {
+  const result = [];
+  let start = 0;
+  let offset = 0;
+  for (let end = 0; end < dump.length; end++) {
+    if (dump[end] !== 247) continue;
+    const frame = Array.from(dump.slice(start, end + 1));
+    start = end + 1;
+    if (frame[8] === 116 && frame[9] === 7 && frame[10] === 2) {
+      let i = 13;
+      while (i < frame.length - 2) {
+        const count = Math.min(7, frame.length - i - 3);
+        let mask = 0;
+        for (let j = 0; j < count; j++) {
+          const value = bytes[offset++] ?? 0;
+          mask |= (value >> 7) << j;
+          frame[i + j + 1] = value & 127;
+        }
+        frame[i] = mask;
+        i += count + 1;
+      }
+      frame[frame.length - 2] = frame.slice(11, -2).reduce((a, b) => a ^ b, 0);
+    }
+    result.push(...frame);
+  }
+  if (offset < bytes.length) throw new Error('La copia SysEx está incompleta.');
+  return new Uint8Array(result);
+}
+
+// Desktop 0.3.124: cross-checked against physical dumps and the UB-Xa VX
+// field mapping, which omits several positions listed in the exchange guide.
+const ATROPHY_FIELDS = [
+  ['Velocidad máxima del LFO de interpretación',0,255],
+  ['Velocidad máxima del LFO de modulación',0,255],
+  ['Inversión de onda y modulación del filtro (máscara)',0,3],
+  ['Oscilador 1 · ancho de pulso mínimo',0,255,
+    'Con solo el oscilador 1 en onda de pulso y el mando cerca del mínimo, 120 reforzó el segundo armónico respecto a 8.'],
+  ['Oscilador 1 · ancho de pulso máximo',127,255,
+    'Con solo el oscilador 1 en onda de pulso y el mando cerca del máximo, 240 redujo el nivel de salida frente a 160.'],
+  ['Oscilador 2 · ancho de pulso mínimo',0,255,
+    'Con el oscilador 2 en onda de pulso y el mando a un valor bajo, al subir este ajuste aumentó el segundo armónico respecto al fundamental.'],
+  ['Oscilador 2 · ancho de pulso máximo',127,255,
+    'Con el oscilador 2 en onda de pulso y el mando a un valor alto, 255 redujo el nivel de salida respecto a 127.'],
+  ['Desplazamiento de modulación de pulso',0,255,
+    'Con la modulación de ancho de pulso activa, el valor alto cambió la proporción de armónicos.'],
+  ['Deriva de osciladores',0,63,
+    'A 63, la afinación varió más entre disparos de la misma nota que a 0.'],
+  ['Error de seguimiento de osciladores',0,31],
+  ['Velocidad de deriva de osciladores',0,63,
+    'Con la cantidad de deriva alta, la afinación varió más durante una nota sostenida a 63 que a 0.'],
+  ['Variación de seguimiento de osciladores',0,63],
+  ['Nota de referencia de osciladores',0,127],
+  ['Ajuste de resonancia · 2 polos',0,255,
+    'Con ruido como entrada y resonancia alta, 255 elevó el nivel y concentró más energía en graves que 0.'],
+  ['Ajuste de resonancia · 4 polos',0,255,
+    'Con ruido como entrada y resonancia alta, 235 acentuó mucho más la banda resonante que 24.'],
+  ['Frecuencia mínima · 2 polos',0,48,
+    'Con el filtro de 2 polos y el cutoff al mínimo, 48 dejó pasar más señal que 0.'],
+  ['Frecuencia mínima · 4 polos',0,48,
+    'Con el filtro de 4 polos y el cutoff al mínimo, 48 dejó pasar más señal que 0.'],
+  ['Filtro · linealidad de ataque',0,31,
+    'Con la envolvente de filtro activa, 31 produjo un ataque inicial más suave que 0.'],
+  ['Filtro · linealidad de caída',0,31,
+    'Con la envolvente de filtro activa, 31 mantuvo más señal al final de la caída que 0.'],
+  ['Filtro · variación de envolvente',0,31,
+    'Con una envolvente de filtro activa, a 31 varió más entre notas cuánto se apagaba el brillo durante la caída.'],
+  ['Filtro · deriva',0,63],
+  ['Filtro · velocidad de deriva',0,63],
+  ['Filtro · desplazamiento de seguimiento',0,63,
+    'Con seguimiento de teclado activo, 63 atenuó mucho más la nota aguda de prueba que 0.'],
+  ['Filtro · error de voltios por octava',0,63,
+    'Con seguimiento de teclado activo, a 63 el ruido filtrado fue más brillante que a 0 al disparar una nota grave.'],
+  ['Filtro · deriva de voltios por octava',0,63],
+  ['Filtro · nota de referencia',0,127,
+    'Con seguimiento activo, subir la referencia oscureció la nota grave de prueba y dio más brillo a la aguda.'],
+  ['VCA · sesgo con filtro de 2 polos',0,255,
+    'Con el filtro de 2 polos activo, 255 dio mucho más nivel de salida que 48.'],
+  ['VCA · sesgo en unísono',0,255,
+    'Con el unísono activo, 255 produjo más nivel de salida que 64.'],
+  ['VCA · sesgo principal',0,255,
+    'En la nota de prueba, 64 dejó la salida cerca del ruido de fondo y 255 recuperó el nivel sostenido.'],
+  ['VCA · linealidad de ataque',0,31,
+    'Con la envolvente del VCA activa, 31 produjo un ataque inicial más suave que 0.'],
+  ['VCA · linealidad de caída',0,31,
+    'Con la envolvente del VCA activa, 31 mantuvo más nivel al final de la caída que 0.'],
+  ['VCA · variación de envolvente',0,31,
+    'En dos series de 16 notas repetidas, 31 elevó la variación de nivel y el RMS mediano frente a 0; al volver a 0, ambas medidas regresaron cerca de sus controles.']
+];
+
+function inspectUbxaAtrophy(bytes, firmware) {
+  if (![54,739].includes(bytes.length) || firmware.join('.') !== '0.3.124') return null;
+  const base = bytes.length - 54;
+  const atrophyName = String.fromCharCode(...bytes.slice(base + 48)).trim();
+  return {
+    atrophyName:/^[ -~]*$/.test(atrophyName) ? atrophyName : '',
+    atrophyValues:Array.from(bytes.slice(base, base + ATROPHY_FIELDS.length)),
+    panning:Array.from(bytes.slice(base + 32, base + 48))
+  };
+}
+
+function editUbxaAtrophy(bytes, firmware, field, value) {
+  const definition = ATROPHY_FIELDS[field];
+  const sections = inspectUbxaAtrophy(bytes, firmware);
+  if (!definition || !sections || !Number.isInteger(value) || value < definition[1] || value > definition[2]) {
+    throw new Error('Valor de Atrophy fuera de rango.');
+  }
+  const copy = bytes.slice();
+  copy[copy.length - 54 + field] = value;
+  return copy;
+}
