@@ -4,13 +4,13 @@ Editor web estático para controlar y leer el Behringer UB-Xa D desde Chrome o E
 
 ## Estado actual
 
-- 24 controles NRPN continuos, con actualización gráfica al recibir retorno MIDI y envío al mover el control. Cutoff (640) y resonancia (641) se comprobaron físicamente en ambos sentidos por USB en canal 1. El decodificador acepta ambos órdenes de bytes del valor NRPN y no retransmite los mensajes recibidos.
+- Catálogo gráfico de 180 parámetros NRPN documentados: mandos de preset, controles discretos, ocho buses de matriz de modulación, arpegiador y ajustes globales. Cutoff (640) y resonancia (641) se comprobaron físicamente en ambos sentidos por USB en canal 1. El decodificador acepta ambos órdenes de bytes del valor NRPN y no retransmite los mensajes recibidos.
 - Lectura SysEx del sonido Upper/Lower, de posiciones A–D 001–128 y de perfiles Atrophy. El lector comprueba tramas y checksum y se validó con UB-Xa D Desktop, firmware 0.3.124.
 - Edición de secuencia, notas y panorama Atrophy en una copia en memoria; reproductor MIDI de secuencias; mapa editable de 32 campos Atrophy. La escucha de ligaduras y pausas, la lectura de bancos y las copias sin modificar presets se documentan en [secuenciador](docs/secuenciador-interno.md) y [Atrophy](docs/atrophy.md).
 - Biblioteca local del navegador, importación/exportación JSON, variaciones A/B, morphing, deshacer/rehacer y variación por sección.
 - Interfaz organizada en tres pestañas: Panel con mandos directos agrupados como una superficie de instrumento; Atrophy con 32 valores y 16 panoramas en una sola vista; Biblioteca para sonidos locales e intercambio JSON.
 
-La superficie del Panel muestra los 24 controles NRPN que el editor puede leer y enviar. La cobertura física es parcial: solo cutoff y resonancia están confirmados en transmisión y recepción. Los demás controles siguen basados en la tabla del manual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
+El Panel muestra el catálogo NRPN organizado por grupos y ofrece controles discretos cuando el manual define enumeraciones. Los ajustes globales y los parámetros que combinan alcance global y preset requieren marcar **Habilitar ajustes globales y de sistema**. La cobertura física es parcial: solo cutoff y resonancia están confirmados en transmisión y recepción. Los demás controles siguen basados en la tabla del manual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
 
 ## Abrir el editor
 
@@ -45,8 +45,7 @@ Las pruebas no necesitan hardware y cubren decodificación NRPN, recepción sin 
 
 ## Pendiente
 
-- Confirmar en Chrome la vista final y el ajuste responsive en varios tamaños; aquí se han ejecutado las pruebas de código, pero no una inspección visual real de navegador en este turno.
-- Validar por hardware los otros 22 NRPN antes de describirlos como confirmados.
-- Obtener mapeos oficiales y pruebas bidireccionales para los mandos físicos restantes; por ahora se dejan claramente fuera de los controles editables.
+- Validar por hardware los NRPN distintos de cutoff y resonancia antes de describirlos como confirmados.
+- Resolver en una próxima revisión la discrepancia del manual: la tabla de destinos de matriz indica rango 0–33, pero enumera explícitamente valores hasta 42. El editor presenta las opciones enumeradas, marcadas aquí como una inconsistencia documental pendiente.
 
 Referencias y capturas de protocolo: [revisión MIDI inicial](docs/revision-inicial.md), [retorno NRPN](docs/retorno-midi.md), [mediciones Atrophy](docs/atrophy.md) y [secuenciador](docs/secuenciador-interno.md).
