@@ -123,6 +123,54 @@ function createUbxaPatchReader(part) {
   };
 }
 
+function decodeUbxaSysexFile(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const frames = [];
+  for (let offset = 0; offset < bytes.length;) {
+    if (bytes[offset] !== 0xf0) throw new Error('El archivo contiene datos fuera de tramas SysEx.');
+    let end = offset + 1;
+    while (end < bytes.length && bytes[end] !== 0xf7) end++;
+    if (end === bytes.length) throw new Error('El archivo termina con una trama SysEx incompleta.');
+    frames.push(bytes.slice(offset, end + 1));
+    offset = end + 1;
+  }
+  if (!frames.length) throw new Error('El archivo no contiene sonidos SysEx.');
+
+  const patches = [];
+  let reader;
+  let target;
+  let result;
+  for (const frame of frames) {
+    const eof = frame.length === 6 && frame[0] === 0xf0 && frame[1] === 0x7e && frame[3] === 0x7b && frame[5] === 0xf7;
+    if (!eof && !UBXA_D_FILE.every((byte, index) => byte === frame[index])) {
+      throw new Error('El archivo incluye un mensaje que no pertenece a un volcado UB-Xa D.');
+    }
+    if (!eof && frame[10] !== 1 && frame[10] !== 2) throw new Error('El archivo incluye un tipo de mensaje SysEx no compatible.');
+    if (frame[10] === 1) {
+      if (reader && !result) throw new Error('Un preset del archivo está incompleto.');
+      if (result) {
+        patches.push({...result, ...target});
+        result = undefined;
+      }
+      const file = String.fromCharCode(...frame.slice(20, 36));
+      const match = /^PatchX ([A-D])(\d{3})\s*$/.exec(file);
+      if (!match) throw new Error('El archivo no contiene un preset de banco A–D.');
+      target = {bank:match[1], slot:Number(match[2]) + 1};
+      reader = createUbxaPatchReader(target);
+    } else if (!reader) {
+      throw new Error('Falta la cabecera de un preset SysEx.');
+    }
+    const decoded = reader(frame);
+    if (decoded) result = decoded;
+  }
+  if (reader && !result) throw new Error('El último preset del archivo está incompleto.');
+  if (result) patches.push({...result, ...target});
+  if (!patches.length || patches.some(patch => !patch.bytes || !patch.dump)) {
+    throw new Error('El archivo no contiene ningún preset completo.');
+  }
+  return patches;
+}
+
 function formatUbxaStep(notes) {
   return notes.map(value => String(value & 127) + (value & 128 ? '*' : '')).join(' ');
 }

@@ -12,6 +12,7 @@ let editedBytes;
 let dumpFirmware;
 let originalPanning;
 let audition;
+let bankScan;
 let activeSequence;
 let activeAtrophy;
 let readPending = false;
@@ -41,8 +42,11 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 }
 
 function updateReadButtons(disabled = !input || !output || !!transfer) {
-  disabled ||= readPending;
+  disabled ||= readPending || !!bankScan;
   for (const id of ['read-upper','read-lower','read-bank','read-atrophy']) $(id).disabled = disabled;
+  $('scan-bank').disabled = disabled || !!bankScan || !bankLibraryReady;
+  $('cancel-bank-scan').disabled = !bankScan;
+  $('audition-play').disabled = disabled || !!audition || !activeSequence;
 }
 
 function endAudition(message, interrupt = false) {
@@ -62,7 +66,7 @@ function endAudition(message, interrupt = false) {
 }
 $('audition-stop').onclick = () => endAudition('Escucha detenida.', true);
 $('audition-play').onclick = () => {
-  if (audition || transfer) return;
+  if (audition || transfer || bankScan) return;
   if (output?.state !== 'connected') {
     $('audition-status').textContent = 'Selecciona la salida MIDI del UB-Xa D.';
     return;
@@ -263,26 +267,181 @@ function endPresetRead(message) {
   $('preset-status').textContent = message;
 }
 
-function receivePreset(data) {
-  if (!transfer) return;
+function setBankProgress(completed, bank) {
+  $('bank-progress').value = completed;
+  $('bank-progress-label').textContent = completed + ' / 128' + (bank ? ' · Banco ' + bank : '');
+}
+
+function sameDump(left, right) {
+  return left && right && left.length === right.length && left.every((value,index) => value === right[index]);
+}
+
+async function storeBankPatch(patch, bank, slot, {preserveExisting = false} = {}) {
+  const baseId = bank + '-' + String(slot).padStart(3, '0');
+  let id = patch.id || baseId;
+  let prior = await UbxaSoundLibrary.get(id);
+  if (preserveExisting && prior && !sameDump(prior.dump, patch.dump)) {
+    id = baseId + '~' + Date.now();
+    while (await UbxaSoundLibrary.get(id)) id += 'x';
+    prior = null;
+  }
+  return UbxaSoundLibrary.put({
+      id, bank, slot,
+    name:prior?.name || patch.name || bank + String(slot).padStart(3, '0'),
+    presetName:patch.name || '',
+    firmware:patch.firmware,
+    byteLength:patch.byteLength,
+    bytes:patch.bytes,
+    dump:patch.dump,
+    values:patch.values,
+    sections:patch.sections
+  });
+}
+
+async function refreshBankLibrary(selectId) {
   try {
-    const pending = transfer;
+    bankLibraryRecords = await UbxaSoundLibrary.getAll();
+    bankLibraryReady = true;
+    renderBankLibraryRecords(selectId);
+    return bankLibraryRecords;
+  } catch (error) {
+    bankLibraryReady = false;
+    updateReadButtons();
+    $('sysex-library-status').textContent = 'No se pudo abrir la biblioteca de sonidos: ' + error.message;
+    return [];
+  }
+}
+
+function renderBankLibraryRecords(selectId) {
+    const select = $('sysex-patches');
+    const query = $('sysex-search').value.trim().toLocaleLowerCase();
+    const visible = bankLibraryRecords.filter(patch => !query ||
+      (patch.bank + String(patch.slot).padStart(3, '0') + ' ' + patch.name + ' ' + patch.presetName).toLocaleLowerCase().includes(query));
+    select.replaceChildren(new Option(visible.length ? '— Selecciona un sonido —' : bankLibraryRecords.length ? 'No hay coincidencias' : 'Biblioteca SysEx vacía', ''));
+    for (const patch of visible) {
+      select.add(new Option(patch.bank + String(patch.slot).padStart(3, '0') + ' · ' + patch.name, patch.id));
+    }
+    if (selectId && visible.some(patch => patch.id === selectId)) select.value = selectId;
+    updateBankLibraryButtons();
+}
+
+let bankLibraryRecords = [];
+let bankLibraryReady = false;
+function updateBankLibraryButtons() {
+  const selected = bankLibraryRecords.find(patch => patch.id === $('sysex-patches').value);
+  for (const id of ['rename-sysex','open-sysex','export-sysex','delete-sysex']) $(id).disabled = !selected;
+  $('export-library').disabled = bankLibraryRecords.length === 0;
+  if (selected && document.activeElement !== $('sysex-name')) $('sysex-name').value = selected.name;
+}
+$('sysex-patches').onchange = updateBankLibraryButtons;
+$('sysex-search').oninput = () => renderBankLibraryRecords($('sysex-patches').value);
+
+function finishBankScan(message) {
+  if (!bankScan) return;
+  const scan = bankScan;
+  if (scan.timer) clearTimeout(scan.timer);
+  bankScan = undefined;
+  updateReadButtons();
+  $('sysex-library-status').textContent = message ||
+    'Banco ' + scan.bank + ': ' + scan.received + ' posiciones leídas ahora; ' + scan.skipped + ' ya estaban guardadas (' + scan.completed + ' / 128).';
+  refreshBankLibrary();
+}
+
+function requestNextBankSlot(scan, slot) {
+  while (slot <= 128 && !scan.refreshSaved && scan.existing.has(slot)) {
+    scan.completed++;
+    scan.skipped++;
+    slot++;
+  }
+  setBankProgress(scan.completed, scan.bank);
+  if (slot > 128) return finishBankScan();
+  scan.slot = slot;
+  scan.timer = setTimeout(() => {
+    if (bankScan === scan) readPatch({bank:scan.bank,slot},{stored:true,scan:true});
+  }, 90);
+}
+
+function cancelBankScan() {
+  if (!bankScan) return;
+  const scan = bankScan;
+  if (scan.timer) clearTimeout(scan.timer);
+  if (transfer?.scan) endPresetRead('Lectura del banco cancelada.');
+  if (readPending && !transfer) readPending = false;
+  bankScan = undefined;
+  updateReadButtons();
+  $('sysex-library-status').textContent = 'Lectura cancelada en ' + scan.completed + ' / 128 posiciones. Se guardaron ' + scan.received + ' sonidos en esta sesión; ' + scan.skipped + ' ya estaban guardados.';
+  refreshBankLibrary();
+}
+$('cancel-bank-scan').onclick = cancelBankScan;
+$('scan-bank').onclick = async () => {
+  if (!input || !output || bankScan || transfer || audition) return;
+  const bank = $('library-bank').value;
+  const source = input.id, target = output.id, ch = channel();
+  try {
+    if (!access.sysexEnabled) {
+      const upgraded = await navigator.requestMIDIAccess({sysex:true});
+      if (input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('La selección MIDI cambió durante la autorización.');
+      access.onstatechange = null; access = upgraded; access.onstatechange = updatePorts; updatePorts();
+    }
+    if (!access.sysexEnabled || input?.id !== source || output?.id !== target) throw new Error('Comprueba los puertos y el permiso SysEx.');
+    const saved = await UbxaSoundLibrary.getAll();
+    if (input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('La selección MIDI cambió antes de iniciar la lectura.');
+    const existing = new Set(saved.filter(patch => patch.bank === bank).map(patch => patch.slot));
+    bankScan = {bank, completed:0, received:0, skipped:0, slot:1, timer:undefined,
+      existing,refreshSaved:$('refresh-saved-bank').checked};
+    $('sysex-library-status').textContent = 'Preparando lectura del banco ' + bank + '…';
+    updateReadButtons();
+    setBankProgress(0, bank);
+    requestNextBankSlot(bankScan, 1);
+  } catch (error) { $('sysex-library-status').textContent = 'No se inició el escaneo: ' + error.message; }
+};
+
+async function receivePreset(data) {
+  if (!transfer) return;
+  const pending = transfer;
+  if (pending.done) return;
+  try {
     const patch = pending.read(data);
     if (!patch) return;
+    pending.done = true;
+    if (pending.scan) {
+      await storeBankPatch(patch, pending.bank, pending.slot);
+      const scan = pending.scanState;
+      scan.completed++;
+      scan.received++;
+      setBankProgress(scan.completed, scan.bank);
+      endPresetRead('Leído ' + pending.bank + String(pending.slot).padStart(3, '0') + ' · ' + patch.name);
+      if (bankScan !== scan) {
+        $('sysex-library-status').textContent = 'Lectura cancelada en ' + scan.completed + ' / 128 posiciones. Se guardaron ' + scan.received + ' sonidos en esta sesión; ' + scan.skipped + ' ya estaban guardados.';
+        refreshBankLibrary();
+        return;
+      }
+      requestNextBankSlot(bankScan, pending.slot + 1);
+      return;
+    }
     if (patch.values) {
       clearVariations();
       for (const [id, value] of Object.entries(patch.values)) show(Number(id), value, 'HW');
       if (patch.name) $('patch-name').value = patch.name;
     }
+    if (pending.stored) {
+      patch.bank = pending.bank;
+      patch.slot = pending.slot;
+      await storeBankPatch(patch, pending.bank, pending.slot);
+      await refreshBankLibrary(pending.bank + '-' + String(pending.slot).padStart(3, '0'));
+    }
     showDump(patch);
     const label = patch.name || pending.label;
-    if (pending.stored) log('El volcado del banco se cargó en el editor.');
+    if (pending.stored) log('El volcado completo se guardó en la biblioteca local.');
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
-    endPresetRead((pending.profile ? 'Perfil Atrophy leído: ' : 'Preset leído: ') + label);
-  } catch (error) { endPresetRead(error.message); }
+    endPresetRead((pending.profile ? 'Perfil Atrophy leído: ' : pending.stored ? 'Preset guardado en la biblioteca: ' : 'Preset leído: ') + label);
+  } catch (error) {
+    endPresetRead(error.message);
+    if (pending.scan) finishBankScan('Lectura detenida en ' + pending.bank + String(pending.slot).padStart(3, '0') + ': ' + error.message + '. Los sonidos anteriores se conservaron.');
+  }
 }
 
-async function readPatch(part, {stored = false, profile = false} = {}) {
+async function readPatch(part, {stored = false, profile = false, scan = false} = {}) {
   if (!input || !output || audition || transfer) return;
   const source = input.id, target = output.id, ch = channel();
   const label = stored ? part.bank + String(part.slot).padStart(3, '0') : profile ? 'Atrophy ' + part.profile : part;
@@ -297,11 +456,20 @@ async function readPatch(part, {stored = false, profile = false} = {}) {
       access.onstatechange = null; access = upgraded; access.onstatechange = updatePorts; updatePorts();
     }
     if (!access.sysexEnabled || input?.id !== source || output?.id !== target) throw new Error('Comprueba los puertos y el permiso SysEx.');
-    transfer = {label,stored,profile,read:createUbxaPatchReader(part),timer:setTimeout(() => endPresetRead('El UB-Xa D no completó la respuesta SysEx.'),5000)};
+    if (scan && !bankScan) { readPending = false; updateReadButtons(); return; }
+    transfer = {label,stored,profile,scan,scanState:scan ? bankScan : undefined,bank:part.bank,slot:part.slot,
+      read:createUbxaPatchReader(part),timer:setTimeout(() => {
+        const timedOut = transfer;
+        endPresetRead('El UB-Xa D no completó la respuesta SysEx.');
+        if (timedOut?.scan) finishBankScan('Lectura detenida en ' + timedOut.bank + String(timedOut.slot).padStart(3, '0') + ': no llegó la respuesta SysEx. Los sonidos anteriores se conservaron.');
+      },5000)};
     readPending = false;
     $('preset-status').textContent = 'Leyendo ' + label + '…';
     output.send(request);
-  } catch (error) { endPresetRead('No se pudo leer: ' + error.message); }
+  } catch (error) {
+    endPresetRead('No se pudo leer: ' + error.message);
+    if (scan) finishBankScan('Lectura detenida: ' + error.message + '. Los sonidos anteriores se conservaron.');
+  }
 }
 $('read-upper').onclick = () => readPatch('Upper');
 $('read-lower').onclick = () => readPatch('Lower');
@@ -338,6 +506,7 @@ const midi = createEditorMidi({
 });
 
 function applyValue(id, value) {
+  if (bankScan) cancelBankScan();
   if (transfer) endPresetRead('Lectura cancelada al editar un parámetro.');
   show(id, value, 'WEB');
   if (value === null) midi.discard(id);
@@ -349,6 +518,7 @@ function edit(id, value) {
 }
 
 function resetConnection() {
+  if (bankScan) cancelBankScan();
   if (audition) endAudition('Escucha detenida por un cambio de puerto o canal.', true);
   if (transfer) endPresetRead('Lectura cancelada por un cambio de puerto o canal.');
   clearVariations();
@@ -690,3 +860,106 @@ $('import').onchange = async () => {
   } catch (error) { patchStatus(error.message); }
   finally { $('import').value = ''; }
 };
+
+function selectedSysExPatch() {
+  return bankLibraryRecords.find(patch => patch.id === $('sysex-patches').value);
+}
+$('rename-sysex').onclick = async () => {
+  const patch = selectedSysExPatch();
+  const name = $('sysex-name').value.trim();
+  if (!patch || !name) { $('sysex-library-status').textContent = 'Elige un sonido y escribe un nombre.'; return; }
+  try {
+    await UbxaSoundLibrary.put({...patch,name});
+    await refreshBankLibrary(patch.id);
+    $('sysex-library-status').textContent = 'Nombre local actualizado. El volcado original permanece intacto.';
+  } catch (error) { $('sysex-library-status').textContent = error.message; }
+};
+$('open-sysex').onclick = () => {
+  const patch = selectedSysExPatch();
+  if (!patch) return;
+  clearVariations();
+  for (const [id, value] of Object.entries(patch.values || {})) show(Number(id), value, 'LIB');
+  showDump(patch);
+  $('patch-name').value = patch.name;
+  selectView(patch.sections?.atrophyValues ? 'atrophy' : 'panel');
+  $('sysex-library-status').textContent = 'Copia abierta en el editor. No se ha enviado ningún valor MIDI.';
+};
+$('export-sysex').onclick = () => {
+  const patch = selectedSysExPatch();
+  if (patch?.dump) downloadDump(patch.dump, patch.bank + String(patch.slot).padStart(3, '0') + '-' +
+    (patch.name || 'preset').replace(/[^\p{L}\p{N}_-]+/gu, '-') + '.syx');
+};
+$('delete-sysex').onclick = async () => {
+  const patch = selectedSysExPatch();
+  if (!patch) return;
+  try {
+    await UbxaSoundLibrary.remove(patch.id);
+    await refreshBankLibrary();
+    $('sysex-library-status').textContent = 'Copia eliminada de este navegador. El sintetizador no se ha modificado.';
+  } catch (error) { $('sysex-library-status').textContent = error.message; }
+};
+$('import-sysex').onchange = async () => {
+  const files = [...$('import-sysex').files];
+  if (!files.length) return;
+  try {
+    if (files.length > 512 || files.some(file => file.size > 2_000_000)) throw new Error('Elige hasta 512 archivos SysEx de máximo 2 MB cada uno.');
+    const imported = [];
+    for (const file of files) {
+      const decoded = decodeUbxaSysexFile(new Uint8Array(await file.arrayBuffer()));
+      imported.push(...decoded);
+    }
+    for (const patch of imported) await storeBankPatch(patch, patch.bank, patch.slot, {preserveExisting:true});
+    await refreshBankLibrary(imported.at(-1).bank + '-' + String(imported.at(-1).slot).padStart(3, '0'));
+    $('sysex-library-status').textContent = 'Importados ' + imported.length + ' sonidos SysEx completos. Si una ubicación ya tenía otro volcado, se guardó una segunda copia.';
+  } catch (error) { $('sysex-library-status').textContent = 'No se importó el archivo: ' + error.message; }
+  finally { $('import-sysex').value = ''; }
+};
+$('export-library').onclick = async () => {
+  try {
+    const records = await UbxaSoundLibrary.getAll();
+    const backup = {format:'Tamabot UB-Xa D sound library',version:1,presets:records.map(patch => ({
+      id:patch.id,bank:patch.bank,slot:patch.slot,name:patch.name,presetName:patch.presetName,
+      dump:Array.from(patch.dump)
+    }))};
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], {type:'application/json'}));
+    const link = document.createElement('a'); link.href = url; link.download = 'Tamabot-UBXa-biblioteca.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('sysex-library-status').textContent = 'Copia de seguridad exportada con ' + records.length + ' volcados SysEx completos.';
+  } catch (error) { $('sysex-library-status').textContent = error.message; }
+};
+$('import-library').onchange = async () => {
+  const file = $('import-library').files[0];
+  if (!file) return;
+  try {
+    if (file.size > 20_000_000) throw new Error('La copia JSON supera el límite de 20 MB.');
+    const backup = JSON.parse(await file.text());
+    if (backup.format !== 'Tamabot UB-Xa D sound library' || backup.version !== 1 ||
+        !Array.isArray(backup.presets) || backup.presets.length > 2048) throw new Error('Formato de biblioteca no compatible.');
+    const imported = [];
+    for (const item of backup.presets) {
+      if (!Array.isArray(item.dump) || item.dump.length > 100_000 ||
+          item.dump.some(value => !Number.isInteger(value) || value < 0 || value > 255)) {
+        throw new Error('La copia contiene un volcado SysEx no válido.');
+      }
+      const decoded = decodeUbxaSysexFile(Uint8Array.from(item.dump));
+      if (decoded.length !== 1 || decoded[0].bank !== item.bank || decoded[0].slot !== item.slot) {
+        throw new Error('La ubicación de un sonido no coincide con su volcado.');
+      }
+      const baseId = item.bank + '-' + String(item.slot).padStart(3, '0');
+      if (item.id !== undefined && (typeof item.id !== 'string' || (item.id !== baseId && !item.id.startsWith(baseId + '~')))) {
+        throw new Error('La copia contiene un identificador de biblioteca no válido.');
+      }
+      if (item.id) decoded[0].id = item.id;
+      decoded[0].name = typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0,80) : decoded[0].name;
+      decoded[0].presetName = decoded[0].name;
+      imported.push(decoded[0]);
+    }
+    for (const patch of imported) await storeBankPatch(patch, patch.bank, patch.slot, {preserveExisting:true});
+    const last = imported.at(-1);
+    await refreshBankLibrary(last ? last.bank + '-' + String(last.slot).padStart(3, '0') : undefined);
+    $('sysex-library-status').textContent = 'Restaurados ' + imported.length + ' sonidos. Los volcados diferentes de una misma ubicación se conservaron como copias separadas.';
+  } catch (error) { $('sysex-library-status').textContent = 'No se restauró la copia: ' + error.message; }
+  finally { $('import-library').value = ''; }
+};
+
+refreshBankLibrary();
