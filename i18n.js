@@ -162,3 +162,17 @@ liveTextPatterns.push(
   [/^Lectura detenida en ([A-D]\d{3}): no llegó la respuesta SysEx\. Los sonidos anteriores se conservaron\.$/, 'Read stopped at $1: the SysEx response did not arrive. Previously read sounds were kept.']
 );
 setUiLanguage(uiLanguage);
+
+
+const envelopeGraphEnglish = new Map([
+  ['Envolvente de filtro','Filter envelope'],
+  ['Envolvente del amplificador','Amplifier envelope'],
+  ['Visualización relativa (no a escala de tiempo) · arrastra los puntos o usa ↑ ↓ ← →','Relative display (not to time scale) · drag the points or use ↑ ↓ ← →'],
+  ['Valores no leídos','Values not read'],
+  ['Leída','Read'],
+  ['NOTE ON','NOTE ON'],
+  ['NOTE OFF','NOTE OFF']
+]);
+const previousEnvelopeEnglishText = englishText;
+englishText = function(source) { return envelopeGraphEnglish.get(source) || previousEnvelopeEnglishText(source); };
+setUiLanguage(uiLanguage);
