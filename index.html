@@ -21,6 +21,8 @@
 @media(max-width:1100px){.control-section,.control-section[data-front-panel="true"]{grid-column:span 4}.control-section[data-front-panel="false"]{grid-column:span 6}.instrument-panel{grid-template-columns:repeat(12,minmax(0,1fr))}}
 @media(max-width:720px){.instrument-panel{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 13px 14px}.instrument-brand{grid-column:1/-1;gap:8px;flex-wrap:wrap}.brand-spec{display:none}.brand-caption{font-size:7px}.control-section,.control-section[data-front-panel="true"],.control-section[data-front-panel="false"]{grid-column:span 1;padding:8px 5px}.knobs{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 3px}.dial{width:42px;height:42px}.control-label{font-size:8px}}
 @media(max-width:380px){.instrument-panel{grid-template-columns:1fr}.instrument-brand{grid-column:1}.control-section,.control-section[data-front-panel="true"],.control-section[data-front-panel="false"]{grid-column:span 1}}
+.bank-scan{display:grid;grid-template-columns:minmax(150px,auto) minmax(180px,1fr) auto;gap:10px;align-items:end;margin:12px 0}.bank-scan progress{width:100%;height:13px;accent-color:var(--blue)}.bank-library-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.bank-library-row label{display:grid;gap:5px;font-size:11px;color:#adbed1}.bank-library-row select{min-width:260px;max-width:100%}.bank-library-row input[type=text]{min-width:min(260px,100%)}.library-note{border-left:3px solid var(--mint);padding-left:10px;color:#bfd6d2;font-size:11px}.file-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px}.file-controls label{display:grid;gap:5px;font-size:11px;color:#adbed1}
+@media(max-width:720px){.bank-scan{grid-template-columns:1fr}.bank-library-row select{min-width:0;width:100%}}
 
 </style>
 <main>
@@ -99,12 +101,37 @@
     <section class="card">
       <div class="section-heading"><h2>Biblioteca local</h2><span class="muted">Guardada en este navegador</span></div>
       <div class="library-grid">
-        <div class="library-row"><label>Nombre del sonido<input id="patch-name" type="text" maxlength="80" placeholder="Nombre del preset"></label><button id="save">Guardar valores conocidos</button><label>Sonido guardado<select id="patches"></select></label><button id="load">Aplicar al editor</button></div>
+        <div class="library-row"><label>Nombre del sonido<input id="patch-name" type="text" maxlength="80" placeholder="Nombre del preset"></label><button id="save">Guardar valores NRPN</button><label>Sonido guardado<select id="patches"></select></label><button id="load">Aplicar al sonido activo</button></div>
         <div class="library-row"><button id="export">Exportar JSON</button><label>Importar archivo JSON<input id="import" type="file" accept=".json,application/json"></label></div>
       </div>
-      <p id="patch-status" role="status">Los sonidos contienen únicamente valores conocidos; aplicarlos envía NRPN al sonido activo si hay salida.</p>
+      <p id="patch-status" role="status">Estas instantáneas solo guardan parámetros NRPN conocidos. Aplicarlas transmite cambios al sonido activo si hay salida.</p>
     </section>
-    <section class="card"><h2>Sobre los sonidos guardados</h2><p>La biblioteca solo vive en este navegador. Exporta JSON para llevar tus sonidos a otro ordenador. No contiene un volcado SysEx completo ni guarda presets en el sintetizador.</p></section>
+    <section class="card" id="sysex-library-card">
+      <div class="section-heading"><h2>Banco SysEx · biblioteca completa</h2><span class="muted">Copias locales, sin escritura al sintetizador</span></div>
+      <div class="bank-scan">
+        <label class="field-label">Banco a leer<select id="library-bank"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+        <div><label class="field-label" for="bank-progress">Progreso de lectura · <span id="bank-progress-label">0 / 128</span></label><progress id="bank-progress" max="128" value="0"></progress></div>
+        <div class="bar"><button id="scan-bank" disabled>Leer banco completo</button><button id="cancel-bank-scan" disabled>Cancelar</button></div>
+      </div>
+      <label class="field-label"><span><input id="refresh-saved-bank" type="checkbox"> Volver a leer también las posiciones guardadas</span></label>
+      <p class="library-note">El editor solicita cada posición por SysEx y guarda su copia local al recibirla. No selecciona ni escribe programas. Si cancelas, los sonidos ya leídos permanecen en la biblioteca; al reanudar, las posiciones guardadas se omiten, salvo que marques la opción de actualización.</p>
+      <div class="bank-library-row">
+        <label>Buscar<input id="sysex-search" type="text" placeholder="Nombre o ubicación"></label>
+        <label>Sonido SysEx guardado<select id="sysex-patches"><option value="">Biblioteca SysEx vacía</option></select></label>
+        <label>Nombre local<input id="sysex-name" type="text" maxlength="80" placeholder="Nombre del sonido"></label>
+        <button id="rename-sysex" disabled>Renombrar</button>
+        <button id="open-sysex" disabled>Abrir en editor</button>
+        <button id="export-sysex" disabled>Exportar .syx</button>
+        <button id="delete-sysex" disabled>Eliminar copia local</button>
+      </div>
+      <div class="file-controls">
+        <label>Importar uno o varios sonidos .syx<input id="import-sysex" type="file" accept=".syx,application/octet-stream" multiple></label>
+        <button id="export-library" disabled>Exportar biblioteca completa (.json)</button>
+        <label>Restaurar biblioteca (.json)<input id="import-library" type="file" accept=".json,application/json"></label>
+      </div>
+      <p id="sysex-library-status" role="status">Los volcados completos incluyen parámetros extendidos, secuencias y datos Atrophy reconocidos.</p>
+    </section>
+    <section class="card"><h2>Sobre las instantáneas NRPN</h2><p>Esta lista conserva solo los parámetros conocidos. Para almacenar presets SysEx completos, usa la biblioteca de bancos de arriba; sus copias permanecen en este navegador hasta que las exportes.</p></section>
   </section>
 
   <section class="monitor card" aria-label="Monitor MIDI"><div class="monitor-grid"><h2>Monitor MIDI</h2><span class="muted">RX actualiza los mandos sin eco · TX indica mensajes del editor</span></div><pre id="log" aria-live="polite"></pre><p class="hint">Usa Chrome o Edge en HTTPS o localhost. En USB activa Surface NRPN y NRPN Tx/Rx en USB Control. Selecciona la entrada, salida y canal correspondientes.</p></section>
@@ -112,7 +139,8 @@
 <script src="midi.js?v=nrpn-feedback-1"></script>
 <script src="editor-parameters.js?v=panel-hardware-1"></script>
 <script src="editor-midi.js"></script>
-<script src="sysex.js?v=atrophy-3"></script>
+<script src="sysex.js?v=bank-library-1"></script>
+<script src="library.js?v=bank-library-1"></script>
 <script src="audition.js"></script>
-<script src="editor.js?v=panel-hardware-1"></script>
+<script src="editor.js?v=bank-library-1"></script>
 </html>

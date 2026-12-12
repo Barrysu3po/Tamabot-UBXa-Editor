@@ -1,0 +1,29 @@
+# Biblioteca de sonidos SysEx
+
+## Qué guarda
+
+La biblioteca SysEx conserva el volcado completo de cada preset leído, con la ubicación de origen (banco A–D y posición 001–128), nombre del sonido y versión de firmware. Los volcados incluyen los datos extendidos que el lector reconoce, como secuencia y Atrophy. Se guardan en IndexedDB del navegador y no se sincronizan entre equipos.
+
+La lista antigua de instantáneas NRPN sigue separada. Esa función conserva únicamente valores conocidos para comparar o enviar controles; no sustituye un volcado de preset completo.
+
+## Lectura
+
+- **Leer posición** solicita una sola ubicación y la guarda localmente al recibir un volcado íntegro.
+- **Leer banco completo** solicita una posición cada vez y muestra el progreso de 128 sonidos. Cada sonido recibido se conserva inmediatamente. **Cancelar** detiene nuevas solicitudes y mantiene lo ya leído. Al reanudar, las posiciones guardadas se omiten; se puede marcar la casilla para volver a leerlas.
+- Las solicitudes leen `PatchX`; no envían cambios de programa, parámetros ni mensajes de escritura al instrumento.
+- El navegador puede solicitar permiso SysEx. Si la respuesta se interrumpe, el escaneo se detiene y conserva las posiciones anteriores.
+
+## Copias y gestión
+
+- **Abrir en editor** carga los valores en pantalla y habilita la edición local; no transmite NRPN.
+- **Renombrar** solo cambia el nombre local. La etiqueta original del preset permanece en sus datos.
+- **Exportar .syx** descarga el volcado original de una posición.
+- **Importar .syx** acepta una o varias capturas completas de presets de banco UB-Xa D. Comprueba cabecera, tamaño, orden de paquetes y checksum.
+- **Exportar biblioteca completa (.json)** crea una copia transportable de todos los volcados guardados. Restaurarla añade los sonidos; si un volcado distinto ya ocupa esa ubicación en la biblioteca, se conservan ambos como copias locales.
+- **Eliminar copia local** solo borra el registro de IndexedDB.
+
+Los archivos `.syx` conservan la dirección A–D de origen. El editor web no los transmite al sintetizador. Si alguien usa esos archivos en un bibliotecario externo, debe revisar el destino de escritura de ese programa antes de enviar nada.
+
+## Validación pendiente
+
+La lectura individual y las respuestas SysEx se validaron previamente con el UB-Xa D Desktop, firmware 0.3.124. La lectura secuencial de 128 posiciones aún debe probarse con hardware conectado, incluyendo bancos con posiciones vacías y cancelación. La importación de archivos y la persistencia de IndexedDB también necesitan una comprobación visual en Chrome.

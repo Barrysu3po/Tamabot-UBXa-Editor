@@ -7,7 +7,7 @@ Editor web estático para controlar y leer el Behringer UB-Xa D desde Chrome o E
 - Catálogo gráfico de 180 parámetros NRPN documentados: mandos de preset, controles discretos, ocho buses de matriz de modulación, arpegiador y ajustes globales. Cutoff (640) y resonancia (641) se comprobaron físicamente en ambos sentidos por USB en canal 1. El decodificador acepta ambos órdenes de bytes del valor NRPN y no retransmite los mensajes recibidos.
 - Lectura SysEx del sonido Upper/Lower, de posiciones A–D 001–128 y de perfiles Atrophy. El lector comprueba tramas y checksum y se validó con UB-Xa D Desktop, firmware 0.3.124.
 - Edición de secuencia, notas y panorama Atrophy en una copia en memoria; reproductor MIDI de secuencias; mapa editable de 32 campos Atrophy. La escucha de ligaduras y pausas, la lectura de bancos y las copias sin modificar presets se documentan en [secuenciador](docs/secuenciador-interno.md) y [Atrophy](docs/atrophy.md).
-- Biblioteca local del navegador, importación/exportación JSON, variaciones A/B, morphing, deshacer/rehacer y variación por sección.
+- Biblioteca local de instantáneas NRPN y una biblioteca IndexedDB para volcados SysEx completos, lectura secuencial de bancos con progreso/cancelación, importación/exportación .syx y copias JSON. El escaneo de 128 posiciones está implementado localmente y aún requiere una sesión de validación completa en hardware.
 - Interfaz organizada en tres pestañas: Panel con una placa visual inspirada en la distribución real del UB-Xa D (madera lateral, bandas azules, grupos de osciladores, filtro, envolventes y modulación); Atrophy con 32 valores y 16 panoramas en una sola vista; Biblioteca para sonidos locales e intercambio JSON. Los NRPN extendidos permanecen visibles en módulos adicionales.
 
 El Panel muestra el catálogo NRPN organizado por grupos y ofrece controles discretos cuando el manual define enumeraciones. Los ajustes globales y los parámetros que combinan alcance global y preset requieren marcar **Habilitar ajustes globales y de sistema**. La cobertura física es parcial: solo cutoff y resonancia están confirmados en transmisión y recepción. Los demás controles siguen basados en la tabla del manual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
@@ -46,6 +46,12 @@ Las pruebas no necesitan hardware y cubren decodificación NRPN, recepción sin 
 ## Pendiente
 
 - Validar por hardware los NRPN distintos de cutoff y resonancia antes de describirlos como confirmados.
+- Hacer una lectura completa de un banco A–D para validar tiempos, respuestas de posiciones vacías y recuperación tras desconexión/cancelación. La lectura individual y las respuestas SysEx ya están implementadas.
+- Completar la gestión visual de Atrophy siguiendo UB-Xa VX, manteniendo las operaciones de escritura al hardware fuera de la biblioteca web.
+- Confirmar la cobertura de todos los parámetros extendidos del manual y marcar claramente los que aún no estén medidos.
+- Añadir un botón de idioma Español/English para la interfaz, etiquetas de parámetros y mensajes dinámicos.
 - Resolver en una próxima revisión la discrepancia del manual: la tabla de destinos de matriz indica rango 0–33, pero enumera explícitamente valores hasta 42. El editor presenta las opciones enumeradas, marcadas aquí como una inconsistencia documental pendiente.
+
+La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
 
 Referencias y capturas de protocolo: [revisión MIDI inicial](docs/revision-inicial.md), [retorno NRPN](docs/retorno-midi.md), [mediciones Atrophy](docs/atrophy.md) y [secuenciador](docs/secuenciador-interno.md).
