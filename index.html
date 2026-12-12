@@ -24,6 +24,24 @@
 .bank-scan{display:grid;grid-template-columns:minmax(150px,auto) minmax(180px,1fr) auto;gap:10px;align-items:end;margin:12px 0}.bank-scan progress{width:100%;height:13px;accent-color:var(--blue)}.bank-library-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.bank-library-row label{display:grid;gap:5px;font-size:11px;color:#adbed1}.bank-library-row select{min-width:260px;max-width:100%}.bank-library-row input[type=text]{min-width:min(260px,100%)}.library-note{border-left:3px solid var(--mint);padding-left:10px;color:#bfd6d2;font-size:11px}.file-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px}.file-controls label{display:grid;gap:5px;font-size:11px;color:#adbed1}
 @media(max-width:720px){.bank-scan{grid-template-columns:1fr}.bank-library-row select{min-width:0;width:100%}}
 
+.control-section[data-group="Matriz de modulación · extendido"]{grid-column:1/-1;min-height:0;padding:10px 12px 12px;border:1px solid #536c79;border-top:2px solid #78a9c2;background:#15202a8c}
+.matrix-slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0}
+.matrix-slot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px;align-items:end;min-width:0;padding:8px;border:1px solid #536c79;border-radius:4px;background:linear-gradient(180deg,#26343d,#17232b);box-shadow:inset 0 1px #ffffff0a}
+.matrix-slot::before{content:"BUS " attr(data-bus);grid-column:1/-1;color:#9eb8c2;font-size:8px;font-weight:750;letter-spacing:1.2px;text-align:left}
+.matrix-slot .control{gap:3px}
+.matrix-slot .control-label{width:100%;min-height:18px;font-size:8px;line-height:1.1}
+.matrix-slot .parameter-select{width:100%;min-height:27px;font-size:9px;padding:3px 18px 3px 4px}
+.matrix-slot .matrix-intensity{grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:2px 8px;align-items:center;text-align:left}
+.matrix-intensity .control-label{grid-column:1/-1;min-height:14px;text-align:left}
+.matrix-intensity input[type="range"]{position:static;width:100%;height:18px;opacity:1;clip-path:none;overflow:visible;accent-color:#83c9b9;cursor:ew-resize}
+.matrix-intensity output{min-width:58px;text-align:right;font-size:9px}
+@media(max-width:900px){.matrix-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.matrix-slots{grid-template-columns:1fr}.matrix-slot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#view-panel{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#66889a #17232b}
+#panel.instrument-panel,.panel-caption{width:1560px;max-width:none}
+#panel.instrument-panel{grid-template-columns:repeat(12,minmax(0,1fr))}
+
+
 </style>
 <main>
   <header>

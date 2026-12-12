@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 const channel = () => Number($('channel').value);
 const controls = new Map();
 const groups = new Map();
+const matrixSlots = new Map();
 let access;
 let input;
 let output;
@@ -593,7 +594,7 @@ function groupPanel(name) {
     section.className = 'control-section';
     section.dataset.group = name;
     section.dataset.frontPanel = String(['Control','Oscilador 1','Oscilador 2','Filtro','Envolventes','Modulación'].includes(name));
-    knobs.className = 'knobs';
+    knobs.className = name.startsWith('Matriz de modulación') ? 'knobs matrix-slots' : 'knobs';
     section.append(heading, knobs);
     $('panel').append(section);
     groups.set(name, knobs);
@@ -624,7 +625,9 @@ for (const parameter of displayParameters) {
   const {group,id,name,min,max,scope,type,options} = parameter;
   const root = document.createElement('div');
   const label = document.createElement('label');
-  const dial = type === 'enum' ? null : document.createElement('div');
+  const isMatrixParameter = group.startsWith('Matriz de modulación');
+  const isMatrixAmount = isMatrixParameter && id >= 768 && id <= 775;
+  const dial = type === 'enum' || isMatrixAmount ? null : document.createElement('div');
   const range = document.createElement(type === 'enum' ? 'select' : 'input');
   const readout = document.createElement('output');
   root.className = 'control';
@@ -644,7 +647,17 @@ for (const parameter of displayParameters) {
   label.append(range);
   if (dial) root.append(dial);
   root.append(label, readout);
-  groupPanel(group).append(root);
+  if (isMatrixParameter) {
+    const bus = id <= 775 ? id - 768 : Math.floor((id - 776) / 2);
+    let slot = matrixSlots.get(bus);
+    if (!slot) {
+      slot = document.createElement('div');
+      slot.className = 'matrix-slot'; slot.dataset.bus = String(bus + 1);
+      groupPanel(group).append(slot); matrixSlots.set(bus, slot);
+    }
+    root.classList.add(isMatrixAmount ? 'matrix-intensity' : id % 2 === 0 ? 'matrix-source' : 'matrix-destination');
+    slot.append(root);
+  } else groupPanel(group).append(root);
   controls.set(id, {root, dial, range, readout, group, label: group + ' ' + name,min,max,type,scope});
   show(id, null, '');
   range.oninput = () => { if (range.value !== '') edit(id, Number(range.value)); };
@@ -1044,47 +1057,35 @@ function layoutInstrumentPanel() {
   const sections = [...panel.querySelectorAll('.control-section')];
   const brand = panel.querySelector('.instrument-brand');
   if (!brand || !sections.length) return;
-  const compact = matchMedia('(max-width: 720px)').matches;
-  const medium = matchMedia('(max-width: 1100px)').matches;
-  const columns = compact ? (matchMedia('(max-width: 380px)').matches ? 1 : 2) : 12;
-  const gap = compact ? 8 : 10;
-  panel.style.gridAutoRows = '1px';
+  const columns = 12;
+  const filter = sections.find(section => section.dataset.group === 'Filtro · extendido');
+  const keyboard = sections.find(section => section.dataset.group === 'MIDI y teclado · extendido');
+  if (filter && keyboard && keyboard.nextElementSibling !== filter) keyboard.after(filter);
+  panel.style.gridTemplateColumns = `repeat(${columns},minmax(0,1fr))`;
+  panel.style.gridAutoRows = 'auto';
   panel.style.gridAutoFlow = 'row';
-  panel.style.rowGap = '0';
+  panel.style.rowGap = '10px';
   panel.style.alignContent = 'start';
   brand.style.gridColumn = `1 / span ${columns}`;
-  brand.style.gridRow = '1 / span 1';
+  brand.style.gridRow = 'auto';
   brand.style.alignSelf = 'start';
   brand.style.marginBottom = '0';
-  const spans = sections.map(section => {
-    if (compact) return 1;
-    if (section.dataset.frontPanel === 'true') return section.dataset.group === 'Envolventes' ? 4 : (medium ? 4 : 2);
-    return medium ? 6 : 4;
-  });
   sections.forEach((section, index) => {
-    const span = Math.min(columns, spans[index]);
-    section.style.gridColumn = `1 / span ${span}`;
-    section.style.gridRow = `${1000 + index * 100} / span 1`;
+    const group = section.dataset.group;
+    const span = group === 'Matriz de modulación · extendido'
+      ? columns
+      : section.dataset.frontPanel === 'true'
+        ? (group === 'Envolventes' ? 4 : 2)
+        : 4;
+    section.style.gridColumn = `span ${span}`;
+    section.style.gridRow = 'auto';
     section.style.alignSelf = 'start';
     section.style.minHeight = '0';
     section.style.margin = '0';
   });
-  panel.getBoundingClientRect();
-  const bottoms = Array(columns).fill(Math.ceil(brand.getBoundingClientRect().height + gap + 12));
-  sections.forEach((section, index) => {
-    const span = Math.min(columns, spans[index]);
-    let start = 0;
-    for (let candidate = 1; candidate <= columns - span; candidate++) {
-      if (Math.max(...bottoms.slice(candidate, candidate + span)) < Math.max(...bottoms.slice(start, start + span))) start = candidate;
-    }
-    const top = Math.max(...bottoms.slice(start, start + span));
-    const height = Math.ceil(section.getBoundingClientRect().height);
-    section.style.gridColumn = `${start + 1} / span ${span}`;
-    section.style.gridRow = `${top + 1} / span ${height}`;
-    for (let column = start; column < start + span; column++) bottoms[column] = top + height + gap;
-  });
-  panel.style.minHeight = `${Math.max(...bottoms) + 12}px`;
+  panel.style.minHeight = '0';
 }
+
 let panelLayoutFrame;
 const schedulePanelLayout = () => {
   cancelAnimationFrame(panelLayoutFrame);
