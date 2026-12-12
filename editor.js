@@ -319,8 +319,8 @@ function show(id, value, source) {
   if (source !== 'SIM') control.value = value;
   control.root.dataset.known = String(value !== null);
   control.root.dataset.source = source;
-  control.range.value = value ?? 8192;
-  control.dial.style.setProperty('--angle', (-135 + 270 * Number(control.range.value) / 16383) + 'deg');
+  control.range.value = value ?? (control.type === 'enum' ? '' : Math.round((control.min + control.max) / 2));
+  if (control.dial) control.dial.style.setProperty('--angle', (-135 + 270 * (Number(control.range.value) - control.min) / Math.max(1,control.max-control.min)) + 'deg');
   control.readout.textContent = value === null ? '—' : value + ' · ' + source;
 }
 
@@ -430,27 +430,37 @@ function groupPanel(name) {
   return groups.get(name);
 }
 
-for (const [group, id, name] of PARAMS) {
+const allowGlobal = $('allow-global');
+for (const parameter of PARAMS) {
+  const {group,id,name,min,max,scope,type,options} = parameter;
   const root = document.createElement('div');
   const label = document.createElement('label');
-  const dial = document.createElement('div');
-  const range = document.createElement('input');
+  const dial = type === 'enum' ? null : document.createElement('div');
+  const range = document.createElement(type === 'enum' ? 'select' : 'input');
   const readout = document.createElement('output');
   root.className = 'control';
   label.className = 'control-label';
   label.textContent = name;
-  dial.className = 'dial';
-  dial.setAttribute('aria-hidden', 'true');
-  range.type = 'range';
-  range.min = 0;
-  range.max = 16383;
+  if (dial) { dial.className = 'dial'; dial.setAttribute('aria-hidden', 'true'); }
+  if (type === 'enum') {
+    range.add(new Option('—', ''));
+    for (const [value,labelText] of options) range.add(new Option(labelText, String(value)));
+    range.className = 'parameter-select';
+  } else {
+    range.type = 'range'; range.min = min; range.max = max; range.step = 1;
+  }
   range.setAttribute('aria-label', group + ' ' + name);
+  if (scope === 'global' || scope === 'patch+global') range.disabled = !allowGlobal.checked;
+  if (scope === 'patch+global') range.title = 'El manual indica alcance global y de preset; requiere habilitar ajustes globales.';
   label.append(range);
-  root.append(dial, label, readout);
+  if (dial) root.append(dial);
+  root.append(label, readout);
   groupPanel(group).append(root);
-  controls.set(id, {root, dial, range, readout, group, label: group + ' ' + name});
+  controls.set(id, {root, dial, range, readout, group, label: group + ' ' + name,min,max,type,scope});
   show(id, null, '');
-  range.oninput = () => edit(id, Number(range.value));
+  range.oninput = () => { if (range.value !== '') edit(id, Number(range.value)); };
+  range.onchange = () => { if (range.value !== '') edit(id, Number(range.value)); };
+  if (!dial) continue;
   let drag;
   dial.onpointerdown = event => {
     if (drag || event.button !== 0) return;
@@ -464,6 +474,7 @@ for (const [group, id, name] of PARAMS) {
   };
   dial.onlostpointercapture = () => { drag = undefined; };
 }
+allowGlobal.onchange = () => { for (const control of controls.values()) if (control.scope === 'global' || control.scope === 'patch+global') control.range.disabled = !allowGlobal.checked; };
 
 $('demo').onclick = () => {
   for (const id of [640, 641]) {
@@ -485,7 +496,9 @@ function updateHistory() {
 
 function applyChanges(entries, key) {
   const changes = entries.flatMap(([id, next]) => {
-    const previous = controls.get(id).value;
+    const control = controls.get(id);
+    if ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked) return [];
+    const previous = control.value;
     return previous === next ? [] : [{id, previous, next}];
   });
   if (!changes.length) return;
@@ -518,7 +531,8 @@ function replay(from, into, direction) {
 
 function knownValues() {
   return [...controls].flatMap(([id, control]) =>
-    control.value === null ? [] : [[id, control.value]]);
+    control.value === null || ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked)
+      ? [] : [[id, control.value]]);
 }
 
 function updateSnapshotButtons() {
@@ -548,9 +562,15 @@ $('randomize').onclick = () => {
     $('variation-status').textContent = 'Mueve un mando de esta sección para conocer su valor.';
     return;
   }
-  applyChanges(entries.map(([id, value]) => [
-    id, Math.max(0, Math.min(16383, value + Math.round((Math.random() * 2 - 1) * 1024)))
-  ]));
+  applyChanges(entries.map(([id, value]) => {
+    const control = controls.get(id);
+    if (control.type === 'enum') {
+      const choices = control.range.options.length - 1;
+      return [id, Math.floor(Math.random() * choices)];
+    }
+    const delta = Math.round((Math.random() * 2 - 1) * Math.max(1,(control.max-control.min)*.12));
+    return [id, Math.max(control.min, Math.min(control.max, value + delta))];
+  }));
   $('variation-status').textContent = 'Variación aplicada a ' + $('vary-group').value + '.';
 };
 for (const slot of ['a', 'b']) {
@@ -585,9 +605,11 @@ function patchStatus(message) { $('patch-status').textContent = message; }
 function validateValues(values) {
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error('Valores de sonido no válidos.');
   const entries = Object.entries(values);
-  if (!entries.length || entries.some(([id, value]) =>
-    String(Number(id)) !== id || !controls.has(Number(id)) || !Number.isInteger(value) || value < 0 || value > 16383
-  )) throw new Error('El sonido contiene parámetros o valores no válidos.');
+  if (!entries.length || entries.some(([id, value]) => {
+    const control = controls.get(Number(id));
+    return String(Number(id)) !== id || !control || !Number.isInteger(value) || value < control.min || value > control.max ||
+      (control.type === 'enum' && !control.options.some(([option]) => option === value));
+  })) throw new Error('El sonido contiene parámetros o valores fuera de rango.');
   return values;
 }
 
