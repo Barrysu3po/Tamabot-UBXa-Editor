@@ -1098,11 +1098,16 @@ function layoutInstrumentPanel() {
     const group = section.dataset.group;
     const span = section === matrix || group === 'Ajustes globales · extendido' ? 12
       : section.dataset.frontPanel === 'true' ? (section === envelopes ? 4 : 2) : 4;
-    let column = 0;
-    for (let candidate = 1; candidate <= columns - span; candidate++) {
-      if (Math.max(...bottoms.slice(candidate, candidate + span)) < Math.max(...bottoms.slice(column, column + span))) column = candidate;
-    }
-    if (section === keyboard && envelopes && filter) column = columns - span;
+    const fixedColumns = {
+      'Control': 0, 'Oscilador 1': 2, 'Oscilador 2': 4, 'Filtro': 6,
+      'Envolventes': 8, 'Modulación': 2,
+      'LFO y modulación · extendido': 4, 'Envolventes · extendido': 4,
+      'Oscilador 1 · extendido': 0, 'Oscilador 2 · extendido': 4,
+      'Arpegiador · extendido': 4, 'MIDI y teclado · extendido': 8,
+      'Filtro · extendido': 8, 'Ajustes globales · extendido': 0,
+      'Matriz de modulación · extendido': 0
+    };
+    let column = fixedColumns[group] ?? 0;
     if (section === filter && keyboardColumn !== null) column = keyboardColumn;
     if (section === keyboard) keyboardColumn = column;
     const top = Math.max(...bottoms.slice(column, column + span));
