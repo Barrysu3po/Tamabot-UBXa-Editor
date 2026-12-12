@@ -963,3 +963,63 @@ $('import-library').onchange = async () => {
 };
 
 refreshBankLibrary();
+
+
+// Editable ADSR diagrams for the two front-panel envelopes.
+const envelopeGraphs = new Map();
+const svgElement = (tag, attributes = {}) => {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
+  return element;
+};
+const ENVELOPE_SPECS = [
+  {name:'Filtro', title:'Envolvente de filtro', ids:{attack:384,decay:385,sustain:386,release:387}},
+  {name:'Amplificador', title:'Envolvente del amplificador', ids:{attack:388,decay:389,sustain:390,release:391}}
+];
+function buildEnvelopeGraphs() {
+  const rack = document.createElement('div'); rack.className = 'envelope-graphs';
+  for (const spec of ENVELOPE_SPECS) {
+    const card = document.createElement('div'), title = document.createElement('h3'), status = document.createElement('span'), hint = document.createElement('p');
+    const svg = svgElement('svg',{viewBox:'0 0 320 158',role:'group','aria-label':spec.title+' · gráfica interactiva'});
+    card.className = 'envelope-graph-card'; title.textContent = spec.title; status.className = 'envelope-state'; title.append(status);
+    hint.className = 'envelope-graph-hint'; hint.textContent = 'Visualización relativa (no a escala de tiempo) · arrastra los puntos o usa ↑ ↓ ← →'; svg.classList.add('envelope-svg');
+    svg.append(svgElement('path',{class:'envelope-gridline',d:'M18 124 H302'}),svgElement('path',{class:'envelope-gridline envelope-gate',d:'M236 20 V137'}),svgElement('text',{class:'envelope-axis-label',x:20,y:145}),svgElement('text',{class:'envelope-axis-label',x:237,y:145}));
+    svg.lastElementChild.previousElementSibling.textContent='NOTE ON'; svg.lastElementChild.textContent='NOTE OFF';
+    const line=svgElement('path',{class:'envelope-line'}); svg.append(line); const handles={};
+    for (const key of ['attack','decay','sustain','release']) {
+      const circle=svgElement('circle',{class:'envelope-handle',r:6,tabindex:0,role:'slider','aria-valuemin':0,'aria-valuemax':16383,'data-stage':key});
+      circle.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();circle.setPointerCapture(event.pointerId);circle.dataset.pointer=String(event.pointerId);});
+      circle.addEventListener('pointermove',event=>{if(circle.dataset.pointer===String(event.pointerId))moveEnvelopeHandle(spec,key,event);});
+      const finish=event=>{if(circle.dataset.pointer===String(event.pointerId))delete circle.dataset.pointer;};
+      circle.addEventListener('pointerup',finish);circle.addEventListener('pointercancel',finish);circle.addEventListener('lostpointercapture',finish);
+      circle.addEventListener('keydown',event=>{const direction={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[event.key];if(!direction)return;event.preventDefault();const control=controls.get(spec.ids[key]);if(control)edit(spec.ids[key],Math.max(control.min,Math.min(control.max,Number(control.range.value)+direction*Math.max(1,Math.round((control.max-control.min)/100)))));});
+      handles[key]=circle;svg.append(circle);
+    }
+    card.append(title,svg,hint);rack.append(card);envelopeGraphs.set(spec.name,{spec,card,svg,line,handles,status});
+  }
+  return rack;
+}
+function moveEnvelopeHandle(spec,stage,event) {
+  const graph=envelopeGraphs.get(spec.name),rect=graph.svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
+  const x=(event.clientX-rect.left)*320/rect.width,y=(event.clientY-rect.top)*158/rect.height,geometry=envelopeCoordinates(spec);
+  const normalized=stage==='attack'?(x-55)/55:stage==='decay'?(x-geometry.attackX-28)/55:stage==='sustain'?(124-y)/95:(x-257)/48;
+  const id=spec.ids[stage],control=controls.get(id);if(!control)return;
+  edit(id,Math.max(control.min,Math.min(control.max,Math.round(control.min+Math.max(0,Math.min(1,normalized))*(control.max-control.min)))));
+}
+function envelopeCoordinates(spec) {
+  const normalized=stage=>{const control=controls.get(spec.ids[stage]);if(!control)return .5;return Math.max(0,Math.min(1,(Number(control.range.value)-control.min)/Math.max(1,control.max-control.min)));};
+  const attackX=55+normalized('attack')*55,decayX=attackX+28+normalized('decay')*55,sustainY=124-normalized('sustain')*95,releaseX=257+normalized('release')*48;
+  return {attackX,decayX,sustainY,releaseX};
+}
+function updateEnvelopeGraphs() {
+  for(const {spec,card,line,handles,status} of envelopeGraphs.values()) {
+    const points=envelopeCoordinates(spec),known=Object.values(spec.ids).every(id=>controls.get(id)?.root.dataset.known==='true');card.dataset.known=String(known);status.textContent=known?'Leída':'Valores no leídos';
+    line.setAttribute('d','M18 124 L'+points.attackX+' 20 L'+points.decayX+' '+points.sustainY+' H236 L257 '+points.sustainY+' L'+points.releaseX+' 124');
+    for(const stage of Object.keys(handles)) {const control=controls.get(spec.ids[stage]),[x,y]=stage==='attack'?[points.attackX,20]:stage==='decay'?[points.decayX,points.sustainY]:stage==='sustain'?[218,points.sustainY]:[points.releaseX,124],handle=handles[stage];handle.setAttribute('cx',x);handle.setAttribute('cy',y);handle.setAttribute('aria-label',spec.title+' · '+stage+' · '+(control?.range.value??'—'));handle.setAttribute('aria-valuenow',control?.range.value??'0');handle.setAttribute('aria-valuetext',control?.range.value??'desconocido');handle.setAttribute('aria-valuemin',control?.min??'0');handle.setAttribute('aria-valuemax',control?.max??'16383');}
+  }
+}
+const originalEnvelopeShow=show;
+show=function(id,value,source){originalEnvelopeShow(id,value,source);updateEnvelopeGraphs();};
+const envelopePanel=document.querySelector('.control-section[data-group="Envolventes"]');
+if(envelopePanel)envelopePanel.insertBefore(buildEnvelopeGraphs(),envelopePanel.querySelector('.knobs'));
+updateEnvelopeGraphs();
