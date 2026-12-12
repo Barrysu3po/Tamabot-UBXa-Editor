@@ -1023,3 +1023,16 @@ show=function(id,value,source){originalEnvelopeShow(id,value,source);updateEnvel
 const envelopePanel=document.querySelector('.control-section[data-group="Envolventes"]');
 if(envelopePanel)envelopePanel.insertBefore(buildEnvelopeGraphs(),envelopePanel.querySelector('.knobs'));
 updateEnvelopeGraphs();
+
+
+// Keep each ADSR graph beside its own four editable stages.
+for (const spec of ENVELOPE_SPECS) {
+  const graph = envelopeGraphs.get(spec.name);
+  const knobs = document.createElement('div');
+  knobs.className = 'knobs envelope-knobs';
+  for (const id of Object.values(spec.ids)) {
+    const control = controls.get(id);
+    if (control) knobs.append(control.root);
+  }
+  graph.card.append(knobs);
+}
