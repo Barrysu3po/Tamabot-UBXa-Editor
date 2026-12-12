@@ -408,15 +408,14 @@ async function receivePreset(data) {
     if (pending.scan) {
       await storeBankPatch(patch, pending.bank, pending.slot);
       const scan = pending.scanState;
+      if (transfer !== pending || bankScan !== scan) {
+        refreshBankLibrary();
+        return;
+      }
       scan.completed++;
       scan.received++;
       setBankProgress(scan.completed, scan.bank);
       endPresetRead('Leído ' + pending.bank + String(pending.slot).padStart(3, '0') + ' · ' + patch.name);
-      if (bankScan !== scan) {
-        $('sysex-library-status').textContent = 'Lectura cancelada en ' + scan.completed + ' / 128 posiciones. Se guardaron ' + scan.received + ' sonidos en esta sesión; ' + scan.skipped + ' ya estaban guardados.';
-        refreshBankLibrary();
-        return;
-      }
       requestNextBankSlot(bankScan, pending.slot + 1);
       return;
     }
@@ -429,7 +428,9 @@ async function receivePreset(data) {
       patch.bank = pending.bank;
       patch.slot = pending.slot;
       await storeBankPatch(patch, pending.bank, pending.slot);
+      if (transfer !== pending) { refreshBankLibrary(); return; }
       await refreshBankLibrary(pending.bank + '-' + String(pending.slot).padStart(3, '0'));
+      if (transfer !== pending) return;
     }
     showDump(patch);
     const label = patch.name || pending.label;
@@ -437,8 +438,9 @@ async function receivePreset(data) {
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
     endPresetRead((pending.profile ? 'Perfil Atrophy leído: ' : pending.stored ? 'Preset guardado en la biblioteca: ' : 'Preset leído: ') + label);
   } catch (error) {
+    if (transfer !== pending) return;
     endPresetRead(error.message);
-    if (pending.scan) finishBankScan('Lectura detenida en ' + pending.bank + String(pending.slot).padStart(3, '0') + ': ' + error.message + '. Los sonidos anteriores se conservaron.');
+    if (pending.scan && bankScan === pending.scanState) finishBankScan('Lectura detenida en ' + pending.bank + String(pending.slot).padStart(3, '0') + ': ' + error.message + '. Los sonidos anteriores se conservaron.');
   }
 }
 
