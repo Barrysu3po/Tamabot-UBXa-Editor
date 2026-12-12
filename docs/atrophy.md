@@ -24,7 +24,7 @@ Los niveles son RMS normalizados. Se comparó la mediana de ventanas por nota y 
 
 El firmware aceptó 31 y devolvió ese mismo valor al recibir 32 en los cuatro controles de linealidad de ataque y caída de filtro y VCA. También devolvió 31 al enviar los máximos anteriores del editor, 63, 255, 63 y 96 respectivamente. La interfaz limita esos cuatro controles a 0–31 en el Desktop con firmware 0.3.124.
 
-Se compararon los 32 campos. Los efectos de la tabla son los que se incorporaron al editor. Para los demás campos hacen falta señales o mediciones más específicas. Entre ellos están los límites de los LFO, la inversión de modulación, los anchos de pulso del oscilador 1, las variantes de seguimiento y velocidad de deriva de los osciladores, la resonancia, la frecuencia mínima de 2 polos, la deriva y las variaciones del filtro, el VCA con el filtro de 2 polos y las variaciones de envolvente. En esas pruebas, la señal quedó cerca del ruido de fondo o la variación entre notas dificultó atribuir el efecto al campo evaluado.
+En la primera sesión se compararon los 32 campos y se incorporaron los efectos de la tabla. Los 20 campos que quedaron pendientes se retomaron en la segunda sesión.
 
 ## Verificación en Chrome
 
@@ -35,3 +35,24 @@ Al leer A108 por USB MIDI, Chrome mostró 5 en la linealidad de ataque del filtr
 Cada envío se restringió a un volcado **Upper Patch** sin dirección de banco. Se conservó una copia privada antes de la prueba. Al terminar se recuperó A108 · JN60 Piano y se compararon los volcados de Upper, Lower, programa actual, ajustes globales y el A108 guardado. No se enviaron volcados `PatchX` ni `AtrophyX` de escritura.
 
 [Guía de intercambio SysEx de Behringer v1.1](https://mediadl.musictribe.com/media/PLM/data/docs/0722-AAF/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09_06_Rev.1.1.pdf)
+
+## Comparaciones específicas del 12 de diciembre de 2026
+
+Se repitieron los 20 campos pendientes en el mismo UB-Xa D y con la SSL 2+. Para cada comparación se midió el ajuste inicial (A), se cambió un solo campo (B) y se volvió al ajuste inicial (A). Se comprobó el volcado Upper recibido en cada condición. Para el ancho de pulso se aisló un oscilador, para la afinación y el seguimiento se tocaron notas separadas por octavas, y para el filtro se usó ruido como entrada. Las variaciones de envolvente se midieron con doce disparos por condición.
+
+| Ajuste | A → B → A | Resultado |
+| --- | --- | --- |
+| Ancho de pulso mínimo del oscilador 1 | 8 → 120 → 8, con el mando cerca del mínimo y unísono configurado a una voz | La relación de amplitudes del segundo armónico y el fundamental pasó aproximadamente de 0,03 a 0,45 y luego a 0,02. |
+| Ancho de pulso máximo del oscilador 1 | 160 → 240 → 160 | Con el mando cerca del máximo, el RMS pasó de 0,00801 a 0,00428 y volvió a 0,00780. |
+| Velocidad de deriva de osciladores | 0 → 63 → 0, con cantidad de deriva a 55 | Dentro de una nota sostenida, la desviación estándar de afinación pasó de 4,9 a 45,2 y luego a 9,9 cents. Cada cifra resume dos notas. |
+| Resonancia de 2 polos | 0 → 255 → 0, con la resonancia del panel alta | El RMS pasó de 0,00120 a 0,00286 y luego a 0,00137. El centroide espectral pasó de 132 a 105 y luego a 137 Hz. |
+| Resonancia de 4 polos | 24 → 235 → 24, con la resonancia del panel alta | El RMS pasó de 0,00047 a 0,00485 y luego a 0,00050. En la condición B, la energía se concentró en torno a 100 Hz. |
+| Frecuencia mínima de 2 polos | 0 → 48 → 0, con el cutoff al mínimo | A 0 la señal rondó 0,00015 RMS. A 48 subió a 0,00161 y volvió a unos 0,00015. |
+| Variación de envolvente del filtro | 0 → 31 → 0, con una envolvente activa sobre ruido | La dispersión entre doce notas de la caída del centroide espectral pasó de unos 190 a 796 Hz y luego a 221 Hz. |
+| Error de voltios por octava del filtro | 0 → 63 → 0, con seguimiento activo | Al disparar la nota MIDI 36, el centroide del ruido filtrado pasó de 164 a 254 y luego a 160 Hz. |
+| Nota de referencia del filtro | 36 → 90 → 36, con seguimiento activo | Al disparar MIDI 36, el centroide pasó de 352 a 233 y luego a 298 Hz. Al disparar MIDI 84, pasó de 2.581 a 3.080 y luego a 2.597 Hz. |
+| Sesgo del VCA con filtro de 2 polos | 48 → 255 → 48, con ese modo activo | El RMS pasó de 0,00142 a 0,01597 y luego a 0,00124. |
+
+Quedaron sin un efecto atribuible con suficiente confianza los dos límites de LFO, las dos opciones de inversión del campo compartido, el error de seguimiento, la variación de seguimiento y la nota de referencia de los osciladores, la cantidad y la velocidad de deriva del filtro, la deriva de voltios por octava del filtro y la variación de envolvente del VCA. En el LFO se buscó un cambio de frecuencia en la modulación de amplitud, y en los campos estocásticos se comparó la dispersión de varias notas. Las diferencias que aparecieron en esos campos no se separaron de las diferencias entre las dos medidas de control.
+
+La prueba se hizo en el búfer temporal Upper. Después se recuperó A108 · JN60 Piano. Upper, Lower, programa actual, ajustes globales, A108 guardado y los perfiles Atrophy 1 y 2 coincidieron byte por byte con las lecturas iniciales.
