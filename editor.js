@@ -1059,7 +1059,13 @@ function layoutInstrumentPanel() {
   if (matrix) { sections.splice(sections.indexOf(matrix), 1); sections.push(matrix); panel.append(matrix); }
   const keyboard = sections.find(section => section.dataset.group === 'MIDI y teclado · extendido');
   const filter = sections.find(section => section.dataset.group === 'Filtro · extendido');
-  if (keyboard && filter) { sections.splice(sections.indexOf(filter), 1); sections.splice(sections.indexOf(keyboard) + 1, 0, filter); keyboard.after(filter); }
+  const envelopes = sections.find(section => section.dataset.group === 'Envolventes');
+  if (keyboard && filter && envelopes) {
+    sections.splice(sections.indexOf(keyboard), 1);
+    sections.splice(sections.indexOf(filter), 1);
+    sections.splice(sections.indexOf(envelopes) + 1, 0, keyboard, filter);
+    envelopes.after(keyboard, filter);
+  }
   const brand = panel.querySelector('.instrument-brand');
   if (!brand || !sections.length) return;
   const columns = 12;
@@ -1099,6 +1105,7 @@ function layoutInstrumentPanel() {
     for (let candidate = 1; candidate <= columns - span; candidate++) {
       if (Math.max(...bottoms.slice(candidate, candidate + span)) < Math.max(...bottoms.slice(start, start + span))) start = candidate;
     }
+    if (section === keyboard) start = columns - span;
     if (section === filter && keyboardColumn !== null) start = keyboardColumn;
     if (section === keyboard) keyboardColumn = start;
     const top = Math.max(...bottoms.slice(start, start + span));
