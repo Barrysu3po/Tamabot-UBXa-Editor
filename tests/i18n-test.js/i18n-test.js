@@ -1,0 +1,17 @@
+// Minimal DOM shell for the dependency-free translation layer.
+const languageButton = { textContent:'', setAttribute(){}, addEventListener(){} };
+const document = { documentElement:{}, body:{}, getElementById(){ return languageButton; }, createTreeWalker(){ return { nextNode(){ return null; } }; }, querySelectorAll(){ return []; } };
+const NodeFilter = { SHOW_TEXT:4 };
+const Node = { ELEMENT_NODE:1, TEXT_NODE:3 };
+const localStorage = { getItem(){ return 'es'; }, setItem(){} };
+const MutationObserver = class { observe(){} };
+function check(actual, expected, message) { if (actual !== expected) throw new Error(message + ': ' + actual); }
+load('i18n.js');
+check(englishText('Panel'), 'Panel', 'exact translation');
+check(englishText('Oscilador 1 · extendido'), 'Oscillator 1 · extended', 'extended section');
+check(englishText('Preparando lectura del banco B…'), 'Preparing to read bank B…', 'bank progress');
+check(englishText('Paso 12 aplicado a la copia local.'), 'Step 12 applied to the local copy.', 'sequence status');
+check(englishText('Capturado A (180 parámetros).'), 'Captured A (180 parameters).', 'A/B status');
+check(englishText('Lectura cancelada en 12 / 128 posiciones. Se guardaron 4 sonidos en esta sesión; 8 ya estaban guardados.'), 'Read cancelled at 12 / 128 slots. Saved 4 sounds in this session; 8 were already saved.', 'scan cancellation');
+check(englishText('RX SysEx · A035 · 739 bytes'), 'RX SysEx · A035 · 739 bytes', 'SysEx monitor');
+print('Pruebas de idioma OK');
