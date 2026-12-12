@@ -1064,6 +1064,11 @@ function layoutInstrumentPanel() {
   if (!brand || !sections.length) return;
   const columns = 12;
   const gap = 10;
+  const view = $('view-panel');
+  const scale = Math.min(1, view.clientWidth / 1560);
+  panel.style.zoom = String(scale);
+  const caption = view.querySelector('.panel-caption');
+  if (caption) caption.style.zoom = String(scale);
   panel.style.gridAutoRows = '1px';
   panel.style.gridAutoFlow = 'row';
   panel.style.rowGap = '0';
@@ -1086,7 +1091,7 @@ function layoutInstrumentPanel() {
     section.style.margin = '0';
   });
   panel.getBoundingClientRect();
-  const bottoms = Array(columns).fill(Math.ceil(brand.getBoundingClientRect().height + gap + 12));
+  const bottoms = Array(columns).fill(Math.ceil(brand.offsetHeight + gap + 12));
   let keyboardColumn = null;
   sections.forEach((section, index) => {
     const span = Math.min(columns, spans[index]);
@@ -1097,7 +1102,7 @@ function layoutInstrumentPanel() {
     if (section === filter && keyboardColumn !== null) start = keyboardColumn;
     if (section === keyboard) keyboardColumn = start;
     const top = Math.max(...bottoms.slice(start, start + span));
-    const height = Math.ceil(section.getBoundingClientRect().height);
+    const height = Math.ceil(section.offsetHeight);
     section.style.gridColumn = `${start + 1} / span ${span}`;
     section.style.gridRow = `${top + 1} / span ${height}`;
     for (let column = start; column < start + span; column++) bottoms[column] = top + height + gap;
