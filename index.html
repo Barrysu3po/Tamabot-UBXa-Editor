@@ -161,7 +161,7 @@
 <script src="library.js?v=bank-library-1"></script>
 <script src="audition.js"></script>
 <script src="i18n.js?v=language-1"></script>
-<script src="editor.js?v=panel-layout-20261212-3"></script>
+<script src="editor.js?v=panel-layout-20261212-4"></script>
 </html>
 <style>
 .control-section[data-group="Envolventes"]{grid-column:span 6}
@@ -229,5 +229,13 @@
 #panel .envelope-graphs{grid-template-columns:repeat(2,minmax(0,1fr))}
 #panel .envelope-knobs{grid-template-columns:repeat(4,minmax(0,1fr))}
 #panel .envelope-knobs .control-label{width:100%;overflow-wrap:anywhere;line-height:1.15}
+#panel .control-section[data-group="Ajustes globales · extendido"] .knobs{grid-template-columns:repeat(12,minmax(0,1fr))}
+</style>
+
+<style>
+/* Instrument controls keep the same geometry at every window size. */
+#panel .dial{width:51px;height:51px}
+#panel .dial:after{transform:translate(-50%,-50%) rotate(var(--angle,-135deg)) translateY(-21px)}
+#panel .knobs:not(.matrix-slots):not(.envelope-knobs){grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:10px 5px}
 #panel .control-section[data-group="Ajustes globales · extendido"] .knobs{grid-template-columns:repeat(12,minmax(0,1fr))}
 </style>
