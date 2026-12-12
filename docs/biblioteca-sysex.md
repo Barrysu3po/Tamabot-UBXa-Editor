@@ -27,3 +27,9 @@ Los archivos `.syx` conservan la dirección A–D de origen. El editor web no lo
 ## Validación pendiente
 
 La lectura individual y las respuestas SysEx se validaron previamente con el UB-Xa D Desktop, firmware 0.3.124. La lectura secuencial de 128 posiciones aún debe probarse con hardware conectado, incluyendo bancos con posiciones vacías y cancelación. La importación de archivos y la persistencia de IndexedDB también necesitan una comprobación visual en Chrome.
+
+## Lectura directa del banco A (12 de diciembre de 2026)
+
+Con el UB-Xa D conectado por USB se enviaron 128 solicitudes de lectura `PatchX` consecutivas para el banco A mediante CoreMIDI, sin enviar volcados ni órdenes de escritura. Las 128 recibieron una cabecera correspondiente, al menos un paquete de datos y el fin de transferencia; el XOR de los paquetes recibidos coincidió. Se insertó una pausa de 90 ms entre transferencias y se utilizó un límite de cinco segundos por respuesta.
+
+Esta comprobación no valida el orden y la longitud completa de todos los paquetes, ni guarda los volcados en la biblioteca web. Siguen pendientes la lectura completa mediante Chrome, la persistencia en IndexedDB y las pruebas de cancelación, reanudación y posiciones vacías.
