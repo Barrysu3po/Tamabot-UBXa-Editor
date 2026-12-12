@@ -220,3 +220,14 @@
 .dial:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:11px;background:#edf2f2;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 1px 1px #000);transform:translate(-50%,-50%) rotate(var(--angle,-135deg)) translateY(-21px);transform-origin:center;pointer-events:none}
 @media(max-width:720px){.dial:after{transform:translate(-50%,-50%) rotate(var(--angle,-135deg)) translateY(-16px)}}
 </style>
+
+<style>
+/* Keep the whole instrument in the viewport while preserving its fixed geometry. */
+#view-panel{overflow-x:clip}
+#panel.instrument-panel,.panel-caption{width:1560px;max-width:none}
+#panel .matrix-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel .envelope-graphs{grid-template-columns:repeat(2,minmax(0,1fr))}
+#panel .envelope-knobs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel .envelope-knobs .control-label{width:100%;overflow-wrap:anywhere;line-height:1.15}
+#panel .control-section[data-group="Ajustes globales · extendido"] .knobs{grid-template-columns:repeat(12,minmax(0,1fr))}
+</style>
