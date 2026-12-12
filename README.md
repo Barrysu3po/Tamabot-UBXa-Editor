@@ -49,7 +49,7 @@ Las pruebas no necesitan hardware y cubren decodificación NRPN, recepción sin 
 - Hacer una lectura completa de un banco A–D para validar tiempos, respuestas de posiciones vacías y recuperación tras desconexión/cancelación. La lectura individual y las respuestas SysEx ya están implementadas.
 - Completar la gestión visual de Atrophy siguiendo UB-Xa VX, manteniendo las operaciones de escritura al hardware fuera de la biblioteca web.
 - Confirmar la cobertura de todos los parámetros extendidos del manual y marcar claramente los que aún no estén medidos.
-- Añadir un botón de idioma Español/English para la interfaz, etiquetas de parámetros y mensajes dinámicos.
+- Completar y revisar la traducción Español/English: el selector persistente y una primera capa para panel, Atrophy, biblioteca y controles generados están en la rama de trabajo; faltan algunos mensajes dinámicos y etiquetas/opciones.
 - Resolver en una próxima revisión la discrepancia del manual: la tabla de destinos de matriz indica rango 0–33, pero enumera explícitamente valores hasta 42. El editor presenta las opciones enumeradas, marcadas aquí como una inconsistencia documental pendiente.
 
 La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
