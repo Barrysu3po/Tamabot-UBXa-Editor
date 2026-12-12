@@ -196,3 +196,9 @@
 .control[data-known="false"] .parameter-select{opacity:.62}
 @media(max-width:720px){.dial{width:42px;height:42px}}
 </style>
+
+<style>
+/* Keep the pointer fixed to the dial center so it travels around the knob as its value changes. */
+.dial:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:11px;background:#edf2f2;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 1px 1px #000);transform:translate(-50%,-50%) rotate(var(--angle,-135deg)) translateY(-21px);transform-origin:center;pointer-events:none}
+@media(max-width:720px){.dial:after{transform:translate(-50%,-50%) rotate(var(--angle,-135deg)) translateY(-16px)}}
+</style>
