@@ -245,7 +245,8 @@ const ATROPHY_FIELDS = [
     'Con la envolvente del VCA activa, 31 produjo un ataque inicial más suave que 0.'],
   ['VCA · linealidad de caída',0,31,
     'Con la envolvente del VCA activa, 31 mantuvo más nivel al final de la caída que 0.'],
-  ['VCA · variación de envolvente',0,31]
+  ['VCA · variación de envolvente',0,31,
+    'En dos series de 16 notas repetidas, 31 elevó la variación de nivel y el RMS mediano frente a 0; al volver a 0, ambas medidas regresaron cerca de sus controles.']
 ];
 
 function inspectUbxaAtrophy(bytes, firmware) {
