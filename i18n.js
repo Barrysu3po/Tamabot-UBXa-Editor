@@ -150,3 +150,15 @@ englishText = function(source) {
   return baseEnglishText(source);
 };
 setUiLanguage(uiLanguage);
+
+
+liveTextPatterns.push(
+  [/^Banco ([A-D]): (\d+) posiciones leídas ahora; (\d+) ya estaban guardadas \((\d+) \x2f 128\)\.$/, 'Bank $1: $2 slots read now; $3 were already saved ($4 / 128).'],
+  [/^Guardado en este navegador: (.+)$/, 'Saved in this browser: $1'],
+  [/^Aplicado al editor: (.+)$/, 'Loaded into the editor: $1'],
+  [/^Importado a la biblioteca: (.+)$/, 'Imported to the library: $1'],
+  [/^No se pudo leer la biblioteca local: (.+)$/, 'Could not read the local library: $1'],
+  [/^No se pudo completar la escucha: (.+)$/, 'Could not finish MIDI playback: $1'],
+  [/^Lectura detenida en ([A-D]\d{3}): no llegó la respuesta SysEx\. Los sonidos anteriores se conservaron\.$/, 'Read stopped at $1: the SysEx response did not arrive. Previously read sounds were kept.']
+);
+setUiLanguage(uiLanguage);
