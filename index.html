@@ -170,3 +170,8 @@
 .envelope-graph-card{padding:7px 8px 6px}
 .envelope-knobs{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 3px;margin-top:8px}
 </style>
+<style>
+.control-section[data-group="Envolventes"]{grid-column:span 4}
+.envelope-graphs{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+@media(max-width:720px){.control-section[data-group="Envolventes"]{grid-column:span 1}}
+</style>
