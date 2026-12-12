@@ -145,3 +145,22 @@
 <script src="i18n.js?v=language-1"></script>
 <script src="editor.js?v=bank-library-1"></script>
 </html>
+<style>
+.control-section[data-group="Envolventes"]{grid-column:span 6}
+.envelope-graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.envelope-graph-card{min-width:0;padding:8px 9px 5px;border:1px solid #53616b;border-radius:4px;background:linear-gradient(180deg,#10171bd9,#0c1317b8);box-shadow:inset 0 1px #ffffff0b}
+.envelope-graph-card h3{display:flex;justify-content:space-between;align-items:center;margin:0;color:#c7d4d7;font-size:9px;letter-spacing:1.2px}
+.envelope-state{font-size:8px;font-weight:500;letter-spacing:.3px;color:#d4b674}
+.envelope-graph-card[data-known="true"] .envelope-state{color:#7bc9b3}
+.envelope-svg{display:block;width:100%;height:auto;overflow:visible;touch-action:none}
+.envelope-gridline{fill:none;stroke:#9cb0b333;stroke-width:1}
+.envelope-gate{stroke:#d2a66c99;stroke-dasharray:3 4}
+.envelope-line{fill:none;stroke:#7bc9b3;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px #7bc9b355)}
+.envelope-graph-card[data-known="false"] .envelope-line{stroke:#8b9b9e;stroke-dasharray:6 5;filter:none}
+.envelope-handle{fill:#e2bf7f;stroke:#1d282c;stroke-width:2;cursor:grab;touch-action:none}
+.envelope-handle[data-stage="sustain"]{fill:#7bc9b3}
+.envelope-handle:active{cursor:grabbing}.envelope-handle:focus-visible{stroke:#fff;stroke-width:3;outline:none}
+.envelope-axis-label{fill:#8fa4a8;font:8px ui-monospace,monospace;letter-spacing:.7px}
+.envelope-graph-hint{margin:0;color:#9dadb1;font-size:9px;line-height:1.35}
+@media(max-width:720px){.control-section[data-group="Envolventes"]{grid-column:span 1}.envelope-graphs{grid-template-columns:1fr;gap:8px}}
+</style>
