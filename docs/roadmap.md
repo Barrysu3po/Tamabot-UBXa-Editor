@@ -2,7 +2,7 @@
 
 ## Requisitos persistentes
 
-- **Idioma:** añadir un botón visible Español / English. Debe traducir la interfaz completa, no solo los botones: navegación, parámetros, estados MIDI, diálogos, biblioteca, Atrophy y mensajes de error. Guardar la preferencia en el navegador.
+- **Idioma:** selector persistente Español / English y primera capa de traducción añadidos en la rama de trabajo. Completar mensajes dinámicos, opciones enumeradas y cobertura de etiquetas; revisar las tres pestañas en ambos idiomas.
 - **Parámetros extendidos:** revisar el catálogo completo del manual, incluidos buses de modulación, arpegiador, mandos de preset y ajustes globales. Confirmar rangos y variantes del UB-Xa D; distinguir lo documentado de lo probado en hardware.
 - **Panel principal:** usar UB-Xa Editor 27 como referencia para una placa ancha de controles densos, agrupación impresa y mandos visibles.
 - **Atrophy:** usar UB-Xa VX como referencia para perfiles, datos por preset, bloqueo y panorama de las 16 voces. En la web, preservar edición sobre copias locales y no añadir escritura SysEx al sintetizador sin una fase segura y autorización específica.
