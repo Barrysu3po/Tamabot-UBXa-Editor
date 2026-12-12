@@ -1,39 +1,106 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tamabot · Editor UB-Xa D</title><style>
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#10151d;color:#e0e9f4;font:14px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:24px}h1{font-size:30px;letter-spacing:-1px;margin:6px 0}small,.muted{color:#a1adbf}header{border-bottom:3px solid #609ee0;padding-bottom:15px}.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:18px 0}label{display:grid;gap:5px;font-size:12px;color:#aabbd0}button,select,input[type=text],input:not([type]){background:#242f40;color:#e0e9f4;border:1px solid #4b617c;border-radius:6px;padding:9px;min-height:36px}button{cursor:pointer}button:disabled,select:disabled{opacity:.5}#status{padding:10px;background:#1a2535;border-left:3px solid #609ee0}#panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:16px 0}section{border:1px solid #35465b;border-top:3px solid #6f9fd0;border-radius:7px;background:#1a212d;padding:12px}h2{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 12px;color:#b4d2f2}.knobs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.control{text-align:center;display:grid;justify-items:center;gap:5px}.dial{width:63px;height:63px;border:3px solid #6a7480;background:radial-gradient(circle,#414a56,#202733 75%);border-radius:50%;position:relative;touch-action:none;cursor:ns-resize}.dial:after{content:'';position:absolute;left:calc(50% - 2px);top:4px;width:4px;height:19px;border-radius:2px;background:#e8f4ff;transform-origin:2px 24px;transform:rotate(var(--angle,-135deg))}.control[data-known="false"] .dial{opacity:.45}.control[data-source="HW"] .dial{border-color:#72d7c2}.control output{font:12px monospace;color:#a4d5ff}.control input{width:min(100%,105px);accent-color:#74b7f4}#log{height:115px;overflow:auto;white-space:pre-wrap;background:#0a1018;padding:12px;border-radius:6px;font:12px monospace}p{line-height:1.5}
-</style><main><header><small>TAMABOT / EDITOR MIDI</small><h1>UB-Xa D</h1><div class="muted">Editor MIDI bidireccional · NRPN de 14 bits</div></header><div class="bar"><button id="connect">Activar MIDI</button><label>Entrada MIDI<select id="in" disabled></select></label><label>Salida MIDI<select id="out" disabled></select></label><label>Canal<select id="channel"></select></label><button id="demo">Simular filtro</button></div><div id="status">Sin conexión. No se envían valores al abrir. Los controles desconocidos aparecen atenuados.</div><div class="bar"><label>Parte del preset<select id="preset-part"><option>Upper</option><option>Lower</option><option value="bank">Banco</option><option value="atrophy">Perfil Atrophy</option></select></label><label id="bank-label" hidden>Banco<select id="preset-bank"><option>A</option><option>B</option><option>C</option><option>D</option></select></label><label id="slot-label" hidden>Preset<input id="preset-slot" type="number" min="1" max="128" value="1"></label><label id="profile-label" hidden>Perfil Atrophy<input id="atrophy-profile" type="number" min="0" max="7" value="1"></label><button id="read-preset" disabled>Leer preset del UB-Xa D</button></div>
-<p id="preset-status" role="status">Selecciona entrada y salida MIDI para leer el preset activo.</p>
-<section id="dump-details" hidden><h2>Datos del volcado</h2><p id="sequence-info"></p><p id="atrophy-info"></p><div id="step-editor" hidden>
-<label>Paso<select id="seq-step"></select></label>
-<label>Notas MIDI<input id="seq-notes" maxlength="40"></label>
-<p>Separa las notas con espacios. El asterisco indica que la nota se suelta en ese paso. En el paso donde termina una ligadura, usa un 127 por cada nota ligada.</p>
-<button id="edit-step">Aplicar paso a la copia</button>
-<div class="bar"><label>Tempo<input id="audition-tempo" type="number" min="40" max="240" value="120"></label>
-<label><input id="audition-tie" type="checkbox">Ligar notas repetidas consecutivas al escuchar</label>
-<button id="audition-play">Escuchar copia por MIDI</button><button id="audition-stop" disabled>Detener escucha</button></div>
-<p id="audition-status" role="status">Usa el sonido activo del sintetizador para escuchar las notas de la copia.</p></div>
-<div id="atrophy-editor" hidden>
-<label>Parámetro Atrophy<select id="atrophy-field"></select></label>
-<label>Valor Atrophy<input id="atrophy-value" type="number" aria-describedby="atrophy-effect"></label>
-<p id="atrophy-effect" hidden></p>
-<button id="edit-atrophy">Aplicar Atrophy a la copia</button>
-<label>Voz<select id="pan-voice"></select></label>
-<label>Panorama de la voz (0 izquierda · 128 centro · 255 derecha)<input id="pan-value" type="number" min="0" max="255"></label>
-<button id="edit-pan">Aplicar panorama a la copia</button> <button id="reset-pan">Restaurar panorama original</button></div>
-<p id="dump-edit-status" role="status"></p>
-<button id="download-dump">Descargar volcado original</button>
-<button id="download-edited" hidden>Exportar copia editada</button></section>
-<div id="panel"></div>
-<section><h2>Variaciones</h2>
-<div class="bar"><button id="undo" disabled>Deshacer</button><button id="redo" disabled>Rehacer</button><label>Sección<select id="vary-group"></select></label><button id="randomize">Variar valores conocidos</button></div>
-<div class="bar"><button id="capture-a">Capturar A</button><button id="apply-a" disabled>Aplicar A</button><label>Mezcla A/B<input id="morph" type="range" min="0" max="100" value="0" disabled></label><button id="capture-b">Capturar B</button><button id="apply-b" disabled>Aplicar B</button></div>
-<p id="variation-status" role="status">La mezcla usa los parámetros presentes en A y B.</p></section>
-<section><h2>Sonidos en este navegador</h2>
-<div class="bar"><label>Nombre<input id="patch-name" maxlength="80"></label><button id="save">Guardar valores conocidos</button><label>Sonido guardado<select id="patches"></select></label><button id="load">Aplicar sonido</button><button id="export">Exportar JSON</button><label>Importar JSON<input id="import" type="file" accept=".json,application/json"></label></div>
-<p id="patch-status" role="status">Los sonidos contienen los valores conocidos por el editor.</p></section><h2>Monitor MIDI</h2><pre id="log"></pre><p class="muted">Usa Chrome o Edge en HTTPS o localhost. En el UB-Xa D, activa Surface NRPN y NRPN Tx/Rx en el menú USB Control para USB o DIN Control para MIDI de cinco pines. Selecciona los puertos y el canal de la parte que quieras editar.</p></main>
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tamabot · Editor UB-Xa D</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#1a222e;--well:#111923;--line:#35475d;--blue:#6da4dc;--text:#e0e9f4;--muted:#a1adbf;--mint:#72d7c2;--amber:#e5b46d}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,sans-serif}main{max-width:1600px;margin:auto;padding:20px clamp(14px,2vw,30px) 36px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:3px solid var(--blue);padding:4px 0 14px}h1{font-size:clamp(26px,3vw,38px);letter-spacing:-1.3px;margin:2px 0}h2{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;margin:0 0 14px;color:#b4d2f2}h3{font-size:11px;letter-spacing:1.35px;text-transform:uppercase;color:#b7c8dc;margin:0 0 12px}.eyebrow,.muted,small{color:var(--muted)}.eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:700}.subtitle{color:#b4c1d0}.connection{display:grid;grid-template-columns:auto minmax(140px,1fr) minmax(140px,1fr) auto auto;gap:10px;align-items:end;margin:14px 0}.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.connection label,.field-label{display:grid;gap:5px;font-size:11px;color:#adbed1}button,select,input[type=text],input[type=number]{background:#242f40;color:var(--text);border:1px solid #4b617c;border-radius:6px;padding:8px 10px;min-height:36px;font:inherit}button{cursor:pointer;font-weight:650}button:hover:not(:disabled){border-color:#9fc6ef;background:#2c3b50}button:disabled,select:disabled{opacity:.48;cursor:default}#status{padding:9px 12px;background:#1a2535;border-left:3px solid var(--blue);border-radius:0 5px 5px 0;color:#cedbec}.tabs{display:flex;gap:6px;border-bottom:1px solid #33445a;margin:16px 0 18px}.tab{background:transparent;border:0;border-bottom:3px solid transparent;border-radius:4px 4px 0 0;color:#aab8ca;padding:11px 18px}.tab[aria-selected="true"]{color:#f3f8ff;background:#1d2938;border-bottom-color:var(--blue)}.tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #a4d5ff;outline-offset:2px}.view{min-height:55vh}.toolbar{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin:0 0 14px}.toolbar .bar{margin:0;align-items:end}.toolbar label{display:grid;gap:5px;font-size:11px;color:#adbed1}.bank-actions{margin-left:auto}.read-status{color:#b9c9dd;margin:10px 0 2px}.instrument-panel{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin:14px 0}.control-section{grid-column:span 3;border:1px solid #34475d;border-top:3px solid #6f9fd0;border-radius:7px;background:linear-gradient(180deg,#1d2735,#171e29);padding:12px;box-shadow:0 5px 14px #0002}.control-section[data-group="Filter"]{grid-column:span 3;border-top-color:#e0a961}.knobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}.control{text-align:center;display:grid;justify-items:center;align-content:start;gap:6px;min-width:0}.control-label{font-size:11px;color:#d0dceb;min-height:16px}.control output{font:11px ui-monospace,SFMono-Regular,monospace;color:#a4d5ff;min-height:16px}.dial{width:clamp(55px,5vw,70px);height:clamp(55px,5vw,70px);border:3px solid #737d89;background:radial-gradient(circle at 42% 34%,#47525f,#252d39 72%);box-shadow:inset 0 0 0 3px #151c26,0 2px 4px #0007;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize}.dial:after{content:'';position:absolute;left:calc(50% - 2px);top:4px;width:4px;height:19px;border-radius:2px;background:#f0f7ff;transform-origin:2px 24px;transform:rotate(var(--angle,-135deg))}.control[data-known="false"] .dial{opacity:.45}.control[data-source="HW"] .dial{border-color:var(--mint)}.control input[type=range]{width:100%;margin:0;accent-color:#79b5f0}.control output{white-space:nowrap}section.card{border:1px solid var(--line);border-top:3px solid var(--blue);border-radius:8px;background:var(--panel);padding:14px;margin:14px 0}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-heading h2{margin:0}.sequence-meta{color:#d4e4f6;font-weight:600}.step-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}.step-card{background:var(--well);border:1px solid #3a4b60;border-radius:6px;padding:8px;min-width:0}.step-card label{display:flex;justify-content:space-between;gap:6px;color:#adc0d6;font-size:11px;margin-bottom:6px}.step-card input{width:100%;font:12px ui-monospace,monospace;padding:7px 6px}.step-card button{width:100%;margin-top:6px;padding:6px;font-size:11px;min-height:30px}.copy-tools{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:12px}.copy-tools label{display:grid;gap:5px;font-size:11px;color:#adbed1}.copy-tools input[type=checkbox]{accent-color:var(--blue)}.variations{display:grid;grid-template-columns:1fr 1fr;gap:12px}.variation-card{background:var(--well);border:1px solid #33455a;border-radius:6px;padding:12px}.variation-card p{margin:8px 0 0}.group-fields{margin:14px 0}.field-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.atrophy-field{border:1px solid #3a4c61;background:var(--well);border-radius:6px;padding:10px;display:grid;gap:7px;align-content:start}.atrophy-field label{font-size:11px;color:#dae5f1;min-height:30px}.atrophy-field input{width:100%;font-variant-numeric:tabular-nums}.atrophy-field p{font-size:10px;line-height:1.35;color:#a6b5c7;margin:0;min-height:28px}.atrophy-field.pending{border-top:2px solid #667487}.atrophy-field.confirmed{border-top:2px solid var(--mint)}.field-status{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:#a9b5c4}.pan-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}.pan-voice{background:var(--well);border:1px solid #394a5f;border-radius:6px;padding:8px;text-align:center}.pan-voice label{display:block;font-size:10px;color:#adbed1;margin-bottom:5px}.pan-voice input{width:100%;accent-color:var(--blue)}.pan-voice output{font:10px ui-monospace,monospace;color:#a4d5ff}.library-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr);gap:14px}.library-row{display:flex;flex-wrap:wrap;align-items:end;gap:10px}.library-row label{display:grid;gap:5px;font-size:11px;color:#adbed1}.library-row input[type=text]{min-width:min(280px,100%)}.monitor{margin-top:18px}.monitor-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.monitor-grid h2{margin:0}#log{height:115px;overflow:auto;white-space:pre-wrap;background:#0a1018;padding:12px;border-radius:6px;font:11px ui-monospace,monospace;margin:8px 0}.hint{font-size:11px;color:var(--muted);margin:10px 0 0}#patch-status,#variation-status,#preset-status,#dump-edit-status,#audition-status{font-size:12px;color:#c0cfdf}.danger-note{border-left:3px solid var(--amber);padding-left:10px;color:#d8c29f}.midi-led{display:inline-block;width:8px;height:8px;background:#76808d;border-radius:50%;margin-right:7px}.midi-led[data-connected="true"]{background:var(--mint);box-shadow:0 0 9px #72d7c299}
+@media(max-width:1100px){.instrument-panel{grid-template-columns:repeat(6,minmax(0,1fr))}.control-section,.control-section[data-group="Filter"]{grid-column:span 2}.field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pan-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.step-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:720px){main{padding:12px}.connection{grid-template-columns:repeat(2,minmax(0,1fr))}.connection #connect,.connection #demo{width:100%}.instrument-panel{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.control-section,.control-section[data-group="Filter"]{grid-column:span 1;padding:9px}.field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.step-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.variations,.library-grid{grid-template-columns:1fr}.tab{padding:10px 12px;flex:1}.bank-actions{margin-left:0}.monitor-grid{grid-template-columns:1fr}}
+@media(max-width:380px){.connection,.instrument-panel{grid-template-columns:1fr}.control-section,.control-section[data-group="Filter"]{grid-column:span 1}.field-grid{grid-template-columns:1fr 1fr}}
+.panel-caption{display:flex;justify-content:space-between;gap:12px;padding:8px 12px 0;color:#aab8ca;font-size:10px;font-weight:700;letter-spacing:1.6px}.instrument-panel{padding:12px;border:1px solid #424c58;border-radius:10px;background:linear-gradient(145deg,#252d37,#1a2028 55%,#242c35);box-shadow:inset 0 1px #ffffff12,0 8px 20px #0004}.control-section{position:relative;min-height:170px;border:1px solid #46515e;border-top:3px solid #8da3ba;border-radius:5px;background:linear-gradient(180deg,#303945,#242b34);box-shadow:inset 0 1px #ffffff0a,0 3px 6px #0004}.control-section h2{padding-bottom:8px;border-bottom:1px solid #ffffff19;color:#d5e0ec;font-size:11px;letter-spacing:1.25px}.control-section[data-group="Oscillator 1"],.control-section[data-group="Oscillator 2"]{border-top-color:#78a8c9}.control-section[data-group="Filter"]{border-top-color:#e0a961}.control-section[data-group="Filter envelope"],.control-section[data-group="Amp envelope"]{border-top-color:#8f9cbd}.control-section[data-group="Modulation"]{border-top-color:#9c85ba}.control-section[data-group="Performance"]{border-top-color:#72bda9}.control-label{font-size:10px;font-weight:650;letter-spacing:.15px}.dial{background:radial-gradient(circle at 38% 30%,#5f6a78,#343c47 65%,#212831 75%);border-color:#9aa3ae;box-shadow:inset 0 0 0 4px #202630,0 3px 5px #0008}.dial:after{top:5px;height:17px;transform-origin:2px 23px}.panel-limit{padding:8px 11px;background:#1a222e;border-left:3px solid var(--amber);border-radius:0 5px 5px 0}
+</style>
+<main>
+  <header>
+    <div><div class="eyebrow">TAMABOT / EDITOR MIDI</div><h1>UB-Xa D</h1><div class="subtitle">Panel de control · MIDI bidireccional · NRPN de 14 bits</div></div>
+    <div class="muted">Desktop · USB / DIN MIDI</div>
+  </header>
+
+  <div class="connection" aria-label="Conexión MIDI">
+    <button id="connect">Activar MIDI</button>
+    <label>Entrada MIDI<select id="in" disabled></select></label>
+    <label>Salida MIDI<select id="out" disabled></select></label>
+    <label>Canal<select id="channel"></select></label>
+    <button id="demo">Simular filtro</button>
+  </div>
+  <div id="status" role="status"><span class="midi-led" id="midi-led" aria-hidden="true"></span>Sin conexión. No se envían valores al abrir. Los controles desconocidos aparecen atenuados.</div>
+
+  <nav class="tabs" role="tablist" aria-label="Secciones del editor">
+    <button class="tab" id="tab-panel" role="tab" aria-selected="true" aria-controls="view-panel">Panel</button>
+    <button class="tab" id="tab-atrophy" role="tab" aria-selected="false" aria-controls="view-atrophy" tabindex="-1">Atrophy</button>
+    <button class="tab" id="tab-library" role="tab" aria-selected="false" aria-controls="view-library" tabindex="-1">Biblioteca</button>
+  </nav>
+
+  <section class="view" id="view-panel" role="tabpanel" aria-labelledby="tab-panel">
+    <div class="toolbar">
+      <div class="bar">
+        <button id="read-upper" disabled>Leer Upper</button><button id="read-lower" disabled>Leer Lower</button>
+        <label>Banco<select id="preset-bank"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
+        <label>Programa<input id="preset-slot" type="number" min="1" max="128" value="1"></label>
+        <button id="read-bank" disabled>Leer posición</button>
+        <span class="bank-actions muted">Lectura SysEx · no cambia ni guarda programas</span>
+      </div>
+      <p class="read-status" id="preset-status" role="status">Conecta el UB-Xa D para leer Upper, Lower o una posición de banco.</p>
+    </div>
+
+    <div class="panel-caption"><span>MANDOS DIRECTOS</span><span>24 NRPN · retorno MIDI</span></div>
+    <div id="panel" class="instrument-panel" aria-label="Controles del panel"></div>
+    <p class="hint panel-limit">Este panel presenta de forma permanente los 24 controles NRPN que el editor puede leer y enviar. Los demás mandos físicos aún no tienen un mapeo bidireccional confirmado y no se muestran como editables.</p>
+
+    <section class="card" id="sequence-card" hidden>
+      <div class="section-heading"><h2>Secuenciador · notas por paso</h2><span id="sequence-info" class="sequence-meta"></span></div>
+      <p class="hint">Edita cualquier paso directamente. El asterisco suelta la nota dentro del paso; 127 marca cada nota ligada. Los cambios solo modifican la copia local.</p>
+      <div id="step-grid" class="step-grid"></div>
+      <div class="copy-tools">
+        <label>Tempo<input id="audition-tempo" type="number" min="40" max="240" value="120"></label>
+        <label><span><input id="audition-tie" type="checkbox"> Ligar repeticiones consecutivas al escuchar</span></label>
+        <button id="audition-play" disabled>Escuchar copia por MIDI</button><button id="audition-stop" disabled>Detener escucha</button>
+      </div>
+      <p id="audition-status" role="status">Lee una secuencia y selecciona una salida MIDI para escucharla.</p>
+    </section>
+
+    <section class="card" id="variation-card">
+      <div class="section-heading"><h2>Variaciones del sonido</h2><span class="muted">A/B · Morph · Undo</span></div>
+      <div class="variations">
+        <div class="variation-card"><div class="bar"><button id="undo" disabled>Deshacer</button><button id="redo" disabled>Rehacer</button><label class="field-label">Sección<select id="vary-group"></select></label><button id="randomize">Variar sección</button></div><p id="variation-status" role="status">Captura A y B para interpolar; se usan solo los valores conocidos.</p></div>
+        <div class="variation-card"><div class="bar"><button id="capture-a">Capturar A</button><button id="apply-a" disabled>Aplicar A</button><label class="field-label">Mezcla A/B<input id="morph" type="range" min="0" max="100" value="0" disabled></label><button id="capture-b">Capturar B</button><button id="apply-b" disabled>Aplicar B</button></div></div>
+      </div>
+    </section>
+  </section>
+
+  <section class="view" id="view-atrophy" role="tabpanel" aria-labelledby="tab-atrophy" hidden>
+    <div class="toolbar">
+      <div class="section-heading"><h2>Perfil de voz Atrophy</h2><span id="atrophy-info" class="muted">Lee un preset o perfil para cargar todos los valores.</span></div>
+      <div class="bar"><label>Perfil<select id="atrophy-profile"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></label><button id="read-atrophy" disabled>Leer perfil Atrophy</button><button id="download-dump" disabled>Descargar volcado original</button><button id="download-edited" disabled>Exportar copia editada</button></div>
+      <p id="dump-edit-status" role="status">Los cambios de esta pestaña se aplican solo a la copia leída.</p>
+      <p class="hint danger-note">El editor no escribe volcados al sintetizador. Un archivo .syx editado conserva su destino; si lo envías con un bibliotecario externo, podrías sobrescribir esa ubicación.</p>
+    </div>
+    <div id="atrophy-editor" hidden>
+      <section class="card"><div class="section-heading"><h2>Parámetros Atrophy · todos visibles</h2><span class="muted">Rangos específicos del UB-Xa D Desktop</span></div><div id="atrophy-fields"></div></section>
+      <section class="card"><div class="section-heading"><h2>Panorama de voces</h2><button id="reset-pan" disabled>Restaurar original</button></div><p class="hint">0 = izquierda · 128 = centro · 255 = derecha. Ajuste independiente para cada voz.</p><div id="pan-grid" class="pan-grid"></div></section>
+    </div>
+    <div id="atrophy-empty" class="card"><h2>Sin datos Atrophy cargados</h2><p>Lee un preset Upper/Lower en la pestaña Panel o lee un perfil Atrophy aquí. Los 32 campos y los 16 panoramas aparecerán a la vez.</p></div>
+  </section>
+
+  <section class="view" id="view-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+    <section class="card">
+      <div class="section-heading"><h2>Biblioteca local</h2><span class="muted">Guardada en este navegador</span></div>
+      <div class="library-grid">
+        <div class="library-row"><label>Nombre del sonido<input id="patch-name" type="text" maxlength="80" placeholder="Nombre del preset"></label><button id="save">Guardar valores conocidos</button><label>Sonido guardado<select id="patches"></select></label><button id="load">Aplicar al editor</button></div>
+        <div class="library-row"><button id="export">Exportar JSON</button><label>Importar archivo JSON<input id="import" type="file" accept=".json,application/json"></label></div>
+      </div>
+      <p id="patch-status" role="status">Los sonidos contienen únicamente valores conocidos; aplicarlos envía NRPN al sonido activo si hay salida.</p>
+    </section>
+    <section class="card"><h2>Sobre los sonidos guardados</h2><p>La biblioteca solo vive en este navegador. Exporta JSON para llevar tus sonidos a otro ordenador. No contiene un volcado SysEx completo ni guarda presets en el sintetizador.</p></section>
+  </section>
+
+  <section class="monitor card" aria-label="Monitor MIDI"><div class="monitor-grid"><h2>Monitor MIDI</h2><span class="muted">RX actualiza los mandos sin eco · TX indica mensajes del editor</span></div><pre id="log" aria-live="polite"></pre><p class="hint">Usa Chrome o Edge en HTTPS o localhost. En USB activa Surface NRPN y NRPN Tx/Rx en USB Control. Selecciona la entrada, salida y canal correspondientes.</p></section>
+</main>
 <script src="midi.js?v=nrpn-feedback-1"></script>
 <script src="editor-parameters.js"></script>
 <script src="editor-midi.js"></script>
 <script src="sysex.js?v=atrophy-3"></script>
 <script src="audition.js"></script>
-<script src="editor.js?v=atrophy-1"></script>
+<script src="editor.js?v=panel-tabs-1"></script>
 </html>
