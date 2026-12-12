@@ -1055,37 +1055,55 @@ for (const spec of ENVELOPE_SPECS) {
 function layoutInstrumentPanel() {
   const panel = $('panel');
   const sections = [...panel.querySelectorAll('.control-section')];
+  const matrix = sections.find(section => section.dataset.group === 'Matriz de modulación · extendido');
+  if (matrix) { sections.splice(sections.indexOf(matrix), 1); sections.push(matrix); panel.append(matrix); }
+  const keyboard = sections.find(section => section.dataset.group === 'MIDI y teclado · extendido');
+  const filter = sections.find(section => section.dataset.group === 'Filtro · extendido');
+  if (keyboard && filter) { sections.splice(sections.indexOf(filter), 1); sections.splice(sections.indexOf(keyboard) + 1, 0, filter); keyboard.after(filter); }
   const brand = panel.querySelector('.instrument-brand');
   if (!brand || !sections.length) return;
   const columns = 12;
-  const filter = sections.find(section => section.dataset.group === 'Filtro · extendido');
-  const keyboard = sections.find(section => section.dataset.group === 'MIDI y teclado · extendido');
-  if (filter && keyboard && keyboard.nextElementSibling !== filter) keyboard.after(filter);
-  panel.style.gridTemplateColumns = `repeat(${columns},minmax(0,1fr))`;
-  panel.style.gridAutoRows = 'auto';
+  const gap = 10;
+  panel.style.gridAutoRows = '1px';
   panel.style.gridAutoFlow = 'row';
-  panel.style.rowGap = '10px';
+  panel.style.rowGap = '0';
   panel.style.alignContent = 'start';
   brand.style.gridColumn = `1 / span ${columns}`;
-  brand.style.gridRow = 'auto';
+  brand.style.gridRow = '1 / span 1';
   brand.style.alignSelf = 'start';
   brand.style.marginBottom = '0';
+  const spans = sections.map(section => {
+    if (section === matrix || section.dataset.group === 'Ajustes globales · extendido') return 12;
+    if (section.dataset.frontPanel === 'true') return section.dataset.group === 'Envolventes' ? 4 : 2;
+    return 4;
+  });
   sections.forEach((section, index) => {
-    const group = section.dataset.group;
-    const span = group === 'Matriz de modulación · extendido'
-      ? columns
-      : section.dataset.frontPanel === 'true'
-        ? (group === 'Envolventes' ? 4 : 2)
-        : 4;
-    section.style.gridColumn = `span ${span}`;
-    section.style.gridRow = 'auto';
+    const span = Math.min(columns, spans[index]);
+    section.style.gridColumn = `1 / span ${span}`;
+    section.style.gridRow = `${1000 + index * 100} / span 1`;
     section.style.alignSelf = 'start';
     section.style.minHeight = '0';
     section.style.margin = '0';
   });
-  panel.style.minHeight = '0';
+  panel.getBoundingClientRect();
+  const bottoms = Array(columns).fill(Math.ceil(brand.getBoundingClientRect().height + gap + 12));
+  let keyboardColumn = null;
+  sections.forEach((section, index) => {
+    const span = Math.min(columns, spans[index]);
+    let start = 0;
+    for (let candidate = 1; candidate <= columns - span; candidate++) {
+      if (Math.max(...bottoms.slice(candidate, candidate + span)) < Math.max(...bottoms.slice(start, start + span))) start = candidate;
+    }
+    if (section === filter && keyboardColumn !== null) start = keyboardColumn;
+    if (section === keyboard) keyboardColumn = start;
+    const top = Math.max(...bottoms.slice(start, start + span));
+    const height = Math.ceil(section.getBoundingClientRect().height);
+    section.style.gridColumn = `${start + 1} / span ${span}`;
+    section.style.gridRow = `${top + 1} / span ${height}`;
+    for (let column = start; column < start + span; column++) bottoms[column] = top + height + gap;
+  });
+  panel.style.minHeight = `${Math.max(...bottoms) + 12}px`;
 }
-
 let panelLayoutFrame;
 const schedulePanelLayout = () => {
   cancelAnimationFrame(panelLayoutFrame);
