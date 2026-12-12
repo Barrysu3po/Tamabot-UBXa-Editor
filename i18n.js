@@ -119,3 +119,34 @@ function setUiLanguage(language) {
 document.getElementById('language-toggle').addEventListener('click',()=>setUiLanguage(uiLanguage === 'es' ? 'en' : 'es'));
 new MutationObserver(records=>{ if (uiLanguage === 'en') for (const record of records) for (const node of record.addedNodes) if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) translateTree(node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement); }).observe(document.body,{childList:true,subtree:true});
 setUiLanguage(uiLanguage);
+
+
+// Translate status messages containing live bank, slot, and preset values.
+const baseEnglishText = englishText;
+const liveTextPatterns = [
+  [/^Nombre detectado: (.+)$/, 'Preset name detected: $1'],
+  [/^(\d+) pasos · (.+) · Gate (\d+)\/99 · (.+)$/, '$1 steps · $2 · Gate $3/99 · $4'],
+  [/^Paso (\d+) aplicado a la copia local\.$/, 'Step $1 applied to the local copy.'],
+  [/^Panorama de la voz (\d+) aplicado a la copia\.$/, 'Voice $1 panning applied to the copy.'],
+  [/^Perfil Atrophy leído: (.+)$/, 'Atrophy profile read: $1'],
+  [/^Preset guardado en la biblioteca: (.+)$/, 'Preset saved to library: $1'],
+  [/^Preset leído: (.+)$/, 'Preset read: $1'],
+  [/^Variación aplicada a (.+)\.$/, 'Variation applied to $1.'],
+  [/^Capturado ([AB]) \((\d+) parámetros\)\.$/, 'Captured $1 ($2 parameters).'],
+  [/^Preparando lectura del banco ([A-D])…$/, 'Preparing to read bank $1…'],
+  [/^Leyendo (.+)…$/, 'Reading $1…'],
+  [/^RX SysEx · (.+) · (\d+) bytes$/, 'RX SysEx · $1 · $2 bytes'],
+  [/^TX · Escucha MIDI · (\d+) mensajes de nota · canal (\d+)$/, 'TX · MIDI playback · $1 note messages · channel $2'],
+  [/^No se inició el escaneo: (.+)$/, 'Bank scan could not start: $1'],
+  [/^No se pudo leer: (.+)$/, 'Could not read: $1'],
+  [/^Lectura detenida en (\d+): (.+)\. Los sonidos anteriores se conservaron\.$/, 'Read stopped at $1: $2. Previously read sounds were kept.'],
+  [/^Lectura cancelada en (\d+) \/ 128 posiciones\. Se guardaron (\d+) sonidos en esta sesión; (\d+) ya estaban guardados\.$/, 'Read cancelled at $1 / 128 slots. Saved $2 sounds in this session; $3 were already saved.'],
+  [/^Importados (\d+) sonidos SysEx completos\. Si una ubicación ya tenía otro volcado, se guardó una segunda copia\.$/, 'Imported $1 complete SysEx sounds. If a slot already had a different dump, it was saved as a separate copy.'],
+  [/^Restaurados (\d+) sonidos\. Los volcados diferentes de una misma ubicación se conservaron como copias separadas\.$/, 'Restored $1 sounds. Different dumps from the same slot were kept as separate copies.'],
+  [/^Copia de seguridad exportada con (\d+) volcados SysEx completos\.$/, 'Backup exported with $1 complete SysEx dumps.']
+];
+englishText = function(source) {
+  for (const [pattern, translation] of liveTextPatterns) if (pattern.test(source)) return source.replace(pattern, translation);
+  return baseEnglishText(source);
+};
+setUiLanguage(uiLanguage);
