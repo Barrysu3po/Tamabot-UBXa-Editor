@@ -1036,3 +1036,60 @@ for (const spec of ENVELOPE_SPECS) {
   }
   graph.card.append(knobs);
 }
+
+
+// Pack panel sections into the shortest available column stack.
+function layoutInstrumentPanel() {
+  const panel = $('panel');
+  const sections = [...panel.querySelectorAll('.control-section')];
+  const brand = panel.querySelector('.instrument-brand');
+  if (!brand || !sections.length) return;
+  const compact = matchMedia('(max-width: 720px)').matches;
+  const medium = matchMedia('(max-width: 1100px)').matches;
+  const columns = compact ? (matchMedia('(max-width: 380px)').matches ? 1 : 2) : 12;
+  const gap = compact ? 8 : 10;
+  panel.style.gridAutoRows = '1px';
+  panel.style.gridAutoFlow = 'row';
+  panel.style.rowGap = '0';
+  panel.style.alignContent = 'start';
+  brand.style.gridColumn = `1 / span ${columns}`;
+  brand.style.gridRow = '1 / span 1';
+  brand.style.alignSelf = 'start';
+  brand.style.marginBottom = '0';
+  const spans = sections.map(section => {
+    if (compact) return 1;
+    if (section.dataset.frontPanel === 'true') return section.dataset.group === 'Envolventes' ? 4 : (medium ? 4 : 2);
+    return medium ? 6 : 4;
+  });
+  sections.forEach((section, index) => {
+    const span = Math.min(columns, spans[index]);
+    section.style.gridColumn = `1 / span ${span}`;
+    section.style.gridRow = `${1000 + index * 100} / span 1`;
+    section.style.alignSelf = 'start';
+    section.style.minHeight = '0';
+    section.style.margin = '0';
+  });
+  panel.getBoundingClientRect();
+  const bottoms = Array(columns).fill(Math.ceil(brand.getBoundingClientRect().height + gap + 12));
+  sections.forEach((section, index) => {
+    const span = Math.min(columns, spans[index]);
+    let start = 0;
+    for (let candidate = 1; candidate <= columns - span; candidate++) {
+      if (Math.max(...bottoms.slice(candidate, candidate + span)) < Math.max(...bottoms.slice(start, start + span))) start = candidate;
+    }
+    const top = Math.max(...bottoms.slice(start, start + span));
+    const height = Math.ceil(section.getBoundingClientRect().height);
+    section.style.gridColumn = `${start + 1} / span ${span}`;
+    section.style.gridRow = `${top + 1} / span ${height}`;
+    for (let column = start; column < start + span; column++) bottoms[column] = top + height + gap;
+  });
+  panel.style.minHeight = `${Math.max(...bottoms) + 12}px`;
+}
+let panelLayoutFrame;
+const schedulePanelLayout = () => {
+  cancelAnimationFrame(panelLayoutFrame);
+  panelLayoutFrame = requestAnimationFrame(layoutInstrumentPanel);
+};
+window.addEventListener('resize', schedulePanelLayout);
+document.getElementById('language-toggle')?.addEventListener('click', schedulePanelLayout);
+schedulePanelLayout();
