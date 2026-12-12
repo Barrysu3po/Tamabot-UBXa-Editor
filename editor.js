@@ -12,6 +12,38 @@ let editedBytes;
 let dumpFirmware;
 let originalPanning;
 let audition;
+let activeSequence;
+let activeAtrophy;
+let readPending = false;
+
+const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
+
+function selectView(name, focus = false) {
+  for (const tab of document.querySelectorAll('[role="tab"]')) {
+    const active = tab.id === 'tab-' + name;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $('view-' + tab.id.slice(4)).hidden = !active;
+    if (active && focus) tab.focus();
+  }
+}
+for (const tab of document.querySelectorAll('[role="tab"]')) {
+  tab.onclick = () => selectView(tab.id.slice(4));
+  tab.onkeydown = event => {
+    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    event.preventDefault();
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const index = tabs.indexOf(tab);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
+      (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    selectView(tabs[next].id.slice(4), true);
+  };
+}
+
+function updateReadButtons(disabled = !input || !output || !!transfer) {
+  disabled ||= readPending;
+  for (const id of ['read-upper','read-lower','read-bank','read-atrophy']) $(id).disabled = disabled;
+}
 
 function endAudition(message, interrupt = false) {
   if (audition) {
@@ -24,7 +56,7 @@ function endAudition(message, interrupt = false) {
     }
     audition = undefined;
   }
-  $('audition-play').disabled = !!transfer;
+  $('audition-play').disabled = !!transfer || readPending || !activeSequence;
   $('audition-stop').disabled = true;
   $('audition-status').textContent = message;
 }
@@ -71,121 +103,171 @@ $('audition-play').onclick = () => {
     endAudition(error.message, true);
   }
 };
-const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
-
-$('preset-part').onchange = () => {
-  const selection = $('preset-part').value;
-  const bank = selection === 'bank';
-  $('profile-label').hidden = selection !== 'atrophy';
-  $('bank-label').hidden = $('slot-label').hidden = !bank;
-};
-
 function showDump(patch) {
-  const sequence = patch.sections?.sequence;
-  $('sequence-info').textContent = sequence
-    ? 'Secuencia: ' + sequence.steps + ' pasos · ' + divisions[sequence.division] +
-      ' · Gate ' + sequence.gate + '/99 · ' + (sequence.sync ? 'Retrigger' : 'Global')
-    : 'Secuencia: datos conservados en el volcado.';
-  $('atrophy-info').textContent = patch.sections?.atrophyName
-    ? 'Atrophy: ' + patch.sections.atrophyName
-    : 'Atrophy: datos conservados en el volcado.';
+  const sections = patch.sections || {};
+  activeSequence = sections.sequence || null;
+  activeAtrophy = sections.atrophyValues ? sections : null;
   if (audition) endAudition('Escucha detenida al leer otro preset.', true);
-  originalPanning = patch.sections?.panning;
-  $('atrophy-field').replaceChildren(...(patch.sections?.atrophyValues || []).map((value, i) =>
-    new Option(ATROPHY_FIELDS[i][0], String(i))));
+  originalPanning = sections.panning ? [...sections.panning] : null;
   lastDump = patch.dump;
   editedBytes = patch.bytes;
   dumpFirmware = patch.firmware;
-  $('dump-details').hidden = false;
-  $('step-editor').hidden = !sequence?.steps;
-  $('atrophy-editor').hidden = !patch.sections?.panning;
-  $('download-edited').hidden = true;
-  $('dump-edit-status').textContent = '';
-  $('seq-step').replaceChildren(...(sequence?.notes || []).map((_, i) => new Option(String(i + 1), String(i))));
-  $('pan-voice').replaceChildren(...(patch.sections?.panning || []).map((_, i) => new Option(String(i + 1), String(i))));
+  $('download-dump').disabled = false;
+  $('download-edited').disabled = true;
+  $('dump-edit-status').textContent = 'Los cambios se aplican solo a la copia local.';
+  $('sequence-card').hidden = !activeSequence?.steps;
+  $('audition-play').disabled = !activeSequence?.steps;
+  $('atrophy-editor').hidden = !activeAtrophy;
+  $('atrophy-empty').hidden = !!activeAtrophy;
+  $('atrophy-info').textContent = sections.atrophyName
+    ? 'Nombre detectado: ' + sections.atrophyName
+    : activeAtrophy ? 'Datos Atrophy listos para editar.' : 'El volcado no contiene datos Atrophy reconocidos.';
+  $('reset-pan').disabled = !originalPanning;
+  renderSequence();
+  renderAtrophyFields();
+  renderPanning();
   refreshDumpFields();
+}
+
+function renderSequence() {
+  const sequence = activeSequence;
+  if (!sequence) { $('step-grid').replaceChildren(); return; }
+  $('sequence-info').textContent = sequence.steps + ' pasos · ' + divisions[sequence.division] +
+    ' · Gate ' + sequence.gate + '/99 · ' + (sequence.sync ? 'Retrigger' : 'Global');
+  const cards = [];
+  for (let step = 0; step < sequence.steps; step++) {
+    const card = document.createElement('div'); card.className = 'step-card';
+    const label = document.createElement('label'); label.htmlFor = 'step-' + step;
+    label.innerHTML = '<span>Paso ' + String(step + 1).padStart(2, '0') + '</span><span class="step-kind"></span>';
+    const input = document.createElement('input'); input.id = 'step-' + step; input.type = 'text'; input.maxLength = 40;
+    input.autocomplete = 'off'; input.setAttribute('aria-label', 'Paso ' + (step + 1) + ', notas MIDI');
+    const apply = document.createElement('button'); apply.type = 'button'; apply.textContent = 'Aplicar';
+    apply.onclick = () => applySequenceStep(step, input.value);
+    input.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); applySequenceStep(step, input.value); } };
+    card.append(label, input, apply); cards.push(card);
+  }
+  $('step-grid').replaceChildren(...cards);
+}
+
+const ATROPHY_GROUPS = [
+  ['LFO y opciones globales',0,3], ['Osciladores',3,13], ['Filtro',13,26], ['VCA',26,32]
+];
+
+function renderAtrophyFields() {
+  if (!activeAtrophy) { $('atrophy-fields').replaceChildren(); return; }
+  const groups = ATROPHY_GROUPS.map(([title,start,end]) => {
+    const section = document.createElement('div'); section.className = 'group-fields';
+    const heading = document.createElement('h3'); heading.textContent = title;
+    const grid = document.createElement('div'); grid.className = 'field-grid';
+    for (let id = start; id < end; id++) {
+      const [name,min,max,effect] = ATROPHY_FIELDS[id];
+      const card = document.createElement('div'); card.className = 'atrophy-field ' + (effect ? 'confirmed' : 'pending');
+      const label = document.createElement('label'); label.htmlFor = 'atrophy-' + id; label.textContent = name;
+      const input = document.createElement('input'); input.id = 'atrophy-' + id; input.type = 'number';
+      input.min = min; input.max = max; input.step = 1; input.inputMode = 'numeric';
+      input.setAttribute('aria-label', name + ', Atrophy');
+      input.onchange = () => applyAtrophyField(id, input.valueAsNumber);
+      const status = document.createElement('span'); status.className = 'field-status';
+      status.textContent = effect ? 'Efecto medido' : 'Efecto pendiente';
+      const hint = document.createElement('p'); hint.textContent = effect || 'Parámetro identificado; efecto acústico aún no confirmado.';
+      card.append(label, input, status, hint); grid.append(card);
+    }
+    section.append(heading, grid); return section;
+  });
+  $('atrophy-fields').replaceChildren(...groups);
+}
+
+function renderPanning() {
+  if (!activeAtrophy?.panning) { $('pan-grid').replaceChildren(); return; }
+  const voices = activeAtrophy.panning.map((_, voice) => {
+    const card = document.createElement('div'); card.className = 'pan-voice';
+    const label = document.createElement('label'); label.htmlFor = 'pan-' + voice; label.textContent = 'Voz ' + String(voice + 1).padStart(2, '0');
+    const input = document.createElement('input'); input.id = 'pan-' + voice; input.type = 'range'; input.min = 0; input.max = 255; input.step = 1;
+    input.setAttribute('aria-label', 'Panorama voz ' + (voice + 1));
+    const output = document.createElement('output'); output.id = 'pan-value-' + voice;
+    input.oninput = () => applyPan(voice, Number(input.value));
+    card.append(label, input, output); return card;
+  });
+  $('pan-grid').replaceChildren(...voices);
 }
 
 function refreshDumpFields() {
+  if (!editedBytes) return;
   const sections = inspectUbxaSections(editedBytes, dumpFirmware);
   const atrophy = sections || inspectUbxaAtrophy(editedBytes, dumpFirmware);
-  const id = Number($('atrophy-field').value);
-  const definition = atrophy?.atrophyValues && ATROPHY_FIELDS[id];
-  if (definition) {
-    const field = $('atrophy-value');
-    const [, min, max] = definition;
-    field.min = min;
-    field.max = max;
-    field.value = atrophy.atrophyValues[id];
+  if (sections?.sequence) {
+    activeSequence = sections.sequence;
+    sections.sequence.notes.forEach((notes, step) => {
+      const input = $('step-' + step);
+      if (input && document.activeElement !== input) input.value = formatUbxaStep(notes);
+      const type = input?.parentElement.querySelector('.step-kind');
+      if (type) type.textContent = !notes.length ? 'PAUSA' : notes.every(n => n === 127) ? 'LIGADURA' : '';
+    });
   }
-  const effect = $('atrophy-effect');
-  effect.textContent = definition?.[3] || '';
-  effect.hidden = !effect.textContent;
-  const notes = sections?.sequence?.notes[Number($('seq-step').value)];
-  $('seq-notes').value = notes ? formatUbxaStep(notes) : '';
-  $('pan-value').value = atrophy?.panning[Number($('pan-voice').value)] ?? '';
+  if (atrophy?.atrophyValues) {
+    activeAtrophy = atrophy;
+    atrophy.atrophyValues.forEach((value,id) => { const input = $('atrophy-' + id); if (input && document.activeElement !== input) input.value = value; });
+    atrophy.panning.forEach((value,voice) => {
+      const input = $('pan-' + voice), readout = $('pan-value-' + voice);
+      if (input) input.value = value;
+      if (readout) readout.value = readout.textContent = value;
+    });
+  }
 }
 
-function changeDump(notes, pan) {
-  editedBytes = editUbxaSections(editedBytes, notes, Number($('seq-step').value), Number($('pan-voice').value), pan);
-  refreshDumpFields();
-  $('download-edited').hidden = false;
-  $('dump-edit-status').textContent = 'Cambio aplicado a la copia local.';
+function markCopyEdited(message) {
+  $('download-edited').disabled = false;
+  $('dump-edit-status').textContent = message;
 }
-$('seq-step').onchange = $('pan-voice').onchange = $('atrophy-field').onchange = refreshDumpFields;
-$('edit-atrophy').onclick = () => {
+function applySequenceStep(step, text) {
   try {
-    editedBytes = editUbxaAtrophy(editedBytes, dumpFirmware,
-      Number($('atrophy-field').value), $('atrophy-value').valueAsNumber);
-    refreshDumpFields();
-    $('download-edited').hidden = false;
-    $('dump-edit-status').textContent = 'Parámetro Atrophy aplicado a la copia local.';
-  } catch (error) {
-    $('dump-edit-status').textContent = error.message;
-  }
-};
-$('edit-step').onclick = () => {
-  try { changeDump(parseUbxaStep($('seq-notes').value), null); }
-  catch (error) { $('dump-edit-status').textContent = error.message; }
-};
+    editedBytes = editUbxaSections(editedBytes, parseUbxaStep(text), step, 0, null);
+    refreshDumpFields(); markCopyEdited('Paso ' + (step + 1) + ' aplicado a la copia local.');
+  } catch (error) { $('dump-edit-status').textContent = error.message; }
+}
+function applyAtrophyField(id, value) {
+  try {
+    editedBytes = editUbxaAtrophy(editedBytes, dumpFirmware, id, value);
+    refreshDumpFields(); markCopyEdited('Parámetro Atrophy aplicado a la copia local.');
+  } catch (error) { $('dump-edit-status').textContent = error.message; refreshDumpFields(); }
+}
+function applyPan(voice, pan) {
+  try {
+    editedBytes = editUbxaSections(editedBytes, null, 0, voice, pan);
+    refreshDumpFields(); markCopyEdited('Panorama de la voz ' + (voice + 1) + ' aplicado a la copia.');
+  } catch (error) { $('dump-edit-status').textContent = error.message; }
+}
 $('reset-pan').onclick = () => {
-  originalPanning.forEach((value, voice) => {
-    editedBytes = editUbxaSections(editedBytes, null, 0, voice, value);
-  });
-  refreshDumpFields();
-  $('dump-edit-status').textContent = 'Panorama original restaurado en la copia.';
-};
-$('edit-pan').onclick = () => {
-  try { changeDump(null, $('pan-value').valueAsNumber); }
-  catch (error) { $('dump-edit-status').textContent = error.message; }
+  if (!originalPanning || !editedBytes) return;
+  originalPanning.forEach((value, voice) => { editedBytes = editUbxaSections(editedBytes, null, 0, voice, value); });
+  refreshDumpFields(); $('dump-edit-status').textContent = 'Panorama original restaurado en la copia.';
 };
 
 function downloadDump(bytes, name) {
   const url = URL.createObjectURL(new Blob([bytes], {type:'application/octet-stream'}));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
+  const link = document.createElement('a'); link.href = url; link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$('download-dump').onclick = () => downloadDump(lastDump, 'UB-Xa-D.syx');
+$('download-dump').onclick = () => { if (lastDump) downloadDump(lastDump, 'UB-Xa-D.syx'); };
 $('download-edited').onclick = () => {
-  try { downloadDump(encodeUbxaCopy(lastDump, editedBytes), 'UB-Xa-D-editado.syx'); }
+  try { if (lastDump && editedBytes) downloadDump(encodeUbxaCopy(lastDump, editedBytes), 'UB-Xa-D-editado.syx'); }
   catch (error) { $('dump-edit-status').textContent = error.message; }
 };
 
 function endPresetRead(message) {
   if (transfer) clearTimeout(transfer.timer);
   transfer = undefined;
-  $('read-preset').disabled = !input || !output;
-  $('preset-part').disabled = false;
+  readPending = false;
+  $('audition-play').disabled = !!audition || !activeSequence;
+  updateReadButtons();
   $('preset-status').textContent = message;
 }
 
 function receivePreset(data) {
   if (!transfer) return;
   try {
-    const patch = transfer.read(data);
+    const pending = transfer;
+    const patch = pending.read(data);
     if (!patch) return;
     if (patch.values) {
       clearVariations();
@@ -193,56 +275,38 @@ function receivePreset(data) {
       if (patch.name) $('patch-name').value = patch.name;
     }
     showDump(patch);
-    const label = patch.name || transfer.label;
-    if (transfer.stored) log('El volcado del banco se cargó en el editor.');
+    const label = patch.name || pending.label;
+    if (pending.stored) log('El volcado del banco se cargó en el editor.');
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
-    endPresetRead((transfer.profile ? 'Perfil Atrophy leído: ' : 'Preset leído: ') + label);
-  } catch (error) {
-    endPresetRead(error.message);
-  }
+    endPresetRead((pending.profile ? 'Perfil Atrophy leído: ' : 'Preset leído: ') + label);
+  } catch (error) { endPresetRead(error.message); }
 }
 
-$('read-preset').onclick = async () => {
-  if (!input || !output || audition || transfer || $('read-preset').disabled) return;
-  const source = input.id;
-  const target = output.id;
-  const ch = channel();
-  const selection = $('preset-part').value;
-  const stored = selection === 'bank';
-  const profile = selection === 'atrophy';
-  let part = selection;
-  if (stored) part = {bank:$('preset-bank').value, slot:$('preset-slot').valueAsNumber};
-  if (profile) part = {profile:$('atrophy-profile').valueAsNumber};
-  const label = stored ? part.bank + String(part.slot).padStart(3, '0') :
-    profile ? 'Atrophy ' + part.profile : part;
-  $('read-preset').disabled = $('preset-part').disabled = true;
+async function readPatch(part, {stored = false, profile = false} = {}) {
+  if (!input || !output || audition || transfer) return;
+  const source = input.id, target = output.id, ch = channel();
+  const label = stored ? part.bank + String(part.slot).padStart(3, '0') : profile ? 'Atrophy ' + part.profile : part;
+  readPending = true;
+  $('audition-play').disabled = true;
+  updateReadButtons(true);
   try {
     const request = requestUbxaPatch(part);
     if (!access.sysexEnabled) {
       const upgraded = await navigator.requestMIDIAccess({sysex:true});
-      if (input?.id !== source || output?.id !== target || channel() !== ch) {
-        throw new Error('La selección MIDI cambió durante la autorización.');
-      }
-      access.onstatechange = null;
-      access = upgraded;
-      access.onstatechange = updatePorts;
-      updatePorts();
+      if (input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('La selección MIDI cambió durante la autorización.');
+      access.onstatechange = null; access = upgraded; access.onstatechange = updatePorts; updatePorts();
     }
-    if (!access.sysexEnabled || input?.id !== source || output?.id !== target) {
-      throw new Error('Comprueba los puertos y el permiso SysEx.');
-    }
-    $('read-preset').disabled = true;
-    transfer = {
-      label, stored, profile,
-      read:createUbxaPatchReader(part),
-      timer:setTimeout(() => endPresetRead('El UB-Xa D no completó la respuesta SysEx.'), 5000)
-    };
-    $('preset-status').textContent = 'Leyendo el preset ' + label + '…';
+    if (!access.sysexEnabled || input?.id !== source || output?.id !== target) throw new Error('Comprueba los puertos y el permiso SysEx.');
+    transfer = {label,stored,profile,read:createUbxaPatchReader(part),timer:setTimeout(() => endPresetRead('El UB-Xa D no completó la respuesta SysEx.'),5000)};
+    readPending = false;
+    $('preset-status').textContent = 'Leyendo ' + label + '…';
     output.send(request);
-  } catch (error) {
-    endPresetRead('No se pudo leer el preset: ' + error.message);
-  }
-};
+  } catch (error) { endPresetRead('No se pudo leer: ' + error.message); }
+}
+$('read-upper').onclick = () => readPatch('Upper');
+$('read-lower').onclick = () => readPatch('Lower');
+$('read-bank').onclick = () => readPatch({bank:$('preset-bank').value,slot:$('preset-slot').valueAsNumber},{stored:true});
+$('read-atrophy').onclick = () => readPatch({profile:Number($('atrophy-profile').value)},{profile:true});
 
 function log(message) {
   const monitor = $('log');
@@ -328,9 +392,10 @@ function bindPorts() {
       midi.receive(data);
     };
   }
-  $('read-preset').disabled = !!transfer || !input || !output;
-  $('status').textContent = 'Entrada: ' + (input?.name || 'sin seleccionar') +
-    ' · Salida: ' + (output?.name || 'sin seleccionar');
+  updateReadButtons();
+  $('midi-led').dataset.connected = String(!!input && !!output);
+  $('status').replaceChildren($('midi-led'), document.createTextNode('Entrada: ' + (input?.name || 'sin seleccionar') +
+    ' · Salida: ' + (output?.name || 'sin seleccionar')));
 }
 
 $('connect').onclick = async () => {
@@ -355,6 +420,8 @@ function groupPanel(name) {
     const heading = document.createElement('h2');
     const knobs = document.createElement('div');
     heading.textContent = name;
+    section.className = 'control-section';
+    section.dataset.group = name;
     knobs.className = 'knobs';
     section.append(heading, knobs);
     $('panel').append(section);
@@ -370,6 +437,7 @@ for (const [group, id, name] of PARAMS) {
   const range = document.createElement('input');
   const readout = document.createElement('output');
   root.className = 'control';
+  label.className = 'control-label';
   label.textContent = name;
   dial.className = 'dial';
   dial.setAttribute('aria-hidden', 'true');
