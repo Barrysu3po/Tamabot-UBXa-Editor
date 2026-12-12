@@ -8,8 +8,8 @@ function frames(hex) {
       return all;
     }, []);
 }
-function fixture() {
-  const name = 'Upper Patch     ';
+function fixture(fileName = 'Upper Patch') {
+  const name = fileName.padEnd(16, ' ');
   const bytes = Array(112).fill(0);
   bytes[54] = 0xd0;
   bytes[55] = 0x67;
@@ -50,4 +50,12 @@ let rejected = false;
 try { corrupt(packet); } catch (_) { rejected = true; }
 check(rejected, 'rechaza paquete dañado');
 check(requestUbxaPatch('Upper').slice(10, 16).join(',') === '3,127,66,73,78,32', 'solicitud de lectura');
+const bankA = fixture('PatchX A000');
+const bankB = fixture('PatchX B127');
+const imported = decodeUbxaSysexFile(Uint8Array.from([...bankA.flat(), ...bankB.flat()]));
+check(imported.length === 2 && imported[0].bank === 'A' && imported[0].slot === 1 &&
+  imported[1].bank === 'B' && imported[1].slot === 128, 'importa varios presets con sus ubicaciones');
+let invalidFile = false;
+try { decodeUbxaSysexFile(Uint8Array.from(bankA.flat().slice(0, -1))); } catch (_) { invalidFile = true; }
+check(invalidFile, 'rechaza un archivo SysEx incompleto');
 print('Pruebas SysEx OK');
