@@ -422,6 +422,7 @@ function groupPanel(name) {
     heading.textContent = name;
     section.className = 'control-section';
     section.dataset.group = name;
+    section.dataset.frontPanel = String(['Control','Oscilador 1','Oscilador 2','Filtro','Envolventes','Modulación'].includes(name));
     knobs.className = 'knobs';
     section.append(heading, knobs);
     $('panel').append(section);
@@ -431,7 +432,25 @@ function groupPanel(name) {
 }
 
 const allowGlobal = $('allow-global');
-for (const parameter of PARAMS) {
+const frontPanelIds = new Map([
+  ...[0,1,2,3,4,5,6,7,11,12,128,129,130,131,132,133,134,135].map(id=>[id,'Control']),
+  ...[512,513,517,518,525,526,535].map(id=>[id,'Oscilador 1']),
+  ...[514,515,516,519,520,534,536,537].map(id=>[id,'Oscilador 2']),
+  ...[640,641,642,643,644,650,653,664].map(id=>[id,'Filtro']),
+  ...[384,385,386,387,388,389,390,391].map(id=>[id,'Envolventes']),
+  ...[256,257,258,259,260,261,262].map(id=>[id,'Modulación'])
+]);
+const frontOrder = ['Control','Oscilador 1','Oscilador 2','Filtro','Envolventes','Modulación'];
+const frontRank = new Map(frontOrder.map((name,index)=>[name,index]));
+const displayParameters = PARAMS.map(parameter => ({
+  ...parameter,
+  group: frontPanelIds.get(parameter.id) ||
+    (parameter.group === 'Performance' ? 'Rendimiento · extendido' : parameter.group + ' · extendido')
+})).sort((a,b) => {
+  const rank = parameter => frontRank.has(parameter.group) ? frontRank.get(parameter.group) : 6 + PARAMS.findIndex(item=>item.group===parameter.group);
+  return rank(a)-rank(b);
+});
+for (const parameter of displayParameters) {
   const {group,id,name,min,max,scope,type,options} = parameter;
   const root = document.createElement('div');
   const label = document.createElement('label');
@@ -469,8 +488,10 @@ for (const parameter of PARAMS) {
   };
   dial.onpointermove = event => {
     if (drag?.id !== event.pointerId) return;
-    const value = drag.value + (drag.y - event.clientY) * (event.shiftKey ? 8 : 100);
-    edit(id, Math.max(0, Math.min(16383, Math.round(value))));
+    const span = max - min;
+    const precision = event.shiftKey ? .08 : 1;
+    const value = drag.value + (drag.y - event.clientY) * span / 100 * precision;
+    edit(id, Math.max(min, Math.min(max, Math.round(value))));
   };
   dial.onlostpointercapture = () => { drag = undefined; };
 }
