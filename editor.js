@@ -1054,67 +1054,69 @@ for (const spec of ENVELOPE_SPECS) {
 // Pack panel sections into the shortest available column stack.
 function layoutInstrumentPanel() {
   const panel = $('panel');
-  const sections = [...panel.querySelectorAll('.control-section')];
-  const matrix = sections.find(section => section.dataset.group === 'Matriz de modulación · extendido');
-  if (matrix) { sections.splice(sections.indexOf(matrix), 1); sections.push(matrix); panel.append(matrix); }
-  const keyboard = sections.find(section => section.dataset.group === 'MIDI y teclado · extendido');
-  const filter = sections.find(section => section.dataset.group === 'Filtro · extendido');
-  const envelopes = sections.find(section => section.dataset.group === 'Envolventes');
-  if (keyboard && filter && envelopes) {
-    sections.splice(sections.indexOf(keyboard), 1);
-    sections.splice(sections.indexOf(filter), 1);
-    sections.splice(sections.indexOf(envelopes) + 1, 0, keyboard, filter);
-    envelopes.after(keyboard, filter);
-  }
   const brand = panel.querySelector('.instrument-brand');
+  const sections = [...panel.querySelectorAll('.control-section')];
+  const byName = name => sections.find(section => section.dataset.group === name);
+  const envelopes = byName('Envolventes');
+  const keyboard = byName('MIDI y teclado · extendido');
+  const filter = byName('Filtro · extendido');
+  const matrix = byName('Matriz de modulación · extendido');
   if (!brand || !sections.length) return;
-  const columns = 12;
-  const gap = 10;
+
+  // Lay out the instrument at a fixed width, then scale it to fit the viewport.
   const view = $('view-panel');
   const scale = Math.min(1, view.clientWidth / 1560);
   panel.style.zoom = String(scale);
   const caption = view.querySelector('.panel-caption');
   if (caption) caption.style.zoom = String(scale);
-  panel.style.gridAutoRows = '1px';
-  panel.style.gridAutoFlow = 'row';
-  panel.style.rowGap = '0';
-  panel.style.alignContent = 'start';
-  brand.style.gridColumn = `1 / span ${columns}`;
-  brand.style.gridRow = '1 / span 1';
-  brand.style.alignSelf = 'start';
-  brand.style.marginBottom = '0';
-  const spans = sections.map(section => {
-    if (section === matrix || section.dataset.group === 'Ajustes globales · extendido') return 12;
-    if (section.dataset.frontPanel === 'true') return section.dataset.group === 'Envolventes' ? 4 : 2;
-    return 4;
-  });
-  sections.forEach((section, index) => {
-    const span = Math.min(columns, spans[index]);
-    section.style.gridColumn = `1 / span ${span}`;
-    section.style.gridRow = `${1000 + index * 100} / span 1`;
-    section.style.alignSelf = 'start';
+  panel.style.display = 'block';
+  brand.style.position = 'static';
+  brand.style.marginBottom = '10px';
+
+  const ordered = sections.filter(section => section !== keyboard && section !== filter && section !== matrix);
+  if (envelopes && keyboard && filter) {
+    ordered.splice(ordered.indexOf(envelopes) + 1, 0, keyboard, filter);
+    envelopes.after(keyboard, filter);
+  } else {
+    if (keyboard) ordered.push(keyboard);
+    if (filter) ordered.push(filter);
+  }
+  if (matrix) { ordered.push(matrix); panel.append(matrix); }
+
+  const style = getComputedStyle(panel);
+  const leftPadding = parseFloat(style.paddingLeft);
+  const rightPadding = parseFloat(style.paddingRight);
+  const topPadding = parseFloat(style.paddingTop);
+  const bottomPadding = parseFloat(style.paddingBottom);
+  const gap = 10;
+  const columns = 12;
+  const unit = (panel.clientWidth - leftPadding - rightPadding - gap * (columns - 1)) / columns;
+  const bottoms = Array(columns).fill(topPadding + brand.offsetHeight + gap);
+  let keyboardColumn = null;
+
+  for (const section of ordered) {
+    const group = section.dataset.group;
+    const span = section === matrix || group === 'Ajustes globales · extendido' ? 12
+      : section.dataset.frontPanel === 'true' ? (section === envelopes ? 4 : 2) : 4;
+    let column = 0;
+    for (let candidate = 1; candidate <= columns - span; candidate++) {
+      if (Math.max(...bottoms.slice(candidate, candidate + span)) < Math.max(...bottoms.slice(column, column + span))) column = candidate;
+    }
+    if (section === keyboard && envelopes && filter) column = columns - span;
+    if (section === filter && keyboardColumn !== null) column = keyboardColumn;
+    if (section === keyboard) keyboardColumn = column;
+    const top = Math.max(...bottoms.slice(column, column + span));
+    section.style.position = 'absolute';
+    section.style.left = `${leftPadding + column * (unit + gap)}px`;
+    section.style.top = `${top}px`;
+    section.style.width = `${span * unit + (span - 1) * gap}px`;
+    section.style.height = 'auto';
     section.style.minHeight = '0';
     section.style.margin = '0';
-  });
-  panel.getBoundingClientRect();
-  const bottoms = Array(columns).fill(Math.ceil(brand.offsetHeight + gap + 12));
-  let keyboardColumn = null;
-  sections.forEach((section, index) => {
-    const span = Math.min(columns, spans[index]);
-    let start = 0;
-    for (let candidate = 1; candidate <= columns - span; candidate++) {
-      if (Math.max(...bottoms.slice(candidate, candidate + span)) < Math.max(...bottoms.slice(start, start + span))) start = candidate;
-    }
-    if (section === keyboard) start = columns - span;
-    if (section === filter && keyboardColumn !== null) start = keyboardColumn;
-    if (section === keyboard) keyboardColumn = start;
-    const top = Math.max(...bottoms.slice(start, start + span));
-    const height = Math.ceil(section.offsetHeight);
-    section.style.gridColumn = `${start + 1} / span ${span}`;
-    section.style.gridRow = `${top + 1} / span ${height}`;
-    for (let column = start; column < start + span; column++) bottoms[column] = top + height + gap;
-  });
-  panel.style.minHeight = `${Math.max(...bottoms) + 12}px`;
+    const bottom = top + section.offsetHeight + gap;
+    for (let index = column; index < column + span; index++) bottoms[index] = bottom;
+  }
+  panel.style.minHeight = `${Math.max(...bottoms) + bottomPadding}px`;
 }
 let panelLayoutFrame;
 const schedulePanelLayout = () => {
