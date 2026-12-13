@@ -358,7 +358,7 @@ function requestNextBankSlot(scan, slot) {
   if (slot > 128) return finishBankScan();
   scan.slot = slot;
   scan.timer = setTimeout(() => {
-    if (bankScan === scan) readPatch({bank:scan.bank,slot},{stored:true,scan:true});
+    if (bankScan === scan) readPatch({bank:scan.bank,slot},{stored:true,scan});
   }, 90);
 }
 
@@ -455,12 +455,13 @@ async function readPatch(part, {stored = false, profile = false, scan = false} =
     const request = requestUbxaPatch(part);
     if (!access.sysexEnabled) {
       const upgraded = await navigator.requestMIDIAccess({sysex:true});
+      if (scan && bankScan !== scan) return;
       if (input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('La selección MIDI cambió durante la autorización.');
       access.onstatechange = null; access = upgraded; access.onstatechange = updatePorts; updatePorts();
     }
     if (!access.sysexEnabled || input?.id !== source || output?.id !== target) throw new Error('Comprueba los puertos y el permiso SysEx.');
-    if (scan && !bankScan) { readPending = false; updateReadButtons(); return; }
-    transfer = {label,stored,profile,scan,scanState:scan ? bankScan : undefined,bank:part.bank,slot:part.slot,
+    if (scan && bankScan !== scan) return;
+    transfer = {label,stored,profile,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
       read:createUbxaPatchReader(part),timer:setTimeout(() => {
         const timedOut = transfer;
         endPresetRead('El UB-Xa D no completó la respuesta SysEx.');
@@ -470,6 +471,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false} =
     $('preset-status').textContent = 'Leyendo ' + label + '…';
     output.send(request);
   } catch (error) {
+    if (scan && bankScan !== scan) return;
     endPresetRead('No se pudo leer: ' + error.message);
     if (scan) finishBankScan('Lectura detenida: ' + error.message + '. Los sonidos anteriores se conservaron.');
   }
