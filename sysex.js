@@ -226,7 +226,7 @@ function unwrapDuplicatedVxBank(frames) {
   return normalized;
 }
 
-function decodeUbxaSysexFile(input) {
+function splitUbxaSysexFrames(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const fileFrames = [];
   for (let offset = 0; offset < bytes.length;) {
@@ -237,6 +237,42 @@ function decodeUbxaSysexFile(input) {
     fileFrames.push(bytes.slice(offset, end + 1));
     offset = end + 1;
   }
+  return fileFrames;
+}
+
+
+function decodeUbxaGlobalsFile(input) {
+  const frames = splitUbxaSysexFrames(input);
+  const last = frames.at(-1);
+  if (frames.length < 3 || frames[0][10] !== 1 ||
+      !frames.slice(0, -1).every((frame, i) =>
+        UBXA_D_FILE.every((byte, offset) => frame[offset] === byte) && frame[10] === (i === 0 ? 1 : 2)) ||
+      last.length !== 6 || last[1] !== 0x7e || last[3] !== 0x7b) {
+    throw new Error('Selecciona un volcado Globals completo del UB-Xa D.');
+  }
+  const receive = createUbxaPatchReader('Globals');
+  let result;
+  for (const frame of frames) result = receive(frame);
+  if (!result) throw new Error('Selecciona un volcado Globals completo del UB-Xa D.');
+  return result;
+}
+
+function compareUbxaGlobalsFiles(before, after) {
+  const baseline = decodeUbxaGlobalsFile(before);
+  const current = decodeUbxaGlobalsFile(after);
+  if (baseline.firmware.join('.') !== current.firmware.join('.')) {
+    throw new Error('Las dos copias deben tener el mismo firmware.');
+  }
+  const differences = [];
+  for (const [offset, previous] of baseline.bytes.entries()) {
+    const next = current.bytes[offset];
+    if (previous !== next) differences.push({offset, previous, next});
+  }
+  return {firmware:baseline.firmware, differences};
+}
+
+function decodeUbxaSysexFile(input) {
+  const fileFrames = splitUbxaSysexFrames(input);
   if (!fileFrames.length) throw new Error('El archivo no contiene sonidos SysEx.');
   const unwrappedBank = unwrapDuplicatedVxBank(fileFrames);
   const frames = unwrappedBank ?? fileFrames;

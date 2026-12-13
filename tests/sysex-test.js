@@ -162,12 +162,13 @@ const expectedMidi = matrix.flatMap(([id, value]) => encodeNrpn(0, id, value).fl
 check(sent.every((byte, i) => byte === expectedMidi[i]), 'IDs y valores correctos para el bus 3');
 for (let i = 0; i < sent.length; i += 3) simulated.receive(sent.slice(i, i + 3));
 check(JSON.stringify(received) === JSON.stringify(matrix), 'los valores del bus 3 se reciben sin conversión');
-function globalsFixture() {
+function globalsFixture(profile = 0) {
   const name = 'Globals'.padEnd(16);
   const bytes = Array(70).fill(0);
   bytes[11] = 4;
   bytes[17] = 2;
   bytes[23] = 249;
+  bytes[27] = profile;
   bytes[32] = 4;
   bytes[35] = 2;
   bytes[38] = 5;
@@ -202,4 +203,15 @@ badGlobals[1][14] ^= 1;
 let rejectedGlobals = false;
 try { badGlobals.map(createUbxaPatchReader('Globals')); } catch (_) { rejectedGlobals = true; }
 check(rejectedGlobals, 'la copia global rechaza un checksum incorrecto');
+const first = Uint8Array.from(globalsFrames.flat());
+const second = Uint8Array.from(globalsFixture(1).flat());
+check(compareUbxaGlobalsFiles(first,first).differences.length === 0, 'las copias idénticas no muestran cambios');
+check(JSON.stringify(compareUbxaGlobalsFiles(first,second).differences) === '[{"offset":27,"previous":0,"next":1}]',
+  'encuentra el byte candidato MPE sin modificar la copia');
+for (const invalid of [otherVersion, badGlobals, fixture('Upper Patch'), globalsFrames.slice(0,-1),
+  [...globalsFrames,...globalsFrames]]) {
+  let rejectedComparison = false;
+  try { compareUbxaGlobalsFiles(first, Uint8Array.from(invalid.flat())); } catch (_) { rejectedComparison = true; }
+  check(rejectedComparison, 'la comparación exige un solo respaldo íntegro del mismo firmware');
+}
 print('Pruebas SysEx OK');

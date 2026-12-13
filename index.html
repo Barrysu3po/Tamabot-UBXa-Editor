@@ -43,6 +43,11 @@
 
 
 .globals-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,1fr);gap:5px 12px}.globals-values dd{margin:0;color:var(--text)}.globals-values dt{color:var(--muted)}
+.globals-compare{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.globals-compare summary{cursor:pointer;font-weight:650}.globals-compare .bar{margin-top:10px}
+#globals-differences{width:100%;margin-top:10px;border-collapse:collapse;text-align:left}
+#globals-differences th,#globals-differences td{padding:7px 8px;border-bottom:1px solid var(--line)}
+#globals-differences td:first-child,#globals-differences td:nth-last-child(-n+2){font-variant-numeric:tabular-nums}
 </style>
 <main>
   <header>
@@ -87,6 +92,18 @@
       <div class="bar"><button id="read-globals" disabled>Leer ajustes globales</button><button id="download-globals" disabled>Descargar ajustes globales</button></div>
       <p class="hint" id="globals-status" role="status">Consulta los ajustes compatibles y descarga un respaldo SysEx.</p>
       <dl id="globals-values" class="globals-values" hidden></dl>
+      <details class="globals-compare" id="globals-compare">
+        <summary>Comparar copias globales</summary>
+        <div class="bar">
+          <label class="field-label">Copia anterior<input id="globals-previous" type="file" accept=".syx"></label>
+          <label class="field-label">Copia posterior<input id="globals-next" type="file" accept=".syx"></label>
+        </div>
+        <p id="globals-compare-status" class="hint" role="status">Elige dos copias Globals para compararlas.</p>
+        <table id="globals-differences" hidden>
+          <thead><tr><th scope="col">Byte</th><th scope="col">Ajuste</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
     </section>
 
     <section class="card" id="sequence-card" hidden>
@@ -166,11 +183,11 @@
 <script src="midi.js?v=nrpn-feedback-1"></script>
 <script src="editor-parameters.js?v=panel-hardware-1"></script>
 <script src="editor-midi.js"></script>
-<script src="sysex.js?v=desktop-globals-1"></script>
+<script src="sysex.js?v=desktop-globals-compare-1"></script>
 <script src="library.js?v=bank-library-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=desktop-globals-1"></script>
-<script src="editor.js?v=desktop-globals-1"></script>
+<script src="i18n.js?v=desktop-globals-compare-1"></script>
+<script src="editor.js?v=desktop-globals-compare-1"></script>
 </html>
 <style>
 .control-section[data-group="Envolventes"]{grid-column:span 6}

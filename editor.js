@@ -302,6 +302,49 @@ $('download-globals').onclick = () => {
   if (lastGlobalsDump) downloadDump(lastGlobalsDump, 'UB-Xa-D-Globals.syx');
 };
 
+function globalsDifferenceLabel(offset, firmware) {
+  if (firmware.join('.') !== '0.3.124') return '';
+  if (offset === 11) return 'Perfil Atrophy global';
+  if (offset === 27) return 'Posible perfil MPE';
+  const id = Object.keys(GLOBAL_FIELDS_03124).find(id => GLOBAL_FIELDS_03124[id][0] === offset);
+  return PARAMS.find(item => item.id === Number(id))?.name || '';
+}
+
+let globalsComparison = 0;
+async function compareGlobalsCopies() {
+  const revision = ++globalsComparison;
+  const previous = $('globals-previous').files[0];
+  const next = $('globals-next').files[0];
+  const table = $('globals-differences');
+  const status = $('globals-compare-status');
+  table.hidden = true;
+  if (!previous || !next) {
+    status.textContent = 'Elige dos copias Globals para compararlas.';
+    return;
+  }
+  try {
+    if ([previous, next].some(file => file.size > 4096)) throw new Error('El archivo es demasiado grande para una copia Globals.');
+    const [before, after] = await Promise.all([previous.arrayBuffer(), next.arrayBuffer()]);
+    if (revision !== globalsComparison) return;
+    const {firmware, differences} = compareUbxaGlobalsFiles(before, after);
+    const rows = differences.map(({offset, previous, next}) => {
+      const row = document.createElement('tr');
+      for (const value of [offset, globalsDifferenceLabel(offset, firmware) || '—', previous, next]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      return row;
+    });
+    table.tBodies[0].replaceChildren(...rows);
+    table.hidden = !rows.length;
+    status.textContent = rows.length ? 'Diferencias detectadas: ' + rows.length : 'Las copias son idénticas.';
+  } catch (error) {
+    if (revision === globalsComparison) status.textContent = error.message;
+  }
+}
+$('globals-previous').onchange = $('globals-next').onchange = compareGlobalsCopies;
+
 function endPresetRead(message) {
   if (transfer) clearTimeout(transfer.timer);
   transfer = undefined;
