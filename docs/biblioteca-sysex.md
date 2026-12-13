@@ -58,4 +58,10 @@ Ambos editores solicitan un volcado por posición con el nombre de archivo `Patc
 
 Los dos decodifican el nombre de 16 caracteres desde los bytes 78–93 del preset. Names Fix reemplaza apóstrofos por espacios al mostrar el catálogo. La web conserva los apóstrofos. Se comprobó el algoritmo de Names Fix sobre un catálogo capturado del Desktop con 512 entradas y se comparó con 16 volcados de cuatro posiciones de ese instrumento. Coincidieron los nombres de las cuatro posiciones tras aplicar la misma regla de visualización.
 
-La importación de 128 posiciones con cabecera VX se comprobó con un banco sintético de 127 872 bytes que conserva el nombre, la ubicación y el volcado original de cada posición. Queda por contrastar con un archivo exportado directamente desde Names Fix.
+La importación de 128 posiciones con cabecera VX se comprobó con un banco sintético de 127 872 bytes que conserva el nombre, la ubicación y el volcado original de cada posición.
+
+### Prueba con archivos reales
+
+Se comprobaron dos exportaciones locales del banco A de 255 750 bytes, una archivada junto a Names Fix. Ambas tienen el mismo patrón de transporte: tramas repetidas por pares, un marcador de fin adicional y la última cabecera repetida al final. Llevan el identificador real del Desktop (0x3A). El importador reconoce esa estructura solo cuando coinciden las tramas repetidas y quedan las 128 posiciones consecutivas de un mismo banco. Después aplica las comprobaciones normales de longitud, orden y checksum.
+
+Cada archivo produjo exactamente 128 presets, A001–A128. Los nombres coincidieron en las 128 posiciones de ambos archivos con una decodificación independiente basada en el algoritmo de Names Fix. Se reimportaron además los 256 volcados individuales normalizados y se comprobó su nombre y posición. La prueba se ejecutó sobre archivos locales, sin conexión MIDI. El archivo no registra la versión exacta de Ctrlr que lo creó.

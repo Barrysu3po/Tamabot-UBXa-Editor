@@ -85,6 +85,23 @@ const vxPatches = decodeUbxaSysexFile(vxBank);
 check(vxBank.length === 127872 && vxPatches.length === 128 && vxPatches.every((preset, i) =>
   preset.bank === 'C' && preset.slot === i + 1 && preset.name === "Test's " + String(i).padStart(3, '0') &&
   preset.dump.every((value, j) => value === vxBank[i * 999 + j])), 'importa el banco VX sin alterar su volcado ni sus nombres');
+function duplicateVxExport() {
+  const transfers = Array.from({length:128}, (_, i) => vxBankPreset(i));
+  const last = transfers.at(-1);
+  return [...transfers.slice(0, -1).flatMap(frames => frames.flatMap(frame => [frame, frame])),
+    last[0], ...last.slice(1).flatMap(frame => [frame, frame]), last.at(-1), last[0]];
+}
+const duplicateExport = duplicateVxExport();
+const restoredVx = decodeUbxaSysexFile(Uint8Array.from(duplicateExport.flat()));
+check(restoredVx.length === 128 && restoredVx.every((preset, i) => preset.slot === i + 1 &&
+  preset.name === vxPatches[i].name && preset.dump.length === vxPatches[i].dump.length &&
+  preset.dump.every((byte, j) => byte === vxPatches[i].dump[j])), 'restaura los 128 nombres y posiciones del formato duplicado');
+const alteredExport = duplicateVxExport();
+alteredExport[3] = [...alteredExport[3]];
+alteredExport[3][13] ^= 1;
+let invalidDuplicates = false;
+try { decodeUbxaSysexFile(Uint8Array.from(alteredExport.flat())); } catch (_) { invalidDuplicates = true; }
+check(invalidDuplicates, 'rechaza un banco si las tramas duplicadas no coinciden');
 const vxFirst = vxBankPreset(0);
 const desktopReader = createUbxaPatchReader({bank:'C', slot:1});
 check(vxFirst.every(frame => desktopReader(frame) === undefined), 'la lectura MIDI sigue limitada al Desktop');

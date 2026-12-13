@@ -141,18 +141,45 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
   };
 }
 
+function unwrapDuplicatedVxBank(frames) {
+  // Observed Ctrlr export: 128 presets of nine frames, with matching pairs.
+  // The final header's second copy is moved after an extra end marker.
+  const framesPerPreset = 9;
+  const bankFrameCount = 128 * framesPerPreset * 2;
+  if (frames.length !== bankFrameCount + 1) return null;
+  const lastStart = bankFrameCount - framesPerPreset * 2;
+  const footer = frames.slice(-3);
+  const same = (left, right) => left.length === right.length && left.every((byte, i) => byte === right[i]);
+  if (!same(footer[0], footer[1]) || !same(footer[2], frames[lastStart])) return null;
+
+  const normalized = [];
+  for (let i = 0; i < frames.length - 2;) {
+    const frame = frames[i];
+    normalized.push(frame);
+    if (i === lastStart) {
+      i++;
+    } else {
+      if (!same(frame, frames[i + 1])) return null;
+      i += 2;
+    }
+  }
+  return normalized;
+}
+
 function decodeUbxaSysexFile(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-  const frames = [];
+  const fileFrames = [];
   for (let offset = 0; offset < bytes.length;) {
     if (bytes[offset] !== 0xf0) throw new Error('El archivo contiene datos fuera de tramas SysEx.');
     let end = offset + 1;
     while (end < bytes.length && bytes[end] !== 0xf7) end++;
     if (end === bytes.length) throw new Error('El archivo termina con una trama SysEx incompleta.');
-    frames.push(bytes.slice(offset, end + 1));
+    fileFrames.push(bytes.slice(offset, end + 1));
     offset = end + 1;
   }
-  if (!frames.length) throw new Error('El archivo no contiene sonidos SysEx.');
+  if (!fileFrames.length) throw new Error('El archivo no contiene sonidos SysEx.');
+  const unwrappedBank = unwrapDuplicatedVxBank(fileFrames);
+  const frames = unwrappedBank ?? fileFrames;
 
   const patches = [];
   let reader;
@@ -191,6 +218,10 @@ function decodeUbxaSysexFile(input) {
   if (result) patches.push({...result, ...target});
   if (!patches.length || patches.some(patch => !patch.bytes || !patch.dump)) {
     throw new Error('El archivo no contiene ningún preset completo.');
+  }
+  if (unwrappedBank && (patches.length !== 128 ||
+      patches.some((patch, i) => patch.bank !== patches[0].bank || patch.slot !== i + 1))) {
+    throw new Error('El banco duplicado no contiene las 128 posiciones consecutivas.');
   }
   return patches;
 }
