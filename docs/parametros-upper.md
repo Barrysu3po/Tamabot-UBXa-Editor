@@ -20,3 +20,11 @@ En la prueba del volumen (NRPN 128), el valor inicial 16320 se cambió temporalm
 ## Incidencia en la matriz
 
 En una prueba posterior del bus 3 (NRPN 770) el valor respondió, pero tras restaurarlo el volcado Upper presentó diferencias en los bytes 20–21, correspondientes al ataque de filtro. Una lectura posterior mostró además diferencias en los bytes 22–23, 28–29 y 62–63; su origen no se ha determinado. Se detuvieron los envíos MIDI y la restauración completa no quedó verificada. Se conserva una copia privada previa. El bus 3 no se cuenta como validado; no se enviaron escrituras de presets. Los cambios de estado activo requieren revisión antes de reanudar las pruebas.
+
+## Lectura ampliada sin modificar el sintetizador
+
+La guía oficial de intercambio de parámetros v1.1 describe los campos de patch, incluidos los valores de la matriz y del arpegiador. El editor decodifica campos adicionales solamente para volcados de 739 bytes con firmware 0.3.124; omite valores discretos fuera de rango y deja desconocidos los campos adicionales en otros formatos. Una lectura Upper real aceptada por el decodificador produjo 67 valores. Este resultado verifica el procesamiento de esa captura, no la correspondencia física ni la escritura/restauración de todos los parámetros. La lectura no envía cambios al instrumento.
+
+La persona usuaria comunicó que movía controles durante la prueba anterior y que después guardó su sonido. Una nueva lectura Upper se guardó de forma privada; presenta diferencias respecto a la copia anterior. No se intentó revertirla ni se ha aclarado la causa exacta de cada diferencia. La incidencia del bus 3 sigue pendiente de una prueba controlada.
+
+Fuente: [Behringer, Parameter Exchange Protocol v1.1](https://cdn.mediavalet.com/aunsw/musictribe/M_ZolFT2MEm5CiTQvZCxzA/YkqPSXM0I0uSlIHtGIsNkg/Original/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09-06_Rev.1.1.pdf).

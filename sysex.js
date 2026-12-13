@@ -40,10 +40,32 @@ function requestUbxaPatch(part) {
     ...Array.from(patchFileName(part), char => char.charCodeAt(0)), 0xf7];
 }
 
-function decodeUbxaPatch(bytes) {
+// Additional layout from Behringer's v1.1 parameter exchange guide.
+// Applied only to the 739-byte Desktop 0.3.124 format checked here.
+const PATCH_WORDS_03124 = {1:2, 256:10, 392:36, 393:38, 394:40, 395:42, 396:44,
+  768:62, 769:64, 770:66, 771:68, 772:70, 773:72, 774:74, 775:76};
+const PATCH_BYTES_03124 = {
+  4:[94,1], 5:[95,8], 6:[96,16], 261:[97,15], 262:[98,7],
+  263:[99,7], 264:[100,3], 265:[101,7], 266:[102,3],
+  516:[103,3], 517:[104,7], 518:[105,2], 519:[106,2], 520:[107,2], 644:[108,3],
+  1024:[125,1], 1025:[126,11], 1026:[127,1], 1027:[128,6],
+  1028:[129,99], 1029:[130,1], 1030:[131,6]
+};
+for (let bus = 0; bus < 8; bus++) {
+  PATCH_BYTES_03124[776 + bus * 2] = [109 + bus * 2, 44];
+  PATCH_BYTES_03124[777 + bus * 2] = [110 + bus * 2, 42];
+}
+function decodeUbxaPatch(bytes, firmware = []) {
   if (bytes.length < 108) throw new Error('El volcado no contiene un preset completo.');
   const word = offset => bytes[offset] | (bytes[offset + 1] << 8);
   const values = Object.fromEntries(Object.entries(PATCH_WORDS).map(([id, offset]) => [id, word(offset) >>> 2]));
+  if (bytes.length === 739 && firmware.join('.') === '0.3.124') {
+    for (const [id, offset] of Object.entries(PATCH_WORDS_03124)) values[id] = word(offset) >>> 2;
+    for (const [id, [offset, max]] of Object.entries(PATCH_BYTES_03124)) {
+      const min = ['5', '6', '1030'].includes(id) ? 1 : 0;
+      if (bytes[offset] >= min && bytes[offset] <= max) values[id] = bytes[offset];
+    }
+  }
   let name = '';
   for (let offset = 78; offset < 94; offset += 2) {
     const pair = word(offset);
@@ -69,7 +91,7 @@ function createUbxaPatchReader(part) {
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
       frames.push(...message);
       const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
-      return {...(profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data)), firmware,
+      return {...(profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware)), firmware,
         byteLength:length, sections, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
     }
     if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&

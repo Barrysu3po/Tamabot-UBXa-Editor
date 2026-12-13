@@ -12,6 +12,8 @@ Editor web estático para controlar y leer el Behringer UB-Xa D desde Chrome o E
 
 El Panel muestra el catálogo NRPN organizado por grupos y ofrece controles discretos cuando el manual define enumeraciones. Los ajustes globales y los parámetros que combinan alcance global y preset requieren marcar **Habilitar ajustes globales y de sistema**. La cobertura física es parcial: cutoff y resonancia están confirmados en transmisión y recepción. El usuario también confirmó el retorno de los mandos físicos de portamento, detune y detune de voces. Esos tres figuran entre los 31 parámetros comprobados por envío NRPN y lectura del búfer Upper; el retorno físico de los otros 28 sigue pendiente. Los restantes controles siguen basados en la tabla del manual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
 
+Para el UB-Xa D con firmware 0.3.124, el lector Upper/Lower interpreta campos adicionales documentados de matriz, arpegiador y controles discretos. Una captura real proporcionó 67 valores; la lectura no implica validación de escritura ni de retorno físico. Véase [parametros-upper.md](docs/parametros-upper.md).
+
 ## Abrir el editor
 
 Para probar Web MIDI desde este ordenador, inicia un servidor local en la carpeta del proyecto:
