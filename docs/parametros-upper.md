@@ -28,3 +28,9 @@ La versión anterior del editor podía mostrar valores incorrectos para algunos 
 Fuente: [Behringer, Parameter Exchange Protocol v1.1](https://cdn.mediavalet.com/aunsw/musictribe/M_ZolFT2MEm5CiTQvZCxzA/YkqPSXM0I0uSlIHtGIsNkg/Original/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09-06_Rev.1.1.pdf).
 
 Tras corregir las posiciones para el firmware 0.3.124 se comprobaron los NRPN 261–266. Cada valor temporal se reflejó en el campo esperado y cada restauración devolvió el volcado Upper completo a la copia previa. Sus posiciones ya se incluyen en el lector del editor. Una tanda posterior de otros controles se detuvo antes de enviarse porque sus posiciones aún no estaban verificadas.
+
+## Referencia actual de solo lectura
+
+En una sesión posterior, el usuario indicó que no movería los mandos. Se solicitaron dos volcados consecutivos del Upper activo del UB-Xa D con firmware 0.3.124: ambos pasaron la validación del protocolo y sus 739 bytes decodificados coincidieron. Se guardó una copia privada nueva del sonido activo; no se enviaron cambios de parámetros ni escrituras de presets.
+
+La coincidencia establece una referencia estable en ese momento, pero no identifica por sí sola los bytes de parámetros aún desconocidos. La guía v1.1 documenta solicitudes de volcados Upper, Lower, programa actual y ajustes globales; no demuestra que las posiciones antiguas de todos los campos sean válidas en el firmware probado. Para validar una posición será necesario identificar su valor y alcance, verificar que la restauración no afecta otros campos y comparar de nuevo los estados pertinentes. Las pruebas que requerirían enviar valores a posiciones todavía no verificadas permanecen pendientes.
