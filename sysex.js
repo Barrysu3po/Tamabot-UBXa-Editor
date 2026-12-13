@@ -44,17 +44,9 @@ function requestUbxaPatch(part) {
 // Applied only to the 739-byte Desktop 0.3.124 format checked here.
 const PATCH_WORDS_03124 = {1:2, 256:10, 392:36, 393:38, 394:40, 395:42, 396:44,
   768:62, 769:64, 770:66, 771:68, 772:70, 773:72, 774:74, 775:76};
-const PATCH_BYTES_03124 = {
-  4:[94,1], 5:[95,8], 6:[96,16], 261:[97,15], 262:[98,7],
-  263:[99,7], 264:[100,3], 265:[101,7], 266:[102,3],
-  516:[103,3], 517:[104,7], 518:[105,2], 519:[106,2], 520:[107,2], 644:[108,3],
-  1024:[125,1], 1025:[126,11], 1026:[127,1], 1027:[128,6],
-  1028:[129,99], 1029:[130,1], 1030:[131,6]
-};
-for (let bus = 0; bus < 8; bus++) {
-  PATCH_BYTES_03124[776 + bus * 2] = [109 + bus * 2, 44];
-  PATCH_BYTES_03124[777 + bus * 2] = [110 + bus * 2, 42];
-}
+// These three byte offsets were confirmed against hardware. Later bytes in
+// firmware 0.3.124 do not match the v1.1 table's older offsets.
+const PATCH_BYTES_03124 = {4:[94,1], 5:[95,8], 6:[96,16]};
 function decodeUbxaPatch(bytes, firmware = []) {
   if (bytes.length < 108) throw new Error('El volcado no contiene un preset completo.');
   const word = offset => bytes[offset] | (bytes[offset + 1] << 8);
