@@ -71,6 +71,7 @@
         <label>Banco<select id="preset-bank"><option>A</option><option>B</option><option>C</option><option>D</option></select></label>
         <label>Programa<input id="preset-slot" type="number" min="1" max="128" value="1"></label>
         <button id="read-bank" disabled>Leer posición</button>
+        <button id="copy-panel-sysex" disabled>Copiar panel al SysEx local</button>
         <span class="bank-actions muted">Lectura SysEx · no cambia ni guarda programas</span>
       </div>
       <p class="read-status" id="preset-status" role="status">Conecta el UB-Xa D para leer Upper, Lower o una posición de banco.</p>
@@ -157,11 +158,11 @@
 <script src="midi.js?v=nrpn-feedback-1"></script>
 <script src="editor-parameters.js?v=panel-hardware-1"></script>
 <script src="editor-midi.js"></script>
-<script src="sysex.js?v=names-fix-bank-2"></script>
+<script src="sysex.js?v=desktop-matrix-1"></script>
 <script src="library.js?v=bank-library-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=hardware-check-20261213-7"></script>
-<script src="editor.js?v=library-restore-20261213-1"></script>
+<script src="i18n.js?v=desktop-matrix-1"></script>
+<script src="editor.js?v=desktop-matrix-1"></script>
 </html>
 <style>
 .control-section[data-group="Envolventes"]{grid-column:span 6}

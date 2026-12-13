@@ -34,4 +34,26 @@ midi.configure(1, port);
 check(timers.size === 0, 'cancela el envío anterior al cambiar canal');
 cutoff.forEach(midi.receive);
 check(received.length === 3, 'filtra el canal anterior');
+// Restoring a saved routing must transmit it even after preview populated the panel.
+const editorSource = readFile('editor.js');
+const validateSource = editorSource.slice(editorSource.indexOf('function validateValues('), editorSource.indexOf('function refreshPatches('));
+const changesSource = editorSource.slice(editorSource.indexOf('function applyChanges('), editorSource.indexOf('function replay('));
+const restoreSource = editorSource.slice(editorSource.indexOf("$('load').onclick"), editorSource.indexOf("$('export').onclick"));
+const checkedRestore = new Function(validateSource + changesSource + `
+  const calls = [];
+  const controls = new Map([
+    [780, {value:17, min:0, max:44, scope:'patch', type:'enum', options:[[17, 'LFO']]}],
+    [1165, {value:0, min:0, max:2, scope:'global', type:'enum', options:[[2, 'Zonas']]}]
+  ]);
+  const patches = [{name:'Ruta', values:validateValues({780:17,1165:2})}];
+  const allowGlobal = {checked:false}, undoStack = [], redoStack = [];
+  const button = {};
+  const $ = id => id === 'load' ? button : {value:'0'};
+  const applyValue = (id, value) => calls.push([id, value]);
+  const patchStatus = () => {};
+  ${restoreSource}
+  button.onclick();
+  return calls;
+`)();
+check(JSON.stringify(checkedRestore) === '[[780,17]]', 'la instantánea restaura el selector visible sin enviar ajustes globales');
 print('Pruebas del editor MIDI OK');

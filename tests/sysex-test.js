@@ -1,4 +1,6 @@
 load('sysex.js');
+load('midi.js');
+load('editor-midi.js');
 function check(value, label) { if (!value) throw new Error(label); }
 function frames(hex) {
   return hex.trim().split(/\s+/).map(value => parseInt(value, 16))
@@ -122,9 +124,42 @@ let extra = decodeUbxaPatch(patch, [0,3,124]).values;
 check(extra[1] === 8208 && extra[768] === 8192, 'palabras adicionales');
 check(extra[4] === 1 && extra[5] === 8 && extra[6] === 16, 'controles discretos confirmados');
 check(extra[261] === 8 && extra[262] === 2 && extra[518] === 1, 'lee los offsets LFO y forma OSC1 comprobados');
-check(extra[776] === undefined && extra[1024] === undefined, 'no adivina offsets de campos posteriores');
-patch[94] = 2; patch[95] = 0; patch[109] = 45; patch[111] = 2; patch[131] = 0;
+check(extra[776] === 0 && extra[1024] === 0, 'lee matriz y arpegiador en los offsets de Names Fix');
+check(extra[778] === 0 && extra[780] === 0 && extra[782] === 0, 'cada bus conserva su fuente');
+patch[94] = 2; patch[95] = 0; patch[109] = 45; patch[111] = 3; patch[126] = 45; patch[142] = 2;
 extra = decodeUbxaPatch(patch, [0,3,124]).values;
-check(extra[4] === undefined && extra[5] === undefined && extra[518] === undefined && extra[776] === undefined && extra[1030] === undefined, 'omite valores fuera de rango');
+check(extra[4] === undefined && extra[5] === undefined && extra[518] === undefined && extra[776] === undefined && extra[1024] === undefined && extra[1030] === undefined, 'omite valores fuera de rango');
 check(decodeUbxaPatch(patch, [0,3,125]).values[768] === undefined, 'no aplica mapa nuevo a firmware desconocido');
+const desktopFrames = vxBankPreset(2).map(frame => frame.length === 6 ? frame :
+  frame.map((byte, i) => i === 6 ? UBXA_D_FILE[6] : byte));
+const [original] = decodeUbxaSysexFile(Uint8Array.from(desktopFrames.flat()));
+original.bytes[66] = 3; // Two flags outside the 14-bit amount.
+const matrix = [[770, 8208], [780, 17], [781, 6]];
+const {bytes:edited, changed} = editUbxaPatchCopy(original.bytes, original.firmware, matrix);
+check(changed === 3 && edited[130] === 17 && edited[131] === 6 &&
+  edited[66] === 67 && edited[67] === 128, 'bus 3: escribe cantidad, fuente y destino sin cambiar bits ajenos');
+check(original.bytes.every((byte, i) => edited[i] === byte || [66,67,130,131].includes(i)),
+  'la copia modifica solo los campos solicitados');
+const [reopened] = decodeUbxaSysexFile(encodeUbxaCopy(original.dump, edited));
+check(matrix.every(([id, value]) => reopened.values[id] === value), 'los tres valores sobreviven a exportación y lectura SysEx');
+const {bytes:restored} = editUbxaPatchCopy(reopened.bytes, reopened.firmware,
+  matrix.map(([id]) => [id, original.values[id]]));
+check(restored.every((byte, i) => byte === original.bytes[i]), 'restauración SysEx byte a byte');
+check(editUbxaPatchCopy(edited, original.firmware, [[780,45], [781,43], [1165,1]]).changed === 0,
+  'ignora valores inválidos y campos globales de una copia local');
+check(vxPatches[0].values[780] === undefined, 'no reutiliza el mapa Desktop con cabecera VX');
+let scheduled, sent, received = [];
+const simulated = createEditorMidi({
+  onReceive: (id, value) => received.push([id, value]),
+  onSend: () => {}, onError: error => { throw error; },
+  schedule: callback => { scheduled = callback; return 1; }, cancel: () => {}
+});
+simulated.configure(0, {state:'connected', send: bytes => { sent = bytes; }});
+for (const [id] of matrix) simulated.queue(id, reopened.values[id]);
+scheduled();
+check(sent.length === 36 && sent.every((byte, i) => i % 3 !== 0 || byte === 176), 'restauración simulada usa solo CC NRPN');
+const expectedMidi = matrix.flatMap(([id, value]) => encodeNrpn(0, id, value).flat());
+check(sent.every((byte, i) => byte === expectedMidi[i]), 'IDs y valores correctos para el bus 3');
+for (let i = 0; i < sent.length; i += 3) simulated.receive(sent.slice(i, i + 3));
+check(JSON.stringify(received) === JSON.stringify(matrix), 'los valores del bus 3 se reciben sin conversión');
 print('Pruebas SysEx OK');

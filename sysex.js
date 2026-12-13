@@ -46,19 +46,33 @@ function requestUbxaPatch(part) {
 // Applied only to the 739-byte Desktop 0.3.124 format checked here.
 const PATCH_WORDS_03124 = {1:2, 256:10, 392:36, 393:38, 394:40, 395:42, 396:44,
   768:62, 769:64, 770:66, 771:68, 772:70, 773:72, 774:74, 775:76};
-// These three byte offsets were confirmed against hardware. Later bytes in
-// firmware 0.3.124 do not match the v1.1 table's older offsets.
-const PATCH_BYTES_03124 = {4:[94,1], 5:[95,8], 6:[96,16],
+// Desktop 0.3.124: raw offsets. Names Fix reads the second packet at offset 112.
+const PATCH_BYTES_03124 = {
+  4:[94,1], 5:[95,8,1], 6:[96,16,1], 7:[97,15],
   261:[100,15], 262:[101,7], 263:[102,7], 264:[103,3], 265:[104,7], 266:[105,3],
-  518:[111,1]}; // Pulse and Saw observed; Triangle remains unknown.
-function decodeUbxaPatch(bytes, firmware = []) {
+  397:[106,31], 398:[107,31],
+  516:[108,3], 533:[109,63,1], 517:[110,7], 518:[111,2], 535:[112,5],
+  519:[113,2], 520:[114,2], 536:[115,5], 525:[116,63,6], 534:[117,63,6],
+  526:[118,255], 537:[119,255], 644:[120,3], 664:[121,64], 657:[125,96],
+  1024:[142,1], 1025:[143,11], 1026:[144,1], 1027:[145,6],
+  1028:[146,99], 1029:[147,1], 1030:[148,6,1]
+};
+for (let bus = 0; bus < 8; bus++) {
+  PATCH_BYTES_03124[776 + 2 * bus] = [126 + 2 * bus, 44];
+  PATCH_BYTES_03124[777 + 2 * bus] = [127 + 2 * bus, 42];
+}
+
+function hasDesktopPatchLayout(bytes, firmware, desktop = true) {
+  return desktop && bytes?.length === 739 && firmware?.join('.') === '0.3.124';
+}
+
+function decodeUbxaPatch(bytes, firmware = [], desktop = true) {
   if (bytes.length < 108) throw new Error('El volcado no contiene un preset completo.');
   const word = offset => bytes[offset] | (bytes[offset + 1] << 8);
   const values = Object.fromEntries(Object.entries(PATCH_WORDS).map(([id, offset]) => [id, word(offset) >>> 2]));
-  if (bytes.length === 739 && firmware.join('.') === '0.3.124') {
+  if (hasDesktopPatchLayout(bytes, firmware, desktop)) {
     for (const [id, offset] of Object.entries(PATCH_WORDS_03124)) values[id] = word(offset) >>> 2;
-    for (const [id, [offset, max]] of Object.entries(PATCH_BYTES_03124)) {
-      const min = ['5', '6', '1030'].includes(id) ? 1 : 0;
+    for (const [id, [offset, max, min = 0]] of Object.entries(PATCH_BYTES_03124)) {
       if (bytes[offset] >= min && bytes[offset] <= max) values[id] = bytes[offset];
     }
   }
@@ -68,6 +82,31 @@ function decodeUbxaPatch(bytes, firmware = []) {
     name += String.fromCharCode((pair >> 7) & 127, pair & 127);
   }
   return {name:name.replace(/[^\x20-\x7e]/g, '').trim(), values};
+}
+
+// Copy only mapped fields. Preserve the two bits that are not part of an NRPN word.
+function editUbxaPatchCopy(bytes, firmware, entries) {
+  if (!hasDesktopPatchLayout(bytes, firmware)) throw new Error('Formato de preset no compatible.');
+  const copy = bytes.slice();
+  let changed = 0;
+  for (const [id, value] of entries) {
+    if (!Number.isInteger(value)) continue;
+    if (Object.hasOwn(PATCH_BYTES_03124, id)) {
+      const [offset, max, min = 0] = PATCH_BYTES_03124[id];
+      if (value < min || value > max || copy[offset] === value) continue;
+      copy[offset] = value;
+    } else {
+      const offset = PATCH_WORDS_03124[id] ?? PATCH_WORDS[id];
+      if (!Number.isInteger(offset) || value < 0 || value > 16383) continue;
+      const previous = copy[offset] | (copy[offset + 1] << 8);
+      if ((previous >>> 2) === value) continue;
+      const word = (value << 2) | (previous & 3);
+      copy[offset] = word & 255;
+      copy[offset + 1] = word >>> 8;
+    }
+    changed++;
+  }
+  return {bytes:copy, changed};
 }
 
 function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
@@ -87,7 +126,7 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
       frames.push(...message);
       const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
-      return {...(profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware)), firmware,
+      return {...(profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware, filePrefix === UBXA_D_FILE)), firmware,
         byteLength:length, sections, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
     }
     if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&

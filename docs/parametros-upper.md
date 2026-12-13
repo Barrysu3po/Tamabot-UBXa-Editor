@@ -53,4 +53,13 @@ En una nueva sesión, usando exclusivamente el sonido activo como referencia y c
 
 Con firmware 0.3.124 y una referencia estable recién leída, el usuario movió OSC 1 de Pulse a Saw. La única diferencia fue el byte 111 del Upper y del Current Program: 0 a 1; Lower y Globals no cambiaron. Después el usuario devolvió el control a Pulse y las cuatro áreas coincidieron por completo con sus referencias iniciales. La prueba no envió cambios desde el ordenador ni escribió presets.
 
-El lector del editor muestra Pulse (0) y Saw (1) del NRPN 518 en ese formato. Triangle (2) permanece desconocido hasta comprobarlo; esta prueba tampoco confirma la transmisión desde el editor ni el retorno MIDI en directo de ese control.
+La prueba física confirmó la lectura de Pulse (0) y Saw (1) del NRPN 518. Triangle (2) corresponde al mapa de Names Fix y está presente en las capturas. Su comprobación física y el retorno MIDI del control siguen pendientes.
+
+
+## Mapa ampliado con Names Fix
+
+Names Fix lee los selectores de la matriz en el segundo paquete SysEx. En el volcado Desktop 0.3.124 de 739 bytes, el bus 3 tiene la cantidad en los bytes 66–67 (NRPN 770), la fuente en el byte 130 (NRPN 780) y el destino en el byte 131 (NRPN 781). El lector añade la fuente y el destino de los ocho buses y los campos directos de portamento, envolventes, osciladores, filtro y arpegiador identificados en el mismo mapa. Los campos con conversiones ambiguas y los valores fuera de rango se omiten. Por ejemplo, siete capturas contienen cero en el campo de octavas del arpegiador. Se conserva ese byte en la copia, pero cero no se ofrece como valor NRPN de octavas.
+
+Al abrir un sonido de la biblioteca se vuelven a decodificar los bytes guardados. Las instantáneas NRPN admiten los selectores de la matriz y **Aplicar al sonido activo** envía los valores compatibles, incluso si ya aparecen en el panel después de abrir la copia. Esta acción edita el sonido activo por NRPN. **Copiar panel al SysEx local** actualiza únicamente los campos mapeados de la copia en memoria. Se descarga con **Exportar copia editada**, en la pestaña Atrophy.
+
+En una copia privada con 512 volcados Desktop, 189 tenían fuente o destino distintos de cero para el bus 3. Se cambiaron temporalmente los tres valores en cada archivo, se codificó y reabrió el SysEx, y se restauraron los valores originales. Los 512 volcados restaurados coincidieron byte por byte con sus originales. La prueba MIDI simulada comprueba los mensajes NRPN de los tres controles. La respuesta física de la fuente y del destino del bus 3, los controles de alcance global y los campos con conversiones ambiguas siguen pendientes.

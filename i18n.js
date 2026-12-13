@@ -1,6 +1,10 @@
 'use strict';
 // Small, dependency-free translation layer. Spanish remains the canonical UI text.
 const UI_EN = new Map(Object.entries({
+  'Copiar panel al SysEx local':'Copy panel to local SysEx',
+  'La copia SysEx ya coincide con los valores compatibles del panel.':'The SysEx copy already matches the supported panel values.',
+  'Valores del panel guardados en la copia SysEx.':'Panel values saved in the local SysEx copy.',
+  'Copia SysEx actualizada. Puedes exportarla desde Atrophy.':'SysEx copy updated. Export it from Atrophy.',
   'Panel':'Panel','Biblioteca':'Library','Activar MIDI':'Enable MIDI','Entrada MIDI':'MIDI input','Salida MIDI':'MIDI output','Canal':'Channel','Simular filtro':'Simulate filter',
   'Panel de control · MIDI bidireccional · NRPN de 14 bits':'Control panel · bidirectional MIDI · 14-bit NRPN','Conexión MIDI':'MIDI connection','Secciones del editor':'Editor sections',
   'Leer Upper':'Read Upper','Leer Lower':'Read Lower','Banco':'Bank','Programa':'Program','Leer posición':'Read slot','Lectura SysEx · no cambia ni guarda programas':'SysEx read · does not change or save programs','Conecta el UB-Xa D para leer Upper, Lower o una posición de banco.':'Connect the UB-Xa D to read Upper, Lower, or a bank slot.',

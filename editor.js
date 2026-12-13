@@ -119,6 +119,7 @@ function showDump(patch) {
   dumpFirmware = patch.firmware;
   $('download-dump').disabled = false;
   $('download-edited').disabled = true;
+  $('copy-panel-sysex').disabled = !hasDesktopPatchLayout(editedBytes, dumpFirmware, lastDump?.[6] === UBXA_D_FILE[6]);
   $('dump-edit-status').textContent = 'Los cambios se aplican solo a la copia local.';
   $('sequence-card').hidden = !activeSequence?.steps;
   $('audition-play').disabled = !activeSequence?.steps;
@@ -246,6 +247,19 @@ $('reset-pan').onclick = () => {
   if (!originalPanning || !editedBytes) return;
   originalPanning.forEach((value, voice) => { editedBytes = editUbxaSections(editedBytes, null, 0, voice, value); });
   refreshDumpFields(); $('dump-edit-status').textContent = 'Panorama original restaurado en la copia.';
+};
+
+$('copy-panel-sysex').onclick = () => {
+  if ($('copy-panel-sysex').disabled) return;
+  const entries = knownValues().filter(([id]) => controls.get(id).scope === 'patch');
+  const copy = editUbxaPatchCopy(editedBytes, dumpFirmware, entries);
+  if (!copy.changed) {
+    $('preset-status').textContent = 'La copia SysEx ya coincide con los valores compatibles del panel.';
+    return;
+  }
+  editedBytes = copy.bytes;
+  markCopyEdited('Valores del panel guardados en la copia SysEx.');
+  $('preset-status').textContent = 'Copia SysEx actualizada. Puedes exportarla desde Atrophy.';
 };
 
 function downloadDump(bytes, name) {
@@ -420,8 +434,7 @@ async function receivePreset(data) {
       return;
     }
     if (patch.values) {
-      clearVariations();
-      for (const [id, value] of Object.entries(patch.values)) show(Number(id), value, 'HW');
+      showPatchValues(patch.values, 'HW');
       if (patch.name) $('patch-name').value = patch.name;
     }
     if (pending.stored) {
@@ -484,6 +497,16 @@ $('read-atrophy').onclick = () => readPatch({profile:Number($('atrophy-profile')
 function log(message) {
   const monitor = $('log');
   monitor.textContent = (message + '\n' + monitor.textContent).slice(0, 10000);
+}
+
+function showPatchValues(values, source) {
+  clearVariations();
+  for (const [id, control] of controls) {
+    if (control.scope === 'patch' || control.scope === 'program' || Object.hasOwn(values, id)) {
+      const value = values[id] ?? null;
+      show(id, value, value === null ? '' : source);
+    }
+  }
 }
 
 function show(id, value, source) {
@@ -662,7 +685,7 @@ for (const parameter of displayParameters) {
     root.classList.add(isMatrixAmount ? 'matrix-intensity' : id % 2 === 0 ? 'matrix-source' : 'matrix-destination');
     slot.append(root);
   } else groupPanel(group).append(root);
-  controls.set(id, {root, dial, range, readout, group, label: group + ' ' + name,min,max,type,scope});
+  controls.set(id, {root, dial, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
   show(id, null, '');
   range.oninput = () => { if (range.value !== '') edit(id, Number(range.value)); };
   range.onchange = () => { if (range.value !== '') edit(id, Number(range.value)); };
@@ -702,12 +725,14 @@ function updateHistory() {
   $('redo').disabled = redoStack.length === 0;
 }
 
-function applyChanges(entries, key) {
+function applyChanges(entries, key, resend = false) {
   const changes = entries.flatMap(([id, next]) => {
     const control = controls.get(id);
     if ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked) return [];
     const previous = control.value;
-    return previous === next ? [] : [{id, previous, next}];
+    if (previous !== next) return [{id, previous, next}];
+    if (resend) applyValue(id, next);
+    return [];
   });
   if (!changes.length) return;
   const now = performance.now();
@@ -852,7 +877,7 @@ $('save').onclick = () => {
 $('load').onclick = () => {
   const patch = patches[Number($('patches').value)];
   if (!patch) return;
-  applyChanges(Object.entries(patch.values).map(([id, value]) => [Number(id), value]));
+  applyChanges(Object.entries(patch.values).map(([id, value]) => [Number(id), value]), undefined, true);
   patchStatus('Aplicado al editor: ' + patch.name);
 };
 $('export').onclick = () => {
@@ -894,8 +919,11 @@ $('rename-sysex').onclick = async () => {
 $('open-sysex').onclick = () => {
   const patch = selectedSysExPatch();
   if (!patch) return;
-  clearVariations();
-  for (const [id, value] of Object.entries(patch.values || {})) show(Number(id), value, 'LIB');
+  // IndexedDB records can predate the current decoder.
+  const values = patch.bytes
+    ? decodeUbxaPatch(patch.bytes, patch.firmware, patch.dump?.[6] === UBXA_D_FILE[6]).values
+    : patch.values || {};
+  showPatchValues(values, 'LIB');
   showDump(patch);
   $('patch-name').value = patch.name;
   selectView(patch.sections?.atrophyValues ? 'atrophy' : 'panel');
