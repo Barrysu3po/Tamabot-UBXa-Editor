@@ -279,8 +279,8 @@ $('download-edited').onclick = () => {
 function updateMpeControls(busy = readPending || !!transfer || !!bankScan || !!audition) {
   const select = $('mpe-profile');
   select.disabled = busy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
-    channel() !== 0 || !$('allow-global').checked || ![0,1].includes(confirmedMpe);
-  $('apply-mpe').disabled = select.disabled || !['0','1'].includes(select.value) ||
+    channel() !== 0 || !$('allow-global').checked || ![0,1,2].includes(confirmedMpe);
+  $('apply-mpe').disabled = select.disabled || !['0','1','2'].includes(select.value) ||
     Number(select.value) === confirmedMpe;
 }
 

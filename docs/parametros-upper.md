@@ -88,4 +88,9 @@ En firmware Desktop 0.3.124 se aisló el cambio físico **Single → Disabled �
 
 En una prueba independiente se enviaron esos mismos dos valores con el NRPN 1165 por el canal 1. De nuevo cambió únicamente Globals, byte 27, y las cuatro áreas volvieron a coincidir después de restaurar Single. No se enviaron cambios de programa, volcados ni órdenes de guardado de presets. [Tabla NRPN del manual UB-Xa D](https://www.manualowl.com/m/Behringer/UB-Xa-D/Manual/733170?page=30).
 
-En **Panel → Copia de ajustes globales**, **Leer ajustes globales** muestra el perfil. Tras habilitar ajustes globales y seleccionar el canal 1, **Aplicar perfil MPE** cambia entre Desactivado y Single. El editor verifica el resultado con una nueva lectura SysEx y muestra el perfil que devuelve el sintetizador. Chrome con Web MIDI simulado ejercitó la aceptación y el caso de que el instrumento devuelva un perfil distinto. Zonas se presenta en lectura, con escritura pendiente de prueba física.
+En **Panel → Copia de ajustes globales**, **Leer ajustes globales** muestra el perfil. Tras habilitar ajustes globales y seleccionar el canal 1, **Aplicar perfil MPE** cambia entre Desactivado, Single y Zonas. El editor verifica el resultado con una nueva lectura SysEx y muestra el perfil que devuelve el sintetizador. Chrome con Web MIDI simulado ejercitó la aceptación y el caso de que el instrumento devuelva un perfil distinto.
+
+
+## Zonas en el UB-Xa D
+
+Con firmware 0.3.124 se partió de dos lecturas idénticas en Single. Por el canal 1, el NRPN 1165 cambió el modo a Zonas y luego lo devolvió a Single. El byte 27 de Globals pasó de 1 a 2 y de vuelta a 1. Upper, Lower y Current Program permanecieron idénticos durante el cambio, y al terminar las cuatro áreas coincidieron con la referencia. La comprobación cubre el ajuste del perfil y su restauración. Se mantiene pendiente una prueba de interpretación por nota con un controlador MPE.

@@ -205,6 +205,10 @@ try { badGlobals.map(createUbxaPatchReader('Globals')); } catch (_) { rejectedGl
 check(rejectedGlobals, 'la copia global rechaza un checksum incorrecto');
 const first = Uint8Array.from(globalsFrames.flat());
 const second = Uint8Array.from(globalsFixture(1).flat());
+const zones = Uint8Array.from(globalsFixture(2).flat());
+check(decodeUbxaGlobalsFile(zones).globals.values[1165] === 2, 'lee el perfil Zonas');
+check(JSON.stringify(compareUbxaGlobalsFiles(second,zones).differences) === '[{"offset":27,"previous":1,"next":2}]',
+  'distingue Single y Zonas en el volcado global');
 check(compareUbxaGlobalsFiles(first,first).differences.length === 0, 'las copias idénticas no muestran cambios');
 check(JSON.stringify(compareUbxaGlobalsFiles(first,second).differences) === '[{"offset":27,"previous":0,"next":1}]',
   'encuentra el byte candidato MPE sin modificar la copia');
