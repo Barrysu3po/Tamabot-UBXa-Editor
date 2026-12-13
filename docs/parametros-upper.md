@@ -2,18 +2,18 @@
 
 El 13 de diciembre de 2026 se comprobó el UB-Xa D Desktop por USB MIDI, canal 1 y firmware 0.3.124. Antes de modificar el sonido activo se leyó y validó el volcado completo `Upper Patch` y se guardó una copia privada fuera del repositorio. La prueba envió solo NRPN y solicitudes de lectura del búfer Upper; no envió volcados ni órdenes de escritura a bancos o presets.
 
-Para cada parámetro se leyó el valor inicial, se envió un valor temporal distinto (512 unidades para controles continuos; una unidad para discretos), se leyó de nuevo Upper, se envió el valor inicial y se volvió a leer Upper. En las 40 comprobaciones el campo correspondiente devolvió el valor temporal y, tras restaurarlo, los 739 bytes del volcado Upper coincidieron con el estado inicial. Se detuvo la prueba si no se confirmaba la restauración.
+Para cada parámetro se leyó el valor inicial, se envió un valor temporal distinto (512 unidades para controles continuos; una unidad para discretos), se leyó de nuevo Upper, se envió el valor inicial y se volvió a leer Upper. En las 46 comprobaciones el campo correspondiente devolvió el valor temporal y, tras restaurarlo, los 739 bytes del volcado Upper coincidieron con el estado inicial. Se detuvo la prueba si no se confirmaba la restauración.
 
 | Grupo | NRPN comprobados | Parámetros |
 | --- | --- | --- |
 | Control | 0–6, 128 | Portamento, detune, unísono, número de voces y volumen |
 | Envolventes | 384–396 | Filtro, amplificador, ataques y delays de modulación, y release de pedal |
-| LFO | 256–260 | Punto de disparo, velocidad, fase y cantidades de los canales 1 y 2 |
+| LFO | 256–266 | Punto de disparo, velocidad, fase, cantidades y ajustes de los canales 1 y 2 |
 | Osciladores | 512–515 | Ancho de pulso y transposición de los osciladores 1 y 2 |
 | Filtro | 642–643 | Cantidad de envolvente y ruido |
 | Matriz | 768–775 | Cantidad de los buses 1 a 8 |
 
-Estas pruebas confirman que el sintetizador aceptó esos valores NRPN y que el búfer Upper reflejó los cambios en las condiciones anteriores. Posteriormente, el usuario confirmó que el retorno de los mandos físicos de **portamento (0), detune (2) y detune de voces (3)** funciona en el editor. El retorno físico de los otros 37 parámetros de la tabla sigue pendiente; estas pruebas tampoco abarcan todo el rango de cada parámetro ni otros firmware. Cutoff y resonancia cuentan con pruebas bidireccionales separadas en `docs/retorno-midi.md`.
+Estas pruebas confirman que el sintetizador aceptó esos valores NRPN y que el búfer Upper reflejó los cambios en las condiciones anteriores. Posteriormente, el usuario confirmó que el retorno de los mandos físicos de **portamento (0), detune (2) y detune de voces (3)** funciona en el editor. El retorno físico de los otros 43 parámetros de la tabla sigue pendiente; estas pruebas tampoco abarcan todo el rango de cada parámetro ni otros firmware. Cutoff y resonancia cuentan con pruebas bidireccionales separadas en `docs/retorno-midi.md`.
 
 En la prueba del volumen (NRPN 128), el valor inicial 16320 se cambió temporalmente a 15808. La lectura Upper devolvió 15808 y, tras restaurar 16320, el volcado completo volvió a coincidir con la copia inicial. Esta prueba no comprueba el retorno del mando físico.
 
@@ -26,3 +26,5 @@ También se probaron los parámetros 4–6 (unísono y número de voces), con re
 La versión anterior del editor podía mostrar valores incorrectos para algunos controles discretos, matriz y arpegiador porque aplicaba posiciones de una tabla antigua al firmware 0.3.124. Esas lecturas se han retirado hasta verificar sus posiciones. No aplicar instantáneas capturadas a partir de esas lecturas sin revisarlas. La cifra anterior de 67 valores decodificados no equivale a 67 valores fiables.
 
 Fuente: [Behringer, Parameter Exchange Protocol v1.1](https://cdn.mediavalet.com/aunsw/musictribe/M_ZolFT2MEm5CiTQvZCxzA/YkqPSXM0I0uSlIHtGIsNkg/Original/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09-06_Rev.1.1.pdf).
+
+Tras corregir las posiciones para el firmware 0.3.124 se comprobaron los NRPN 261–266. Cada valor temporal se reflejó en el campo esperado y cada restauración devolvió el volcado Upper completo a la copia previa. Sus posiciones ya se incluyen en el lector del editor. Una tanda posterior de otros controles se detuvo antes de enviarse porque sus posiciones aún no estaban verificadas.

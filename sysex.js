@@ -46,7 +46,8 @@ const PATCH_WORDS_03124 = {1:2, 256:10, 392:36, 393:38, 394:40, 395:42, 396:44,
   768:62, 769:64, 770:66, 771:68, 772:70, 773:72, 774:74, 775:76};
 // These three byte offsets were confirmed against hardware. Later bytes in
 // firmware 0.3.124 do not match the v1.1 table's older offsets.
-const PATCH_BYTES_03124 = {4:[94,1], 5:[95,8], 6:[96,16]};
+const PATCH_BYTES_03124 = {4:[94,1], 5:[95,8], 6:[96,16],
+  261:[100,15], 262:[101,7], 263:[102,7], 264:[103,3], 265:[104,7], 266:[105,3]};
 function decodeUbxaPatch(bytes, firmware = []) {
   if (bytes.length < 108) throw new Error('El volcado no contiene un preset completo.');
   const word = offset => bytes[offset] | (bytes[offset + 1] << 8);
