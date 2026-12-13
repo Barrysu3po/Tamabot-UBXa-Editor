@@ -14,6 +14,7 @@ const PATCH_WORDS = {
 };
 
 function patchFileName(target) {
+  if (target === 'Globals') return target.padEnd(16);
   if (target === 'Upper' || target === 'Lower') return (target + ' Patch').padEnd(16);
   if (target && Object.hasOwn(target, 'profile')) {
     if (!Number.isInteger(target.profile) || target.profile < 0 || target.profile > 7) throw new Error('Elige un perfil Atrophy de 0 a 7.');
@@ -109,8 +110,26 @@ function editUbxaPatchCopy(bytes, firmware, entries) {
   return {bytes:copy, changed};
 }
 
+// Cross-checked with Names Fix's Globals reader. Keep this map separate from
+// editable NRPN state: a global snapshot is read and exported only.
+const GLOBAL_FIELDS_03124 = {
+  1155:[17,2], 1161:[23,255],
+  1408:[32,6], 1411:[35,6], 1414:[38,6], 1417:[41,8], 1421:[45,8]
+};
+
+function decodeUbxaGlobals(bytes, firmware) {
+  if (bytes.length !== 65 || firmware.join('.') !== '0.3.124') return null;
+  const settings = {values:{}};
+  if (bytes[11] <= 7) settings.atrophy = bytes[11];
+  for (const [id, [offset, max]] of Object.entries(GLOBAL_FIELDS_03124)) {
+    if (bytes[offset] <= max) settings.values[id] = bytes[offset];
+  }
+  return settings;
+}
+
 function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
   const expectedName = patchFileName(part);
+  const globals = part === 'Globals';
   const profile = typeof part === 'object' && Object.hasOwn(part, 'profile');
   let length;
   let previous;
@@ -125,9 +144,11 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
       if (length === undefined) return;
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
       frames.push(...message);
+      const result = {firmware, byteLength:length, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
+      if (globals) return {...result, globals:decodeUbxaGlobals(data, firmware)};
       const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
-      return {...(profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware, filePrefix === UBXA_D_FILE)), firmware,
-        byteLength:length, sections, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
+      const fields = profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware, filePrefix === UBXA_D_FILE);
+      return {...result, ...fields, sections};
     }
     if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&
         message[3] === 0x7e && message[5] === 0xf7) {
@@ -145,7 +166,7 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
         throw new Error('Cabecera SysEx no compatible.');
       }
       length = message.slice(16, 20).reduce((size, value, i) => size + value * 128 ** i, 0);
-      if (profile ? length !== 54 : length < 108 || length > 16384) throw new Error('Tamaño de preset no compatible.');
+      if (globals ? length !== 65 : profile ? length !== 54 : length < 108 || length > 16384) throw new Error('Tamaño de preset no compatible.');
       firmware = Array.from(message.slice(36, -1));
       if (!frames.length) frames.push(...message);
       return;

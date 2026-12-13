@@ -62,4 +62,15 @@ Names Fix lee los selectores de la matriz en el segundo paquete SysEx. En el vol
 
 Al abrir un sonido de la biblioteca se vuelven a decodificar los bytes guardados. Las instantáneas NRPN admiten los selectores de la matriz y **Aplicar al sonido activo** envía los valores compatibles, incluso si ya aparecen en el panel después de abrir la copia. Esta acción edita el sonido activo por NRPN. **Copiar panel al SysEx local** actualiza únicamente los campos mapeados de la copia en memoria. Se descarga con **Exportar copia editada**, en la pestaña Atrophy.
 
-En una copia privada con 512 volcados Desktop, 189 tenían fuente o destino distintos de cero para el bus 3. Se cambiaron temporalmente los tres valores en cada archivo, se codificó y reabrió el SysEx, y se restauraron los valores originales. Los 512 volcados restaurados coincidieron byte por byte con sus originales. La prueba MIDI simulada comprueba los mensajes NRPN de los tres controles. La respuesta física de la fuente y del destino del bus 3, los controles de alcance global y los campos con conversiones ambiguas siguen pendientes.
+En una copia privada con 512 volcados Desktop, 189 tenían fuente o destino distintos de cero para el bus 3. Se cambiaron temporalmente los tres valores en cada archivo, se codificó y reabrió el SysEx, y se restauraron los valores originales. Los 512 volcados restaurados coincidieron byte por byte con sus originales. La prueba MIDI simulada comprueba los mensajes NRPN de los tres controles. La tabla de campos con conversiones ambiguas sigue pendiente. La prueba física posterior de la fuente y el destino del bus 3 figura abajo.
+
+
+## Fuente y destino del bus 3 en el instrumento
+
+El UB-Xa D Desktop con firmware 0.3.124 devolvió dos lecturas idénticas de Upper, Lower, Current Program y Globals antes de la prueba. En el canal 1 se envió NRPN 780 (fuente) de 1 a 0 y de vuelta a 1. Se repitió por separado con NRPN 781 (destino) de 6 a 0 y de vuelta a 6. Para cada prueba cambió solo su byte en Upper y en Current Program (130 y 131, respectivamente). Tras cada restauración las cuatro áreas coincidieron byte por byte con la referencia. No se enviaron selecciones de programa ni órdenes de escritura de presets.
+
+## Copia de ajustes globales
+
+El volcado real `Globals` de 65 bytes se leyó dos veces en 0.3.124. La copia de solo lectura en el panel incluye el perfil Atrophy, la sincronía y máscara de control MIDI, y las asignaciones de cinco pedales. Los desplazamientos se tomaron de `updateGlobals` en Names Fix. La [guía de Behringer v1.1](https://mediadl.musictribe.com/media/PLM/data/docs/0722-AAF/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09_06_Rev.1.1.pdf#page=5) ayuda a interpretar los rangos, pero posiciones como la sincronía y el control local difieren en este firmware. El panel permite descargar el volcado original y mantiene sus datos separados de las instantáneas NRPN. No se probó la escritura de ajustes globales. Los canales, las máscaras de transporte y el perfil MPE requieren una comprobación independiente.
+
+En Chrome se probó el flujo de lectura y descarga con un puerto simulado que devolvió la captura real. El botón emitió una única solicitud de lectura, mostró los ocho campos reconocidos y descargó exactamente las mismas tramas. La descarga no generó tráfico MIDI adicional ni modificó la copia del sonido.

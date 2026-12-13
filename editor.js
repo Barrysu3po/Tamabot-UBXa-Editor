@@ -9,6 +9,7 @@ let input;
 let output;
 let transfer;
 let lastDump;
+let lastGlobalsDump;
 let editedBytes;
 let dumpFirmware;
 let originalPanning;
@@ -44,7 +45,7 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 
 function updateReadButtons(disabled = !input || !output || !!transfer) {
   disabled ||= readPending || !!bankScan;
-  for (const id of ['read-upper','read-lower','read-bank','read-atrophy']) $(id).disabled = disabled;
+  for (const id of ['read-upper','read-lower','read-bank','read-atrophy','read-globals']) $(id).disabled = disabled;
   $('scan-bank').disabled = disabled || !!bankScan || !bankLibraryReady;
   $('cancel-bank-scan').disabled = !bankScan;
   $('audition-play').disabled = disabled || !!audition || !activeSequence;
@@ -273,6 +274,34 @@ $('download-edited').onclick = () => {
   catch (error) { $('dump-edit-status').textContent = error.message; }
 };
 
+function showGlobalsDump(result) {
+  lastGlobalsDump = result.dump;
+  $('download-globals').disabled = false;
+  const list = $('globals-values');
+  const entries = [];
+  if (result.globals) {
+    if (result.globals.atrophy !== undefined) entries.push(['Perfil Atrophy global', result.globals.atrophy]);
+    for (const [id, value] of Object.entries(result.globals.values)) {
+      const field = PARAMS.find(item => item.id === Number(id));
+      const label = field.options.find(([number]) => number === value)?.[1];
+      entries.push([field.name, label ?? String(value)]);
+    }
+  }
+  list.replaceChildren(...entries.flatMap(([label, value]) => {
+    const term = document.createElement('dt'), description = document.createElement('dd');
+    term.textContent = label;
+    description.textContent = value;
+    return [term, description];
+  }));
+  list.hidden = !entries.length;
+  $('globals-status').textContent = entries.length
+    ? 'Ajustes globales leídos · firmware ' + result.firmware.join('.')
+    : 'Volcado descargable. Mapa global sin confirmar para este firmware.';
+}
+$('download-globals').onclick = () => {
+  if (lastGlobalsDump) downloadDump(lastGlobalsDump, 'UB-Xa-D-Globals.syx');
+};
+
 function endPresetRead(message) {
   if (transfer) clearTimeout(transfer.timer);
   transfer = undefined;
@@ -433,6 +462,12 @@ async function receivePreset(data) {
       requestNextBankSlot(bankScan, pending.slot + 1);
       return;
     }
+    if (pending.label === 'Globals') {
+      showGlobalsDump(patch);
+      log('RX SysEx · Globals · ' + patch.byteLength + ' bytes');
+      endPresetRead('Lectura de ajustes globales completada.');
+      return;
+    }
     if (patch.values) {
       showPatchValues(patch.values, 'HW');
       if (patch.name) $('patch-name').value = patch.name;
@@ -489,6 +524,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false} =
     if (scan) finishBankScan('Lectura detenida: ' + error.message + '. Los sonidos anteriores se conservaron.');
   }
 }
+$('read-globals').onclick = () => readPatch('Globals');
 $('read-upper').onclick = () => readPatch('Upper');
 $('read-lower').onclick = () => readPatch('Lower');
 $('read-bank').onclick = () => readPatch({bank:$('preset-bank').value,slot:$('preset-slot').valueAsNumber},{stored:true});

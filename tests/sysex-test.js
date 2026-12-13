@@ -162,4 +162,44 @@ const expectedMidi = matrix.flatMap(([id, value]) => encodeNrpn(0, id, value).fl
 check(sent.every((byte, i) => byte === expectedMidi[i]), 'IDs y valores correctos para el bus 3');
 for (let i = 0; i < sent.length; i += 3) simulated.receive(sent.slice(i, i + 3));
 check(JSON.stringify(received) === JSON.stringify(matrix), 'los valores del bus 3 se reciben sin conversión');
+function globalsFixture() {
+  const name = 'Globals'.padEnd(16);
+  const bytes = Array(70).fill(0);
+  bytes[11] = 4;
+  bytes[17] = 2;
+  bytes[23] = 249;
+  bytes[32] = 4;
+  bytes[35] = 2;
+  bytes[38] = 5;
+  bytes[41] = 1;
+  bytes[45] = 8;
+  const header = [...UBXA_D_FILE, 1, 127, ...UBXA_BIN, 65, 0, 0, 0,
+    ...Array.from(name, char => char.charCodeAt(0)), 0, 3, 124, 247];
+  const body = [0,79];
+  for (let i=0; i<bytes.length; i+=7) {
+    const group = bytes.slice(i,i+7);
+    body.push(group.reduce((mask, value, bit) => mask | ((value >> 7) << bit), 0));
+    body.push(...group.map(value => value & 127));
+  }
+  return [header,[...UBXA_D_FILE,2,...body,body.reduce((sum,value) => sum ^ value,0),247],
+    [240,126,0,123,0,247]];
+}
+const globalsFrames = globalsFixture();
+const globalReader = createUbxaPatchReader('Globals');
+const globalResult = globalsFrames.map(globalReader).at(-1);
+check(globalResult.byteLength === 65 && globalResult.globals.atrophy === 4 &&
+  JSON.stringify(globalResult.globals.values) === '{"1155":2,"1161":249,"1408":4,"1411":2,"1414":5,"1417":1,"1421":8}',
+  'lee los campos globales de Names Fix en Desktop 0.3.124');
+check(globalResult.values === undefined && globalResult.dump.every((value,i) => value === globalsFrames.flat()[i]),
+  'la copia global queda separada de NRPN y conserva las tramas originales');
+check(requestUbxaPatch('Globals')[10] === 3 &&
+  String.fromCharCode(...requestUbxaPatch('Globals').slice(16,-1)) === 'Globals'.padEnd(16), 'solicitud Globals de solo lectura');
+const otherVersion = globalsFixture();
+otherVersion[0][38]++;
+check(otherVersion.map(createUbxaPatchReader('Globals')).at(-1).globals === null, 'el firmware desconocido se conserva sin interpretar');
+const badGlobals = globalsFixture();
+badGlobals[1][14] ^= 1;
+let rejectedGlobals = false;
+try { badGlobals.map(createUbxaPatchReader('Globals')); } catch (_) { rejectedGlobals = true; }
+check(rejectedGlobals, 'la copia global rechaza un checksum incorrecto');
 print('Pruebas SysEx OK');
