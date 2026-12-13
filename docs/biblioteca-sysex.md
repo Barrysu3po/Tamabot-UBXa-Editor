@@ -33,3 +33,9 @@ La lectura individual y las respuestas SysEx se validaron previamente con el UB-
 Con el UB-Xa D conectado por USB se enviaron 128 solicitudes de lectura `PatchX` consecutivas para el banco A mediante CoreMIDI, sin enviar volcados ni órdenes de escritura. Las 128 recibieron una cabecera correspondiente, al menos un paquete de datos y el fin de transferencia; el XOR de los paquetes recibidos coincidió. Se insertó una pausa de 90 ms entre transferencias y se utilizó un límite de cinco segundos por respuesta.
 
 Esta comprobación no valida el orden y la longitud completa de todos los paquetes, ni guarda los volcados en la biblioteca web. Siguen pendientes la lectura completa mediante Chrome, la persistencia en IndexedDB y las pruebas de cancelación, reanudación y posiciones vacías.
+
+## Decodificación completa del banco A (13 de diciembre de 2026)
+
+Se repitieron 128 solicitudes de lectura del banco A por CoreMIDI con el Desktop conectado por USB. Las 128 respuestas completas se pasaron al decodificador `decodeUbxaSysexFile` del editor: aceptó las 128, con posiciones A001–A128 y firmware 0.3.124. Este decodificador comprueba, entre otros datos, cabecera, tamaño, orden de paquetes y checksum. La captura temporal de los volcados se eliminó después de la comprobación; no se enviaron órdenes de escritura.
+
+La prueba no ejercita Chrome, IndexedDB, cancelación, reanudación ni bancos vacíos; esas comprobaciones siguen pendientes.
