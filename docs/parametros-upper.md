@@ -12,4 +12,4 @@ Para cada parámetro se leyó el valor inicial, se envió un valor temporal 512 
 | Osciladores | 512–515 | Ancho de pulso y transposición de los osciladores 1 y 2 |
 | Filtro | 642–643 | Cantidad de envolvente y ruido |
 
-Estas pruebas confirman que el sintetizador aceptó esos valores NRPN y que el búfer Upper reflejó los cambios en las condiciones anteriores. **No comprueban el movimiento de los mandos físicos ni el retorno MIDI a la interfaz web**, tampoco todo el rango de cada parámetro o el comportamiento de otros firmware. Cutoff y resonancia cuentan con pruebas bidireccionales separadas en `docs/retorno-midi.md`.
+Estas pruebas confirman que el sintetizador aceptó esos valores NRPN y que el búfer Upper reflejó los cambios en las condiciones anteriores. Posteriormente, el usuario confirmó que el retorno de los mandos físicos de **portamento (0), detune (2) y detune de voces (3)** funciona en el editor. El retorno físico de los otros 18 parámetros de la tabla sigue pendiente; estas pruebas tampoco abarcan todo el rango de cada parámetro ni otros firmware. Cutoff y resonancia cuentan con pruebas bidireccionales separadas en `docs/retorno-midi.md`.
