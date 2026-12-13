@@ -62,14 +62,14 @@ const patch = new Uint8Array(739);
 patch[2] = 0x40; patch[3] = 0x80; // portamento bend = 8208
 patch[62] = 0x00; patch[63] = 0x80; // matrix bus 1 = 8192
 patch[94] = 1; patch[95] = 8; patch[96] = 16;
-patch[98] = 3; patch[100] = 8; patch[101] = 2; patch[109] = 44; patch[110] = 42; patch[125] = 1; patch[131] = 6;
+patch[98] = 3; patch[100] = 8; patch[101] = 2; patch[111] = 1; patch[109] = 44; patch[110] = 42; patch[125] = 1; patch[131] = 6;
 let extra = decodeUbxaPatch(patch, [0,3,124]).values;
 check(extra[1] === 8208 && extra[768] === 8192, 'palabras adicionales');
 check(extra[4] === 1 && extra[5] === 8 && extra[6] === 16, 'controles discretos confirmados');
-check(extra[261] === 8 && extra[262] === 2, 'lee los offsets LFO comprobados');
+check(extra[261] === 8 && extra[262] === 2 && extra[518] === 1, 'lee los offsets LFO y forma OSC1 comprobados');
 check(extra[776] === undefined && extra[1024] === undefined, 'no adivina offsets de campos posteriores');
-patch[94] = 2; patch[95] = 0; patch[109] = 45; patch[131] = 0;
+patch[94] = 2; patch[95] = 0; patch[109] = 45; patch[111] = 2; patch[131] = 0;
 extra = decodeUbxaPatch(patch, [0,3,124]).values;
-check(extra[4] === undefined && extra[5] === undefined && extra[776] === undefined && extra[1030] === undefined, 'omite valores fuera de rango');
+check(extra[4] === undefined && extra[5] === undefined && extra[518] === undefined && extra[776] === undefined && extra[1030] === undefined, 'omite valores fuera de rango');
 check(decodeUbxaPatch(patch, [0,3,125]).values[768] === undefined, 'no aplica mapa nuevo a firmware desconocido');
 print('Pruebas SysEx OK');

@@ -48,3 +48,9 @@ En una sesión de solo lectura se solicitaron dos veces Upper (739 bytes), Lower
 El comando `node scripts/compare-state.cjs antes.syx despues.syx` compara sin conexión dos volcados del mismo tipo entre Upper, Lower, Current Program y Globals. Comprueba identidad, versión, orden de paquetes, checksum y longitud antes de mostrar diferencias. Se probó con los volcados actuales, un cambio artificial, un checksum incorrecto y dos tipos diferentes. La herramienta no envía MIDI ni identifica por sí sola parámetros desconocidos. La comparación de las cuatro áreas proporciona una referencia más amplia para futuras pruebas, pero no garantiza restauración de campos aún no identificados.
 
 En una nueva sesión, usando exclusivamente el sonido activo como referencia y con los mandos quietos, se repitieron dos lecturas de Upper, Lower, Current Program y Globals. Las parejas volvieron a coincidir (739, 739, 1492 y 65 bytes respectivamente) y se guardó una copia privada nueva de cada área. No se enviaron valores de prueba: la estabilidad no basta para identificar el campo y el valor original de los parámetros pendientes. La guía consultada describe volcados completos, pero no se ha encontrado una consulta individual confirmada que resuelva la discrepancia de posiciones para el firmware 0.3.124.
+
+## Prueba manual de forma de onda OSC 1
+
+Con firmware 0.3.124 y una referencia estable recién leída, el usuario movió OSC 1 de Pulse a Saw. La única diferencia fue el byte 111 del Upper y del Current Program: 0 a 1; Lower y Globals no cambiaron. Después el usuario devolvió el control a Pulse y las cuatro áreas coincidieron por completo con sus referencias iniciales. La prueba no envió cambios desde el ordenador ni escribió presets.
+
+El lector del editor muestra Pulse (0) y Saw (1) del NRPN 518 en ese formato. Triangle (2) permanece desconocido hasta comprobarlo; esta prueba tampoco confirma la transmisión desde el editor ni el retorno MIDI en directo de ese control.
