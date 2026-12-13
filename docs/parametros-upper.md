@@ -34,3 +34,9 @@ Tras corregir las posiciones para el firmware 0.3.124 se comprobaron los NRPN 26
 En una sesión posterior, el usuario indicó que no movería los mandos. Se solicitaron dos volcados consecutivos del Upper activo del UB-Xa D con firmware 0.3.124: ambos pasaron la validación del protocolo y sus 739 bytes decodificados coincidieron. Se guardó una copia privada nueva del sonido activo; no se enviaron cambios de parámetros ni escrituras de presets.
 
 La coincidencia establece una referencia estable en ese momento, pero no identifica por sí sola los bytes de parámetros aún desconocidos. La guía v1.1 documenta solicitudes de volcados Upper, Lower, programa actual y ajustes globales; no demuestra que las posiciones antiguas de todos los campos sean válidas en el firmware probado. Para validar una posición será necesario identificar su valor y alcance, verificar que la restauración no afecta otros campos y comparar de nuevo los estados pertinentes. Las pruebas que requerirían enviar valores a posiciones todavía no verificadas permanecen pendientes.
+
+## Comparación local de capturas
+
+El comando `node scripts/compare-upper.cjs antes.syx despues.syx` valida dos capturas Upper y muestra los bytes decodificados que difieren; rechaza archivos incompletos, tramas dañadas y capturas con tamaño o firmware distintos. Es una herramienta de diagnóstico que solo lee archivos: no abre puertos MIDI, no cambia valores y no identifica automáticamente el parámetro asociado a una diferencia. Se verificó con una captura Upper actual, una copia alterada artificialmente y otra con checksum incorrecto.
+
+La comunidad Electra One ha descrito avances en el análisis de volcados del UB-Xa D, pero ese trabajo no constituye por sí solo un mapa completo verificado para este firmware: [discusión sobre lectura SysEx](https://forum.electra.one/t/how-to-read-behringer-ub-xa-patch-names-from-sysex-dump/4397).
