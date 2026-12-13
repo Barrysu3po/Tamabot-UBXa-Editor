@@ -10,7 +10,7 @@ Editor web estático para controlar y leer el Behringer UB-Xa D desde Chrome o E
 - Biblioteca local de instantáneas NRPN y una biblioteca IndexedDB para volcados SysEx completos, lectura secuencial de bancos con progreso/cancelación, importación/exportación .syx y copias JSON. El escaneo de 128 posiciones está implementado localmente y aún requiere una sesión de validación completa en hardware.
 - Interfaz organizada en tres pestañas: Panel con una placa visual inspirada en la distribución real del UB-Xa D (madera lateral, bandas azules, grupos de osciladores, filtro, envolventes y modulación); Atrophy con 32 valores y 16 panoramas en una sola vista; Biblioteca para sonidos locales e intercambio JSON. Los NRPN extendidos permanecen visibles en módulos adicionales.
 
-El Panel muestra el catálogo NRPN organizado por grupos y ofrece controles discretos cuando el manual define enumeraciones. Los ajustes globales y los parámetros que combinan alcance global y preset requieren marcar **Habilitar ajustes globales y de sistema**. La cobertura física es parcial: solo cutoff y resonancia están confirmados en transmisión y recepción. Los demás controles siguen basados en la tabla del manual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
+El Panel muestra el catálogo NRPN organizado por grupos y ofrece controles discretos cuando el manual define enumeraciones. Los ajustes globales y los parámetros que combinan alcance global y preset requieren marcar **Habilitar ajustes globales y de sistema**. La cobertura física es parcial: solo cutoff y resonancia están confirmados en transmisión y recepción. Otros 18 parámetros de envolventes, LFO, osciladores y filtro se comprobaron enviando valores NRPN y leyendo el búfer Upper; eso no confirma el retorno desde los mandos físicos. Los restantes controles siguen basados en la tabla del manual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
 
 ## Abrir el editor
 
@@ -45,7 +45,7 @@ Las pruebas no necesitan hardware y cubren decodificación NRPN, recepción sin 
 
 ## Pendiente
 
-- Validar por hardware los NRPN distintos de cutoff y resonancia antes de describirlos como confirmados.
+- Validar el retorno de los mandos físicos y los demás NRPN; los 18 comprobados por envío y lectura Upper están detallados en [docs/parametros-upper.md](docs/parametros-upper.md).
 - Hacer una lectura completa de un banco A–D para validar tiempos, respuestas de posiciones vacías y recuperación tras desconexión/cancelación. La lectura individual y las respuestas SysEx ya están implementadas.
 - Completar la gestión visual de Atrophy siguiendo UB-Xa VX, manteniendo las operaciones de escritura al hardware fuera de la biblioteca web.
 - Confirmar la cobertura de todos los parámetros extendidos del manual y marcar claramente los que aún no estén medidos.

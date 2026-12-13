@@ -45,3 +45,9 @@ La prueba no ejercita Chrome, IndexedDB, cancelación, reanudación ni bancos va
 El usuario realizó la lectura en la versión publicada con el UB-Xa D conectado: la interfaz mostró progreso 128/128 y la lista de sonidos del banco A. El mensaje de sesión estaba parcialmente tapado en la captura; por tanto, no se documenta como confirmada la cifra exacta de posiciones leídas de nuevo frente a las ya guardadas. El usuario confirmó después que los sonidos seguían en la lista tras recargar la página.
 
 La cancelación y reanudación, así como la exportación y restauración en Chrome, siguen pendientes de comprobación en la interfaz. Hay pruebas automáticas simuladas para cancelaciones durante el almacenamiento y la autorización MIDI, y para preservar nombres y copias distintas al restaurar.
+
+## Cancelación y restauración en Chrome (13 de diciembre de 2026)
+
+Con el UB-Xa D conectado, el usuario volvió a leer el banco B y canceló a 14/128; la interfaz informó de 14 sonidos guardados durante esa sesión. Al reanudar sin volver a leer copias, informó que las 128 posiciones ya estaban guardadas: el banco completo existía previamente, por lo que esa reanudación no ejercitó una posición ausente.
+
+Para comprobar una posición ausente, el usuario eliminó la copia local B001 y volvió a leer B con la opción de refresco desmarcada. La interfaz informó de una posición leída y 127 omitidas. Después importó una copia JSON previamente exportada y la interfaz comunicó que había restaurado 512 sonidos. Se trata de operaciones sobre la biblioteca de Chrome; no se enviaron órdenes de escritura a los bancos del sintetizador. No se ha comprobado en esta prueba la recuperación tras una desconexión física.
