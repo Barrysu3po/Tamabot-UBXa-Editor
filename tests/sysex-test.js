@@ -55,6 +55,44 @@ const bankB = fixture('PatchX B127');
 const imported = decodeUbxaSysexFile(Uint8Array.from([...bankA.flat(), ...bankB.flat()]));
 check(imported.length === 2 && imported[0].bank === 'A' && imported[0].slot === 1 &&
   imported[1].bank === 'B' && imported[1].slot === 128, 'importa varios presets con sus ubicaciones');
+// Names Fix banks contain 128 sequential transfers, each with its own address.
+function vxBankPreset(index) {
+  const name = "Test's " + String(index).padStart(3, '0');
+  const bytes = Array(742).fill(0); // 739 bytes rounded up to a seven-byte group.
+  for (let i = 0; i < name.length; i += 2) {
+    const pair = (name.charCodeAt(i) << 7) | name.charCodeAt(i + 1);
+    bytes[78 + i] = pair & 255;
+    bytes[79 + i] = pair >> 8;
+  }
+  const file = 'PatchX C' + String(index).padStart(3, '0');
+  const header = [...UBXA_VX_FILE, 1, 127, ...UBXA_BIN, 99, 5, 0, 0,
+    ...Array.from(file.padEnd(16), char => char.charCodeAt(0)), 0, 3, 124, 247];
+  const packets = [];
+  for (let offset = 0; offset < bytes.length; offset += 112) {
+    const payload = [];
+    for (let i = offset; i < Math.min(offset + 112, bytes.length); i += 7) {
+      const group = bytes.slice(i, i + 7);
+      payload.push(group.reduce((mask, value, bit) => mask | ((value >> 7) << bit), 0));
+      payload.push(...group.map(value => value & 127));
+    }
+    const body = [packets.length, payload.length - 1, ...payload];
+    packets.push([...UBXA_VX_FILE, 2, ...body, body.reduce((a,b) => a ^ b, 0), 247]);
+  }
+  return [header, ...packets, [240,126,0,123,0,247]];
+}
+const vxBank = Uint8Array.from(Array.from({length:128}, (_, i) => vxBankPreset(i)).flat(2));
+const vxPatches = decodeUbxaSysexFile(vxBank);
+check(vxBank.length === 127872 && vxPatches.length === 128 && vxPatches.every((preset, i) =>
+  preset.bank === 'C' && preset.slot === i + 1 && preset.name === "Test's " + String(i).padStart(3, '0') &&
+  preset.dump.every((value, j) => value === vxBank[i * 999 + j])), 'importa el banco VX sin alterar su volcado ni sus nombres');
+const vxFirst = vxBankPreset(0);
+const desktopReader = createUbxaPatchReader({bank:'C', slot:1});
+check(vxFirst.every(frame => desktopReader(frame) === undefined), 'la lectura MIDI sigue limitada al Desktop');
+const mixedModel = vxBankPreset(0);
+mixedModel[1][6] = UBXA_D_FILE[6];
+let invalidModel = false;
+try { decodeUbxaSysexFile(Uint8Array.from(mixedModel.flat())); } catch (_) { invalidModel = true; }
+check(invalidModel, 'rechaza una transferencia con cabeceras de modelos mezcladas');
 let invalidFile = false;
 try { decodeUbxaSysexFile(Uint8Array.from(bankA.flat().slice(0, -1))); } catch (_) { invalidFile = true; }
 check(invalidFile, 'rechaza un archivo SysEx incompleto');

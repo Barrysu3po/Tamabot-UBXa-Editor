@@ -1,6 +1,8 @@
 'use strict';
 
 const UBXA_D_FILE = [0xf0, 0, 0x20, 0x32, 0, 1, 0x3a, 0x7f, 0x74, 7];
+// Ctrlr's UB-Xa VX can save bank files with the keyboard model identifier.
+const UBXA_VX_FILE = UBXA_D_FILE.map((byte, index) => index === 6 ? 0x21 : byte);
 const UBXA_BIN = [0x42, 0x49, 0x4e, 0x20];
 const PATCH_WORDS = {
   0:0, 2:4, 3:6, 128:8,
@@ -68,7 +70,7 @@ function decodeUbxaPatch(bytes, firmware = []) {
   return {name:name.replace(/[^\x20-\x7e]/g, '').trim(), values};
 }
 
-function createUbxaPatchReader(part) {
+function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
   const expectedName = patchFileName(part);
   const profile = typeof part === 'object' && Object.hasOwn(part, 'profile');
   let length;
@@ -92,7 +94,7 @@ function createUbxaPatchReader(part) {
         message[3] === 0x7e && message[5] === 0xf7) {
       throw new Error('El UB-Xa D rechazó la solicitud de lectura.');
     }
-    if (!UBXA_D_FILE.every((byte, index) => byte === message[index])) return;
+    if (!filePrefix.every((byte, index) => byte === message[index])) return;
     if (message.at(-1) !== 0xf7 || message.slice(1, -1).some(value => value > 127)) {
       throw new Error('Trama SysEx no válida.');
     }
@@ -156,9 +158,12 @@ function decodeUbxaSysexFile(input) {
   let reader;
   let target;
   let result;
+  let transferPrefix;
   for (const frame of frames) {
     const eof = frame.length === 6 && frame[0] === 0xf0 && frame[1] === 0x7e && frame[3] === 0x7b && frame[5] === 0xf7;
-    if (!eof && !UBXA_D_FILE.every((byte, index) => byte === frame[index])) {
+    const filePrefix = eof ? undefined : [UBXA_D_FILE, UBXA_VX_FILE]
+      .find(prefix => prefix.every((byte, index) => byte === frame[index]));
+    if (!eof && !filePrefix) {
       throw new Error('El archivo incluye un mensaje que no pertenece a un volcado UB-Xa D.');
     }
     if (!eof && frame[10] !== 1 && frame[10] !== 2) throw new Error('El archivo incluye un tipo de mensaje SysEx no compatible.');
@@ -172,9 +177,12 @@ function decodeUbxaSysexFile(input) {
       const match = /^PatchX ([A-D])(\d{3})\s*$/.exec(file);
       if (!match) throw new Error('El archivo no contiene un preset de banco A–D.');
       target = {bank:match[1], slot:Number(match[2]) + 1};
-      reader = createUbxaPatchReader(target);
-    } else if (!reader) {
+      transferPrefix = filePrefix;
+      reader = createUbxaPatchReader(target, transferPrefix);
+    } else if (!reader || result) {
       throw new Error('Falta la cabecera de un preset SysEx.');
+    } else if (!eof && filePrefix !== transferPrefix) {
+      throw new Error('Los paquetes de un preset no coinciden con el modelo de su cabecera.');
     }
     const decoded = reader(frame);
     if (decoded) result = decoded;

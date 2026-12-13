@@ -18,7 +18,7 @@ La lista antigua de instantáneas NRPN sigue separada. Esa función conserva ún
 - **Abrir en editor** carga los valores en pantalla y habilita la edición local; no transmite NRPN.
 - **Renombrar** solo cambia el nombre local. La etiqueta original del preset permanece en sus datos.
 - **Exportar .syx** descarga el volcado original de una posición.
-- **Importar .syx** acepta una o varias capturas completas de presets de banco UB-Xa D. Comprueba cabecera, tamaño, orden de paquetes y checksum.
+- **Importar .syx** acepta capturas completas de uno o varios presets de banco con cabeceras UB-Xa D o UB-Xa VX. Comprueba cabecera, tamaño, orden de paquetes y checksum.
 - **Exportar biblioteca completa (.json)** crea una copia transportable de todos los volcados guardados. Restaurarla añade los sonidos; si un volcado distinto ya ocupa esa ubicación en la biblioteca, se conservan ambos como copias locales.
 - **Eliminar copia local** solo borra el registro de IndexedDB.
 
@@ -51,3 +51,11 @@ La cancelación y reanudación, así como la exportación y restauración en Chr
 Con el UB-Xa D conectado, el usuario volvió a leer el banco B y canceló a 14/128; la interfaz informó de 14 sonidos guardados durante esa sesión. Al reanudar sin volver a leer copias, informó que las 128 posiciones ya estaban guardadas: el banco completo existía previamente, por lo que esa reanudación no ejercitó una posición ausente.
 
 Para comprobar una posición ausente, el usuario eliminó la copia local B001 y volvió a leer B con la opción de refresco desmarcada. La interfaz informó de una posición leída y 127 omitidas. Después importó una copia JSON previamente exportada y la interfaz comunicó que había restaurado 512 sonidos. Se trata de operaciones sobre la biblioteca de Chrome; no se enviaron órdenes de escritura a los bancos del sintetizador. No se ha comprobado en esta prueba la recuperación tras una desconexión física.
+
+## Comparación con UB-Xa VX Names Fix
+
+Ambos editores solicitan un volcado por posición con el nombre de archivo `PatchX`. Las posiciones 001–128 de la web corresponden a 000–127 en el protocolo. Names Fix usa el identificador de modelo 0x21 y aplica una selección de banco MIDI al terminar. La web mantiene el identificador 0x3A validado con el Desktop, comprueba los paquetes y conserva la lectura con cancelación y reanudación. La ampliación a 0x21 se aplica a la importación local de archivos.
+
+Los dos decodifican el nombre de 16 caracteres desde los bytes 78–93 del preset. Names Fix reemplaza apóstrofos por espacios al mostrar el catálogo. La web conserva los apóstrofos. Se comprobó el algoritmo de Names Fix sobre un catálogo capturado del Desktop con 512 entradas y se comparó con 16 volcados de cuatro posiciones de ese instrumento. Coincidieron los nombres de las cuatro posiciones tras aplicar la misma regla de visualización.
+
+La importación de 128 posiciones con cabecera VX se comprobó con un banco sintético de 127 872 bytes que conserva el nombre, la ubicación y el volcado original de cada posición. Queda por contrastar con un archivo exportado directamente desde Names Fix.
