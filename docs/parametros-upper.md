@@ -80,3 +80,12 @@ En Chrome se probó el flujo de lectura y descarga con un puerto simulado que de
 En **Panel → Copia de ajustes globales → Comparar copias globales** se pueden comparar dos archivos Desktop `Globals` del mismo firmware. El editor valida la cabecera, los paquetes y sus checksums. La tabla muestra todos los bytes que cambian, incluidos los que todavía carecen de un nombre confirmado. Esta comparación usa archivos locales y funciona sin conexión MIDI.
 
 El [manual de Behringer](https://mediadl.musictribe.com/media/PLM/data/docs/0718-AAL/M_BE_0718-AAL_UB-Xa%20D_EN.pdf#page=16) documenta los modos Desactivado, Simple y Zonas. La [guía SysEx v1.1](https://mediadl.musictribe.com/media/PLM/data/docs/0722-AAF/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09_06_Rev.1.1.pdf#page=5) sitúa el perfil en el byte 26, pero en las 27 capturas Desktop 0.3.124 revisadas ese byte vale 14, fuera del rango de perfil. El byte 27 toma valores 0 y 1, y encaja con el desplazamiento de otros ajustes MIDI. Por eso se muestra como candidato. Para confirmar su significado falta comparar dos lecturas del mismo equipo con un cambio aislado de perfil y comprobar el retorno al valor inicial. Los respaldos históricos difieren también en otros campos.
+
+
+## Perfil MPE confirmado y control desde el editor
+
+En firmware Desktop 0.3.124 se aisló el cambio físico **Single → Disabled → Single** desde el menú USB/MIDI. El único cambio fue el byte 27 de Globals: 1 → 0 → 1. La última lectura de Upper, Lower, Current Program y Globals coincidió byte a byte con la inicial.
+
+En una prueba independiente se enviaron esos mismos dos valores con el NRPN 1165 por el canal 1. De nuevo cambió únicamente Globals, byte 27, y las cuatro áreas volvieron a coincidir después de restaurar Single. No se enviaron cambios de programa, volcados ni órdenes de guardado de presets. [Tabla NRPN del manual UB-Xa D](https://www.manualowl.com/m/Behringer/UB-Xa-D/Manual/733170?page=30).
+
+En **Panel → Copia de ajustes globales**, **Leer ajustes globales** muestra el perfil. Tras habilitar ajustes globales y seleccionar el canal 1, **Aplicar perfil MPE** cambia entre Desactivado y Single. El editor verifica el resultado con una nueva lectura SysEx y muestra el perfil que devuelve el sintetizador. Chrome con Web MIDI simulado ejercitó la aceptación y el caso de que el instrumento devuelva un perfil distinto. Zonas se presenta en lectura, con escritura pendiente de prueba física.

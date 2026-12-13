@@ -189,7 +189,7 @@ const globalsFrames = globalsFixture();
 const globalReader = createUbxaPatchReader('Globals');
 const globalResult = globalsFrames.map(globalReader).at(-1);
 check(globalResult.byteLength === 65 && globalResult.globals.atrophy === 4 &&
-  JSON.stringify(globalResult.globals.values) === '{"1155":2,"1161":249,"1408":4,"1411":2,"1414":5,"1417":1,"1421":8}',
+  JSON.stringify(globalResult.globals.values) === '{"1155":2,"1161":249,"1165":0,"1408":4,"1411":2,"1414":5,"1417":1,"1421":8}',
   'lee los campos globales de Names Fix en Desktop 0.3.124');
 check(globalResult.values === undefined && globalResult.dump.every((value,i) => value === globalsFrames.flat()[i]),
   'la copia global queda separada de NRPN y conserva las tramas originales');

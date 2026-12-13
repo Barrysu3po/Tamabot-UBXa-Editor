@@ -48,6 +48,7 @@
 #globals-differences{width:100%;margin-top:10px;border-collapse:collapse;text-align:left}
 #globals-differences th,#globals-differences td{padding:7px 8px;border-bottom:1px solid var(--line)}
 #globals-differences td:first-child,#globals-differences td:nth-last-child(-n+2){font-variant-numeric:tabular-nums}
+.mpe-settings{margin-top:14px}
 </style>
 <main>
   <header>
@@ -92,6 +93,14 @@
       <div class="bar"><button id="read-globals" disabled>Leer ajustes globales</button><button id="download-globals" disabled>Descargar ajustes globales</button></div>
       <p class="hint" id="globals-status" role="status">Consulta los ajustes compatibles y descarga un respaldo SysEx.</p>
       <dl id="globals-values" class="globals-values" hidden></dl>
+      <div class="bar mpe-settings">
+        <label class="field-label">Perfil MPE<select id="mpe-profile" disabled>
+          <option value="">—</option><option value="0">Desactivado</option><option value="1">Single</option><option value="2" disabled>Zonas</option>
+        </select></label>
+        <button id="apply-mpe" disabled>Aplicar perfil MPE</button>
+      </div>
+      <p class="hint" id="mpe-status" role="status">Lee los ajustes globales para ver el perfil actual.</p>
+      <p class="hint">Para cambiar entre Desactivado y Single, habilita los ajustes globales y selecciona el canal 1. Zonas está disponible solo en lectura.</p>
       <details class="globals-compare" id="globals-compare">
         <summary>Comparar copias globales</summary>
         <div class="bar">
@@ -183,11 +192,11 @@
 <script src="midi.js?v=nrpn-feedback-1"></script>
 <script src="editor-parameters.js?v=panel-hardware-1"></script>
 <script src="editor-midi.js"></script>
-<script src="sysex.js?v=desktop-globals-compare-1"></script>
+<script src="sysex.js?v=desktop-mpe-1"></script>
 <script src="library.js?v=bank-library-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=desktop-globals-compare-1"></script>
-<script src="editor.js?v=desktop-globals-compare-1"></script>
+<script src="i18n.js?v=desktop-mpe-1"></script>
+<script src="editor.js?v=desktop-mpe-1"></script>
 </html>
 <style>
 .control-section[data-group="Envolventes"]{grid-column:span 6}

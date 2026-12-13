@@ -10,6 +10,7 @@ let output;
 let transfer;
 let lastDump;
 let lastGlobalsDump;
+let confirmedMpe;
 let editedBytes;
 let dumpFirmware;
 let originalPanning;
@@ -49,6 +50,7 @@ function updateReadButtons(disabled = !input || !output || !!transfer) {
   $('scan-bank').disabled = disabled || !!bankScan || !bankLibraryReady;
   $('cancel-bank-scan').disabled = !bankScan;
   $('audition-play').disabled = disabled || !!audition || !activeSequence;
+  updateMpeControls(disabled || !!audition);
 }
 
 function endAudition(message, interrupt = false) {
@@ -274,7 +276,39 @@ $('download-edited').onclick = () => {
   catch (error) { $('dump-edit-status').textContent = error.message; }
 };
 
-function showGlobalsDump(result) {
+function updateMpeControls(busy = readPending || !!transfer || !!bankScan || !!audition) {
+  const select = $('mpe-profile');
+  select.disabled = busy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
+    channel() !== 0 || !$('allow-global').checked || ![0,1].includes(confirmedMpe);
+  $('apply-mpe').disabled = select.disabled || !['0','1'].includes(select.value) ||
+    Number(select.value) === confirmedMpe;
+}
+
+$('mpe-profile').onchange = () => updateMpeControls();
+$('apply-mpe').onclick = () => {
+  updateMpeControls();
+  if ($('apply-mpe').disabled) return;
+  const expectedMpe = Number($('mpe-profile').value);
+  confirmedMpe = undefined;
+  updateMpeControls(true);
+  $('mpe-status').textContent = 'Comprobando el perfil MPE en el sintetizador…';
+  try {
+    output.send(encodeNrpn(0, 1165, expectedMpe).flat());
+    log('TX · Perfil MPE = ' + expectedMpe + ' · canal 1');
+    readPatch('Globals', {expectedMpe});
+  } catch (error) {
+    $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
+    log('Error MIDI · ' + error.message);
+  }
+};
+
+function showGlobalsDump(result, expectedMpe) {
+  confirmedMpe = result.globals?.values[1165];
+  $('mpe-profile').value = confirmedMpe === undefined ? '' : String(confirmedMpe);
+  $('mpe-status').textContent = expectedMpe === undefined
+    ? confirmedMpe === undefined ? 'Perfil MPE sin lectura compatible.' : 'Perfil MPE leído del sintetizador.'
+    : confirmedMpe === expectedMpe ? 'Cambio de perfil MPE confirmado por SysEx.'
+    : 'El sintetizador respondió con un perfil MPE distinto del solicitado.';
   lastGlobalsDump = result.dump;
   $('download-globals').disabled = false;
   const list = $('globals-values');
@@ -282,6 +316,7 @@ function showGlobalsDump(result) {
   if (result.globals) {
     if (result.globals.atrophy !== undefined) entries.push(['Perfil Atrophy global', result.globals.atrophy]);
     for (const [id, value] of Object.entries(result.globals.values)) {
+      if (id === '1165') continue;
       const field = PARAMS.find(item => item.id === Number(id));
       const label = field.options.find(([number]) => number === value)?.[1];
       entries.push([field.name, label ?? String(value)]);
@@ -305,7 +340,6 @@ $('download-globals').onclick = () => {
 function globalsDifferenceLabel(offset, firmware) {
   if (firmware.join('.') !== '0.3.124') return '';
   if (offset === 11) return 'Perfil Atrophy global';
-  if (offset === 27) return 'Posible perfil MPE';
   const id = Object.keys(GLOBAL_FIELDS_03124).find(id => GLOBAL_FIELDS_03124[id][0] === offset);
   return PARAMS.find(item => item.id === Number(id))?.name || '';
 }
@@ -346,6 +380,7 @@ async function compareGlobalsCopies() {
 $('globals-previous').onchange = $('globals-next').onchange = compareGlobalsCopies;
 
 function endPresetRead(message) {
+  if (transfer?.expectedMpe !== undefined && confirmedMpe === undefined) $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
   if (transfer) clearTimeout(transfer.timer);
   transfer = undefined;
   readPending = false;
@@ -506,7 +541,7 @@ async function receivePreset(data) {
       return;
     }
     if (pending.label === 'Globals') {
-      showGlobalsDump(patch);
+      showGlobalsDump(patch, pending.expectedMpe);
       log('RX SysEx · Globals · ' + patch.byteLength + ' bytes');
       endPresetRead('Lectura de ajustes globales completada.');
       return;
@@ -535,8 +570,8 @@ async function receivePreset(data) {
   }
 }
 
-async function readPatch(part, {stored = false, profile = false, scan = false} = {}) {
-  if (!input || !output || audition || transfer) return;
+async function readPatch(part, {stored = false, profile = false, scan = false, expectedMpe} = {}) {
+  if (!input || !output || audition || transfer || readPending) return;
   const source = input.id, target = output.id, ch = channel();
   const label = stored ? part.bank + String(part.slot).padStart(3, '0') : profile ? 'Atrophy ' + part.profile : part;
   readPending = true;
@@ -552,7 +587,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false} =
     }
     if (!access.sysexEnabled || input?.id !== source || output?.id !== target) throw new Error('Comprueba los puertos y el permiso SysEx.');
     if (scan && bankScan !== scan) return;
-    transfer = {label,stored,profile,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
+    transfer = {label,stored,profile,expectedMpe,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
       read:createUbxaPatchReader(part),timer:setTimeout(() => {
         const timedOut = transfer;
         endPresetRead('El UB-Xa D no completó la respuesta SysEx.');
@@ -563,6 +598,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false} =
     output.send(request);
   } catch (error) {
     if (scan && bankScan !== scan) return;
+    if (expectedMpe !== undefined) $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
     endPresetRead('No se pudo leer: ' + error.message);
     if (scan) finishBankScan('Lectura detenida: ' + error.message + '. Los sonidos anteriores se conservaron.');
   }
@@ -625,6 +661,9 @@ function edit(id, value) {
 }
 
 function resetConnection() {
+  confirmedMpe = undefined;
+  $('mpe-profile').value = '';
+  $('mpe-status').textContent = 'Lee los ajustes globales para ver el perfil actual.';
   if (bankScan) cancelBankScan();
   if (audition) endAudition('Escucha detenida por un cambio de puerto o canal.', true);
   if (transfer) endPresetRead('Lectura cancelada por un cambio de puerto o canal.');
@@ -729,6 +768,7 @@ const displayParameters = PARAMS.map(parameter => ({
 });
 for (const parameter of displayParameters) {
   const {group,id,name,min,max,scope,type,options} = parameter;
+  if (id === 1165) continue;
   const root = document.createElement('div');
   const label = document.createElement('label');
   const isMatrixParameter = group.startsWith('Matriz de modulación');
@@ -784,7 +824,10 @@ for (const parameter of displayParameters) {
   };
   dial.onlostpointercapture = () => { drag = undefined; };
 }
-allowGlobal.onchange = () => { for (const control of controls.values()) if (control.scope === 'global' || control.scope === 'patch+global') control.range.disabled = !allowGlobal.checked; };
+allowGlobal.onchange = () => {
+  for (const control of controls.values()) if (control.scope === 'global' || control.scope === 'patch+global') control.range.disabled = !allowGlobal.checked;
+  updateMpeControls();
+};
 
 $('demo').onclick = () => {
   for (const id of [640, 641]) {
@@ -807,7 +850,7 @@ function updateHistory() {
 function applyChanges(entries, key, resend = false) {
   const changes = entries.flatMap(([id, next]) => {
     const control = controls.get(id);
-    if ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked) return [];
+    if (!control || ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked)) return [];
     const previous = control.value;
     if (previous !== next) return [{id, previous, next}];
     if (resend) applyValue(id, next);
@@ -918,7 +961,7 @@ function validateValues(values) {
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error('Valores de sonido no válidos.');
   const entries = Object.entries(values);
   if (!entries.length || entries.some(([id, value]) => {
-    const control = controls.get(Number(id));
+    const control = controls.get(Number(id)) || (id === '1165' && PARAMS.find(field => field.id === 1165));
     return String(Number(id)) !== id || !control || !Number.isInteger(value) || value < control.min || value > control.max ||
       (control.type === 'enum' && !control.options.some(([option]) => option === value));
   })) throw new Error('El sonido contiene parámetros o valores fuera de rango.');

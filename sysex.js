@@ -113,7 +113,7 @@ function editUbxaPatchCopy(bytes, firmware, entries) {
 // Cross-checked with Names Fix's Globals reader. Keep this map separate from
 // editable NRPN state: a global snapshot is read and exported only.
 const GLOBAL_FIELDS_03124 = {
-  1155:[17,2], 1161:[23,255],
+  1155:[17,2], 1161:[23,255], 1165:[27,2],
   1408:[32,6], 1411:[35,6], 1414:[38,6], 1417:[41,8], 1421:[45,8]
 };
 
