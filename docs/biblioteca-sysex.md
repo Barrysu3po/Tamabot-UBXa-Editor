@@ -39,3 +39,9 @@ Esta comprobación no valida el orden y la longitud completa de todos los paquet
 Se repitieron 128 solicitudes de lectura del banco A por CoreMIDI con el Desktop conectado por USB. Las 128 respuestas completas se pasaron al decodificador `decodeUbxaSysexFile` del editor: aceptó las 128, con posiciones A001–A128 y firmware 0.3.124. Este decodificador comprueba, entre otros datos, cabecera, tamaño, orden de paquetes y checksum. La captura temporal de los volcados se eliminó después de la comprobación; no se enviaron órdenes de escritura.
 
 La prueba no ejercita Chrome, IndexedDB, cancelación, reanudación ni bancos vacíos; esas comprobaciones siguen pendientes.
+
+## Comprobación en Chrome del banco A (13 de diciembre de 2026)
+
+El usuario realizó la lectura en la versión publicada con el UB-Xa D conectado: la interfaz mostró progreso 128/128 y la lista de sonidos del banco A. El mensaje de sesión estaba parcialmente tapado en la captura; por tanto, no se documenta como confirmada la cifra exacta de posiciones leídas de nuevo frente a las ya guardadas. El usuario confirmó después que los sonidos seguían en la lista tras recargar la página.
+
+La cancelación y reanudación, así como la exportación y restauración en Chrome, siguen pendientes de comprobación en la interfaz. Hay pruebas automáticas simuladas para cancelaciones durante el almacenamiento y la autorización MIDI, y para preservar nombres y copias distintas al restaurar.

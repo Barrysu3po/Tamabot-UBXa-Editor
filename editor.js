@@ -289,7 +289,7 @@ async function storeBankPatch(patch, bank, slot, {preserveExisting = false} = {}
   return UbxaSoundLibrary.put({
       id, bank, slot,
     name:prior?.name || patch.name || bank + String(slot).padStart(3, '0'),
-    presetName:patch.name || '',
+    presetName:patch.presetName || patch.name || '',
     firmware:patch.firmware,
     byteLength:patch.byteLength,
     bytes:patch.bytes,
@@ -967,8 +967,8 @@ $('import-library').onchange = async () => {
         throw new Error('La copia contiene un identificador de biblioteca no válido.');
       }
       if (item.id) decoded[0].id = item.id;
-      decoded[0].name = typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0,80) : decoded[0].name;
       decoded[0].presetName = decoded[0].name;
+      decoded[0].name = typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0,80) : decoded[0].name;
       imported.push(decoded[0]);
     }
     for (const patch of imported) await storeBankPatch(patch, patch.bank, patch.slot, {preserveExisting:true});
