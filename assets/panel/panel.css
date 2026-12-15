@@ -6,6 +6,16 @@
   padding: 14px 30px 18px;
 }
 
+#panel .control-section[data-front-panel="false"] {
+  background: linear-gradient(180deg, #263a4be8, #1d2e3bee);
+  border-top-color: #7599ad;
+  border-bottom-color: #58778e88;
+}
+
+#panel .control-section[data-front-panel="false"] h2 {
+  color: #c2d7e4;
+}
+
 #panel .instrument-brand {
   background: url(blue_stripe.png) repeat-x left bottom / 160px 2px;
   min-height: 60px;
