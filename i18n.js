@@ -47,6 +47,7 @@ const UI_EN = new Map(Object.entries({
   'El archivo es demasiado grande para una copia de programa.':'The file is too large for a program backup.',
   'Selecciona un volcado Current Program completo del UB-Xa D.':'Select a complete UB-Xa D Current Program dump.',
   'Lectura del programa actual completada.':'Current program read complete.',
+  'Sin lectura de preset':'No preset read','Sonido activo':'Active sound',
   'Panel':'Panel','Biblioteca':'Library','Activar MIDI':'Enable MIDI','Entrada MIDI':'MIDI input','Salida MIDI':'MIDI output','Canal':'Channel','Simular filtro':'Simulate filter',
   'Panel de control · MIDI bidireccional · NRPN de 14 bits':'Control panel · bidirectional MIDI · 14-bit NRPN','Conexión MIDI':'MIDI connection','Secciones del editor':'Editor sections',
   'Leer Upper':'Read Upper','Leer Lower':'Read Lower','Banco':'Bank','Programa':'Program','Leer posición':'Read slot','Lectura SysEx · no cambia ni guarda programas':'SysEx read · does not change or save programs','Conecta el UB-Xa D para leer Upper, Lower o una posición de banco.':'Connect the UB-Xa D to read Upper, Lower, or a bank slot.',

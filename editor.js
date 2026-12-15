@@ -34,6 +34,7 @@ function selectView(name, focus = false) {
     $('view-' + tab.id.slice(4)).hidden = !active;
     if (active && focus) tab.focus();
   }
+  if (name === 'panel') schedulePanelLayout();
 }
 for (const tab of document.querySelectorAll('[role="tab"]')) {
   tab.onclick = () => selectView(tab.id.slice(4));
@@ -115,7 +116,16 @@ $('audition-play').onclick = () => {
     endAudition(error.message, true);
   }
 };
+function setPanelReadout(title, detail) {
+  $('panel-readout-title').textContent = title;
+  $('panel-readout-detail').textContent = detail;
+}
+
 function showDump(patch) {
+  if (patch.bytes?.length === 739) {
+    const location = patch.bank ? patch.bank + String(patch.slot).padStart(3, '0') : 'SysEx';
+    setPanelReadout(patch.name || 'Sonido activo', location);
+  }
   openedAtrophyPreset = patch.id && canAssociateUbxaAtrophy(patch) ? patch : undefined;
   const associated = openedAtrophyPreset && isUbxaAtrophyProfile(patch.atrophyProfile);
   editedBytes = associated ? withUbxaAtrophyProfile(patch.bytes, patch.atrophyProfile) : patch.bytes;
@@ -786,8 +796,14 @@ function show(id, value, source) {
   control.root.dataset.known = String(value !== null);
   control.root.dataset.source = source;
   control.range.value = value ?? (control.type === 'enum' ? '' : Math.round((control.min + control.max) / 2));
-  if (control.dial) control.dial.style.setProperty('--angle', (-135 + 270 * (Number(control.range.value) - control.min) / Math.max(1,control.max-control.min)) + 'deg');
-  control.readout.textContent = value === null ? '—' : value + ' · ' + source;
+  if (control.dial) {
+    const ratio = (Number(control.range.value) - control.min) / Math.max(1, control.max - control.min);
+    const frame = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+    control.dial.style.setProperty('--frame-offset', frame + '%');
+  }
+  if (control.toggle) control.toggle.setAttribute('aria-pressed', value === null ? 'mixed' : String(value === 1));
+  const label = control.toggle && control.options.find(([number]) => number === value)?.[1];
+  control.readout.textContent = value === null ? '—' : (label || value) + ' · ' + source;
 }
 
 const midi = createEditorMidi({
@@ -795,6 +811,7 @@ const midi = createEditorMidi({
     const control = controls.get(id);
     if (!control) return;
     show(id, value, 'HW');
+    setPanelReadout(control.label, String(value) + ' · HW');
     log('RX · ' + control.label + ' = ' + value + ' · canal ' + (channel() + 1));
   },
   onSend(id, value, ch) {
@@ -807,6 +824,7 @@ function applyValue(id, value) {
   if (bankScan) cancelBankScan();
   if (transfer) endPresetRead('Lectura cancelada al editar un parámetro.');
   show(id, value, 'WEB');
+  setPanelReadout(controls.get(id).label, value === null ? '—' : value + ' · WEB');
   if (value === null) midi.discard(id);
   else midi.queue(id, value);
 }
@@ -816,6 +834,7 @@ function edit(id, value) {
 }
 
 function resetConnection() {
+  setPanelReadout('UB-Xa D', 'Sin lectura de preset');
   confirmedMpe = undefined;
   $('mpe-profile').value = '';
   $('mpe-status').textContent = 'Lee los ajustes globales para ver el perfil actual.';
@@ -929,6 +948,8 @@ for (const parameter of displayParameters) {
   const isMatrixParameter = group.startsWith('Matriz de modulación');
   const isMatrixAmount = isMatrixParameter && id >= 768 && id <= 775;
   const dial = type === 'enum' || isMatrixAmount ? null : document.createElement('div');
+  const binary = type === 'enum' && options.length === 2 && options[0][0] === 0 && options[1][0] === 1;
+  const toggle = binary ? document.createElement('button') : null;
   const range = document.createElement(type === 'enum' ? 'select' : 'input');
   const readout = document.createElement('output');
   root.className = 'control';
@@ -946,6 +967,15 @@ for (const parameter of displayParameters) {
   if (scope === 'global' || scope === 'patch+global') range.disabled = !allowGlobal.checked;
   if (scope === 'patch+global') range.title = 'El manual indica alcance global y de preset; requiere habilitar ajustes globales.';
   label.append(range);
+  if (toggle) {
+    range.hidden = true;
+    toggle.type = 'button';
+    toggle.className = 'panel-toggle';
+    toggle.setAttribute('aria-label', group + ' ' + name);
+    toggle.disabled = range.disabled;
+    toggle.onclick = () => edit(id, range.value === '1' ? 0 : 1);
+    root.append(toggle);
+  }
   if (dial) root.append(dial);
   root.append(label, readout);
   if (isMatrixParameter) {
@@ -959,14 +989,14 @@ for (const parameter of displayParameters) {
     root.classList.add(isMatrixAmount ? 'matrix-intensity' : id % 2 === 0 ? 'matrix-source' : 'matrix-destination');
     slot.append(root);
   } else groupPanel(group).append(root);
-  controls.set(id, {root, dial, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
+  controls.set(id, {root, dial, toggle, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
   show(id, null, '');
   range.oninput = () => { if (range.value !== '') edit(id, Number(range.value)); };
   range.onchange = () => { if (range.value !== '') edit(id, Number(range.value)); };
   if (!dial) continue;
   let drag;
   dial.onpointerdown = event => {
-    if (drag || event.button !== 0) return;
+    if (drag || event.button !== 0 || range.disabled) return;
     dial.setPointerCapture(event.pointerId);
     drag = {id:event.pointerId, y:event.clientY, value:Number(range.value)};
   };
@@ -980,7 +1010,11 @@ for (const parameter of displayParameters) {
   dial.onlostpointercapture = () => { drag = undefined; };
 }
 allowGlobal.onchange = () => {
-  for (const control of controls.values()) if (control.scope === 'global' || control.scope === 'patch+global') control.range.disabled = !allowGlobal.checked;
+  for (const control of controls.values()) {
+    if (control.scope !== 'global' && control.scope !== 'patch+global') continue;
+    control.range.disabled = !allowGlobal.checked;
+    if (control.toggle) control.toggle.disabled = control.range.disabled;
+  }
   updateMpeControls();
 };
 
@@ -988,6 +1022,7 @@ $('demo').onclick = () => {
   for (const id of [640, 641]) {
     const value = Math.floor(Math.random() * 16384);
     show(id, value, 'SIM');
+    setPanelReadout(controls.get(id).label, value + ' · SIM');
     log('SIM · ' + controls.get(id).label + ' = ' + value);
   }
 };
@@ -1378,15 +1413,8 @@ function layoutInstrumentPanel() {
   const matrix = byName('Matriz de modulación · extendido');
   if (!brand || !sections.length) return;
 
-  // Lay out the instrument at a fixed width, then scale it to fit the viewport.
   const view = $('view-panel');
-  const scale = Math.min(1, view.clientWidth / 1560);
-  panel.style.zoom = String(scale);
-  const caption = view.querySelector('.panel-caption');
-  if (caption) caption.style.zoom = String(scale);
-  panel.style.display = 'block';
-  brand.style.position = 'static';
-  brand.style.marginBottom = '10px';
+  if (!view.clientWidth) return;
 
   const ordered = sections.filter(section => section !== keyboard && section !== filter && section !== matrix);
   if (envelopes && keyboard && filter) {
@@ -1397,6 +1425,24 @@ function layoutInstrumentPanel() {
     if (filter) ordered.push(filter);
   }
   if (matrix) { ordered.push(matrix); panel.append(matrix); }
+
+  const stacked = view.clientWidth < 1000;
+  const caption = view.querySelector('.panel-caption');
+  panel.classList.toggle('panel-stacked', stacked);
+  if (stacked) {
+    panel.style.zoom = panel.style.display = panel.style.minHeight = '';
+    if (caption) { caption.style.zoom = ''; caption.style.width = '100%'; }
+    for (const section of sections) {
+      for (const property of ['position','left','top','width','height','min-height','margin']) {
+        section.style.removeProperty(property);
+      }
+    }
+    return;
+  }
+  const scale = Math.min(1, view.clientWidth / 1560);
+  panel.style.zoom = String(scale);
+  if (caption) { caption.style.zoom = String(scale); caption.style.width = ''; }
+  panel.style.display = 'block';
 
   const style = getComputedStyle(panel);
   const leftPadding = parseFloat(style.paddingLeft);

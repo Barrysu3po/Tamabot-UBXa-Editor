@@ -1,0 +1,96 @@
+/* Sprite artwork from the supplied V2 panel resources. */
+#panel.instrument-panel {
+  background: url(wood_left.png) no-repeat left top / 18px 100%,
+    url(wood_right.png) no-repeat right top / 18px 100%,
+    linear-gradient(#06080b22, #06080b55), url(panel_texture.png) repeat #15191e;
+  padding: 14px 30px 18px;
+}
+
+#panel .instrument-brand {
+  background: url(blue_stripe.png) repeat-x left bottom / 160px 2px;
+  min-height: 60px;
+}
+
+#panel .instrument-readout {
+  display: grid;
+  gap: 2px;
+  width: min(230px, 100%);
+  margin-inline-start: auto;
+  border: 3px solid #111820;
+  border-radius: 4px;
+  padding: 7px 10px;
+  background: radial-gradient(ellipse at 38% 35%, #102e4c, #060d18 86%);
+  box-shadow: inset 0 0 9px #000b, 0 0 0 1px #52616a8f;
+  color: #b6eaff;
+  font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-shadow: 0 0 5px #50bfff99;
+}
+
+.instrument-readout span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instrument-readout span + span {
+  color: #8bd1ef;
+  font-size: 10px;
+}
+
+#panel.instrument-panel .dial {
+  border: 0;
+  background: url(knob_101_vertical.png) no-repeat center var(--frame-offset, 50%) / 100% 10100%;
+  border-radius: 50%;
+  box-shadow: 0 3px 4px #0006;
+}
+
+#panel.instrument-panel .dial::before,
+#panel.instrument-panel .dial::after { content: none; }
+
+#panel .control output { max-width: 100%; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+
+#panel .control[data-source="HW"] .dial {
+  box-shadow: 0 0 0 1px #83c9b9, 0 3px 4px #0006;
+}
+
+#panel button.panel-toggle {
+  width: 35px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: url(button_off.png) no-repeat center / contain;
+  box-shadow: 0 2px 6px #0008;
+}
+
+#panel button.panel-toggle[aria-pressed="true"] { background-image: url(button_on.png); }
+#panel button.panel-toggle[aria-pressed="mixed"] { opacity: .58; }
+#panel button.panel-toggle:disabled { opacity: .4; }
+#panel button.panel-toggle:active:not(:disabled) { transform: translateY(1px); }
+#panel button.panel-toggle:focus-visible { outline: 2px solid #9edbff; outline-offset: 3px; }
+
+#panel.instrument-panel.panel-stacked {
+  width: 100%;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  background-size: 10px 100%, 10px 100%, auto, auto;
+  padding: 10px 18px 14px;
+}
+
+#panel.panel-stacked .control-section { grid-column: span 1; }
+#panel.panel-stacked .control-section[data-group="Envolventes"],
+#panel.panel-stacked .control-section[data-group="Matriz de modulación · extendido"],
+#panel.panel-stacked .control-section[data-group="Ajustes globales · extendido"] { grid-column: 1 / -1; }
+#panel.panel-stacked .control-section[data-group="Ajustes globales · extendido"] .knobs { grid-template-columns: repeat(auto-fit, minmax(65px, 1fr)); }
+#panel.panel-stacked .matrix-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#panel.panel-stacked .instrument-brand { flex-wrap: wrap; }
+#panel.panel-stacked .brand-caption { display: none; }
+
+@media (max-width: 620px) {
+  #panel.instrument-panel.panel-stacked,
+  #panel.panel-stacked .matrix-slots,
+  #panel.panel-stacked .envelope-graphs { grid-template-columns: minmax(0, 1fr); }
+  #panel.panel-stacked .instrument-readout { margin-inline-start: 0; }
+}

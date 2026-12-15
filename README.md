@@ -57,3 +57,9 @@ Las pruebas no necesitan hardware y cubren decodificación NRPN, recepción sin 
 La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
 
 Referencias y capturas de protocolo: [revisión MIDI inicial](docs/revision-inicial.md), [retorno NRPN](docs/retorno-midi.md), [mediciones Atrophy](docs/atrophy.md) y [secuenciador](docs/secuenciador-interno.md).
+
+## Panel visual V2
+
+Los recursos del paquete aportado para el proyecto se integran en el panel continuo: cada potenciómetro usa 101 fotogramas, los parámetros binarios tienen un pulsador con LED y la pantalla muestra el control tocado o el último sonido leído. En pantallas estrechas los módulos se apilan para mantener los controles utilizables. Los deslizadores mantienen su acceso por teclado y los selectores de más de dos estados conservan sus menús.
+
+Se comprobó en Chrome a 420 y 1360 píxeles. Con MIDI simulado se verificó la actualización del fotograma al recibir un valor, el cambio de LED sin eco y la protección de los ajustes globales.
