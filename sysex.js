@@ -14,7 +14,7 @@ const PATCH_WORDS = {
 };
 
 function patchFileName(target) {
-  if (target === 'Globals') return target.padEnd(16);
+  if (target === 'Globals' || target === 'Current Program') return target.padEnd(16);
   if (target === 'Upper' || target === 'Lower') return (target + ' Patch').padEnd(16);
   if (target && Object.hasOwn(target, 'profile')) {
     if (!Number.isInteger(target.profile) || target.profile < 0 || target.profile > 7) throw new Error('Elige un perfil Atrophy de 0 a 7.');
@@ -127,9 +127,21 @@ function decodeUbxaGlobals(bytes, firmware) {
   return settings;
 }
 
+function decodeUbxaCurrentProgram(bytes, firmware) {
+  // Desktop 0.3.124: two complete patches followed by 14 program bytes.
+  if (bytes.length !== 1492 || firmware.join('.') !== '0.3.124') return null;
+  const upper = bytes.slice(0, 739);
+  const lower = bytes.slice(739, 1478);
+  return {
+    upper: decodeUbxaPatch(upper, firmware),
+    lower: decodeUbxaPatch(lower, firmware)
+  };
+}
+
 function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
   const expectedName = patchFileName(part);
   const globals = part === 'Globals';
+  const program = part === 'Current Program';
   const profile = typeof part === 'object' && Object.hasOwn(part, 'profile');
   let length;
   let previous;
@@ -146,6 +158,7 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
       frames.push(...message);
       const result = {firmware, byteLength:length, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
       if (globals) return {...result, globals:decodeUbxaGlobals(data, firmware)};
+      if (program) return {...result, program:decodeUbxaCurrentProgram(data, firmware)};
       const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
       const fields = profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware, filePrefix === UBXA_D_FILE);
       return {...result, ...fields, sections};
@@ -241,20 +254,28 @@ function splitUbxaSysexFrames(input) {
 }
 
 
-function decodeUbxaGlobalsFile(input) {
+function decodeUbxaSnapshotFile(input, type, invalidMessage) {
   const frames = splitUbxaSysexFrames(input);
   const last = frames.at(-1);
   if (frames.length < 3 || frames[0][10] !== 1 ||
       !frames.slice(0, -1).every((frame, i) =>
         UBXA_D_FILE.every((byte, offset) => frame[offset] === byte) && frame[10] === (i === 0 ? 1 : 2)) ||
       last.length !== 6 || last[1] !== 0x7e || last[3] !== 0x7b) {
-    throw new Error('Selecciona un volcado Globals completo del UB-Xa D.');
+    throw new Error(invalidMessage);
   }
-  const receive = createUbxaPatchReader('Globals');
+  const receive = createUbxaPatchReader(type);
   let result;
   for (const frame of frames) result = receive(frame);
-  if (!result) throw new Error('Selecciona un volcado Globals completo del UB-Xa D.');
+  if (!result) throw new Error(invalidMessage);
   return result;
+}
+
+function decodeUbxaGlobalsFile(input) {
+  return decodeUbxaSnapshotFile(input, 'Globals', 'Selecciona un volcado Globals completo del UB-Xa D.');
+}
+
+function decodeUbxaCurrentProgramFile(input) {
+  return decodeUbxaSnapshotFile(input, 'Current Program', 'Selecciona un volcado Current Program completo del UB-Xa D.');
 }
 
 function compareUbxaGlobalsFiles(before, after) {

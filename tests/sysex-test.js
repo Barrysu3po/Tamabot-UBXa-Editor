@@ -228,4 +228,43 @@ check(linkedExport.sections.atrophyValues[0] === 90 && linkedExport.sections.pan
   'el perfil y el panorama asociados sobreviven a la exportación SysEx');
 check(canAssociateUbxaAtrophy(original) && !canAssociateUbxaAtrophy(vxPatches[0]),
   'la asociación exige el mapa Desktop validado');
+function currentProgramFixture(firmware = [0,3,124]) {
+  const upper = original.bytes.slice(), lower = original.bytes.slice();
+  upper[54] = 4;
+  upper[55] = 0;
+  lower[54] = 8;
+  lower[55] = 0;
+  const bytes = [...upper, ...lower, ...Array(14).fill(99)];
+  const file = 'Current Program'.padEnd(16);
+  const frames = [[...UBXA_D_FILE,1,127,...UBXA_BIN,84,11,0,0,
+    ...Array.from(file, char => char.charCodeAt(0)),...firmware,247]];
+  for (let offset=0; offset<bytes.length; offset+=112) {
+    const payload = [];
+    for (let i=offset; i<Math.min(offset+112,bytes.length); i+=7) {
+      const group = bytes.slice(i,i+7);
+      payload.push(group.reduce((mask,value,bit) => mask | ((value >> 7) << bit),0));
+      payload.push(...group.map(value => value & 127));
+    }
+    const body = [frames.length-1,payload.length-1,...payload];
+    frames.push([...UBXA_D_FILE,2,...body,body.reduce((sum,value) => sum ^ value,0),247]);
+  }
+  frames.push([240,126,0,123,0,247]);
+  return frames;
+}
+const currentFrames = currentProgramFixture();
+const currentBytes = Uint8Array.from(currentFrames.flat());
+const programDump = decodeUbxaCurrentProgramFile(currentBytes);
+check(programDump.program.upper.values[640] === 1 && programDump.program.lower.values[640] === 2,
+  'lee los dos cutoff de partes distintas desde una sola captura');
+check(programDump.values === undefined && programDump.dump.every((value,i) => value === currentBytes[i]),
+  'el programa conserva el SysEx original y queda separado de los controles NRPN');
+check(decodeUbxaCurrentProgramFile(Uint8Array.from(currentProgramFixture([0,3,125]).flat())).program === null,
+  'un programa de firmware desconocido se conserva sin interpretar');
+const requestProgram = requestUbxaPatch('Current Program');
+check(requestProgram[10] === 3 && String.fromCharCode(...requestProgram.slice(16,-1)).trim() === 'Current Program',
+  'la petición de programa es una solicitud SysEx de lectura');
+let badProgram = false;
+currentFrames[2][13] ^= 1;
+try { decodeUbxaCurrentProgramFile(Uint8Array.from(currentFrames.flat())); } catch (_) { badProgram = true; }
+check(badProgram, 'rechaza un programa con un checksum incorrecto');
 print('Pruebas SysEx OK');

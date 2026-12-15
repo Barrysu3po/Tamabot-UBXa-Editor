@@ -10,6 +10,8 @@ let output;
 let transfer;
 let lastDump;
 let lastGlobalsDump;
+let currentProgramDump;
+let programImportRevision = 0;
 let confirmedMpe;
 let editedBytes;
 let dumpFirmware;
@@ -48,7 +50,7 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 
 function updateReadButtons(disabled = !input || !output || !!transfer) {
   disabled ||= readPending || !!bankScan;
-  for (const id of ['read-upper','read-lower','read-bank','read-atrophy','read-globals']) $(id).disabled = disabled;
+  for (const id of ['read-upper','read-lower','read-bank','read-atrophy','read-globals','read-program']) $(id).disabled = disabled;
   $('scan-bank').disabled = disabled || !!bankScan || !bankLibraryReady;
   $('cancel-bank-scan').disabled = !bankScan;
   $('audition-play').disabled = disabled || !!audition || !activeSequence;
@@ -345,6 +347,70 @@ $('download-edited').onclick = () => {
   catch (error) { $('dump-edit-status').textContent = error.message; }
 };
 
+function renderProgramComparison() {
+  const parts = currentProgramDump?.program;
+  if (!parts) return;
+  const differentOnly = $('program-differences-only').checked;
+  const rows = [];
+  for (const field of PARAMS) {
+    const upper = parts.upper.values[field.id];
+    const lower = parts.lower.values[field.id];
+    if (upper === undefined && lower === undefined) continue;
+    if (differentOnly && upper === lower) continue;
+    const label = value => field.options.find(([number]) => number === value)?.[1] ?? value ?? '—';
+    const row = document.createElement('tr');
+    const heading = document.createElement('th');
+    heading.scope = 'row';
+    heading.textContent = field.group + ' · ' + field.name;
+    row.append(heading);
+    for (const value of [upper, lower]) {
+      const cell = document.createElement('td');
+      cell.textContent = label(value);
+      row.append(cell);
+    }
+    rows.push(row);
+  }
+  $('program-table').tBodies[0].replaceChildren(...rows);
+  $('program-table').hidden = !rows.length;
+  $('program-no-differences').hidden = !!rows.length;
+}
+
+function showProgramDump(result) {
+  programImportRevision++;
+  currentProgramDump = result;
+  $('download-program').disabled = false;
+  const parts = result.program;
+  $('program-summary').hidden = !parts;
+  $('program-details').hidden = !parts;
+  if (parts) {
+    $('program-upper-name').textContent = parts.upper.name || '—';
+    $('program-lower-name').textContent = parts.lower.name || '—';
+    renderProgramComparison();
+  }
+  $('program-status').textContent = parts
+    ? 'Programa actual: captura disponible.'
+    : 'Volcado descargable. Mapa de programa sin confirmar para este firmware.';
+}
+$('program-differences-only').onchange = renderProgramComparison;
+$('download-program').onclick = () => {
+  if (currentProgramDump) downloadDump(currentProgramDump.dump, 'UB-Xa-D-Current-Program.syx');
+};
+$('import-program').onchange = async () => {
+  const field = $('import-program');
+  const file = field.files[0];
+  if (!file) return;
+  const revision = ++programImportRevision;
+  field.value = '';
+  try {
+    if (file.size > 32768) throw new Error('El archivo es demasiado grande para una copia de programa.');
+    const bytes = await file.arrayBuffer();
+    if (revision !== programImportRevision) return;
+    showProgramDump(decodeUbxaCurrentProgramFile(bytes));
+  } catch (error) {
+    if (revision === programImportRevision) $('program-status').textContent = error.message;
+  }
+};
+
 function updateMpeControls(busy = readPending || !!transfer || !!bankScan || !!audition) {
   const select = $('mpe-profile');
   select.disabled = busy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
@@ -620,6 +686,12 @@ async function receivePreset(data) {
       requestNextBankSlot(bankScan, pending.slot + 1);
       return;
     }
+    if (pending.label === 'Current Program') {
+      showProgramDump(patch);
+      log('RX SysEx · Current Program · ' + patch.byteLength + ' bytes');
+      endPresetRead('Lectura del programa actual completada.');
+      return;
+    }
     if (pending.label === 'Globals') {
       showGlobalsDump(patch, pending.expectedMpe);
       log('RX SysEx · Globals · ' + patch.byteLength + ' bytes');
@@ -685,6 +757,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
     if (scan) finishBankScan('Lectura detenida: ' + error.message + '. Los sonidos anteriores se conservaron.');
   }
 }
+$('read-program').onclick = () => readPatch('Current Program');
 $('read-globals').onclick = () => readPatch('Globals');
 $('read-upper').onclick = () => readPatch('Upper');
 $('read-lower').onclick = () => readPatch('Lower');

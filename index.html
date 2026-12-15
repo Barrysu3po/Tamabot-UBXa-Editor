@@ -45,10 +45,11 @@
 .globals-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,1fr);gap:5px 12px}.globals-values dd{margin:0;color:var(--text)}.globals-values dt{color:var(--muted)}
 .globals-compare{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .globals-compare summary{cursor:pointer;font-weight:650}.globals-compare .bar{margin-top:10px}
-#globals-differences{width:100%;margin-top:10px;border-collapse:collapse;text-align:left}
-#globals-differences th,#globals-differences td{padding:7px 8px;border-bottom:1px solid var(--line)}
+#globals-differences,#program-table{width:100%;margin-top:10px;border-collapse:collapse;text-align:left}
+#globals-differences th,#globals-differences td,#program-table th,#program-table td{padding:7px 8px;border-bottom:1px solid var(--line)}
 #globals-differences td:first-child,#globals-differences td:nth-last-child(-n+2){font-variant-numeric:tabular-nums}
 .mpe-settings{margin-top:14px}
+#program-details label{display:block;margin-top:8px}#program-table th[scope=row]{font-weight:500}
 </style>
 <main>
   <header>
@@ -87,6 +88,28 @@
     <div class="panel-caption"><span>PANEL DEL INSTRUMENTO</span><span>Disposición por secciones · controles directos y extendidos</span></div>
     <div id="panel" class="instrument-panel" aria-label="Panel de control con controles del sintetizador"><div class="instrument-brand"><span class="brand-mark">BEHRINGER</span><strong>UB-Xa D</strong><span class="brand-spec">16 VOICES · BI-TIMBRAL · ANALOGUE DESKTOP</span><span class="brand-led" aria-hidden="true"></span><span class="brand-caption">REMOTE MIDI PANEL</span></div></div>
     <div class="catalog-tools"><span>Mandos de preset, matriz de modulación y arpegiador. Los controles sin lectura aparecen como desconocidos.</span><label><input id="allow-global" type="checkbox"> Habilitar ajustes globales y de sistema</label></div><p class="hint panel-limit">El catálogo sigue la tabla NRPN del manual. Cutoff y resonancia se comprobaron en ambos sentidos; el retorno físico de portamento, detune y detune de voces fue confirmado por el usuario. En total, 46 parámetros se comprobaron por envío y lectura Upper. Los demás siguen pendientes de validación física. Activa los ajustes globales solo cuando quieras transmitir cambios de configuración.</p>
+
+    <section class="card" aria-labelledby="program-title">
+      <div class="section-heading"><h2 id="program-title">Programa actual</h2></div>
+      <div class="bar">
+        <button id="read-program" disabled>Leer programa actual</button>
+        <button id="download-program" disabled>Descargar programa SysEx</button>
+        <label class="field-label">Abrir copia de programa<input id="import-program" type="file" accept=".syx,application/octet-stream"></label>
+      </div>
+      <p class="hint" id="program-status" role="status">Lee el programa o abre un volcado Current Program para comparar Upper y Lower.</p>
+      <dl class="globals-values" id="program-summary" hidden>
+        <dt>Upper</dt><dd id="program-upper-name"></dd><dt>Lower</dt><dd id="program-lower-name"></dd>
+      </dl>
+      <details class="globals-compare" id="program-details" hidden>
+        <summary>Comparar parámetros Upper y Lower</summary>
+        <label><input id="program-differences-only" type="checkbox" checked> Solo diferencias</label>
+        <p class="hint" id="program-no-differences" hidden>Los parámetros reconocidos coinciden.</p>
+        <table id="program-table">
+          <thead><tr><th scope="col">Parámetro</th><th scope="col">Upper</th><th scope="col">Lower</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </details>
+    </section>
 
     <section class="card" aria-labelledby="globals-title">
       <div class="section-heading"><h2 id="globals-title">Copia de ajustes globales</h2></div>
@@ -202,11 +225,11 @@
 <script src="midi.js?v=nrpn-feedback-1"></script>
 <script src="editor-parameters.js?v=panel-hardware-1"></script>
 <script src="editor-midi.js"></script>
-<script src="sysex.js?v=atrophy-per-patch-1"></script>
+<script src="sysex.js?v=current-program-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=atrophy-per-patch-1"></script>
-<script src="editor.js?v=atrophy-per-patch-1"></script>
+<script src="i18n.js?v=current-program-1"></script>
+<script src="editor.js?v=current-program-1"></script>
 </html>
 <style>
 .control-section[data-group="Envolventes"]{grid-column:span 6}

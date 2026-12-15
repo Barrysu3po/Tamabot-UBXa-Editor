@@ -105,3 +105,9 @@ El registro del Exquis mostró mensajes de afinación, presión y timbre separad
 Antes y después de la prueba se leyeron Upper, Lower, Current Program y Globals. Las cuatro áreas coincidieron byte por byte al volver a Single en Double y, después, también al volver al modo normal. No se enviaron volcados ni órdenes de guardado de presets.
 
 Para reproducir la prueba, usa la ruta Exquis → MIDI Patchbay → UB-Xa D, pon el Exquis en MPE y usa un programa Split o Double con el perfil **Zonas**. Mantén dos notas de distinta altura e inclina lateralmente solo una. Suelta ambas y repite con varios pares para que al menos uno quede dentro de una misma zona MIDI.
+
+## Lectura y comparación del programa actual
+
+En **Panel → Programa actual**, pulsa **Leer programa actual** para obtener un solo volcado SysEx. La vista muestra los nombres de Upper y Lower y permite comparar sus parámetros reconocidos, con un filtro para ver solo las diferencias. **Descargar programa SysEx** conserva la respuesta completa. **Abrir copia de programa** permite revisarla sin conectar MIDI. La vista es de consulta y queda separada del sonido editable y de la biblioteca de bancos.
+
+Se cotejaron 13 capturas del Desktop con firmware 0.3.124 con sus lecturas individuales de Upper y Lower. En todas, los primeros 739 bytes coincidieron con Upper y los siguientes 739 con Lower, incluidos seis programas con partes distintas. Los 14 bytes finales se conservan en el archivo y quedan fuera de la interpretación del panel. Para otros firmware, si se valida el volcado, se ofrece la descarga sin interpretar las partes. La prueba en Chrome usó una captura física con un puerto MIDI simulado: se compararon ambas partes y se descargó y reabrió el archivo original sin cambios de sonido.
