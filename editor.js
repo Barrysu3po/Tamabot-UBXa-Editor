@@ -798,8 +798,8 @@ function show(id, value, source) {
   control.range.value = value ?? (control.type === 'enum' ? '' : Math.round((control.min + control.max) / 2));
   if (control.dial) {
     const ratio = (Number(control.range.value) - control.min) / Math.max(1, control.max - control.min);
-    const frame = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
-    control.dial.style.setProperty('--frame-offset', frame + '%');
+    const angle = -135 + Math.max(0, Math.min(1, ratio)) * 270;
+    control.dial.style.setProperty('--angle', angle + 'deg');
   }
   if (control.toggle) control.toggle.setAttribute('aria-pressed', value === null ? 'mixed' : String(value === 1));
   const label = control.toggle && control.options.find(([number]) => number === value)?.[1];
@@ -1339,6 +1339,21 @@ const ENVELOPE_SPECS = [
   {name:'Filtro', title:'Envolvente de filtro', ids:{attack:384,decay:385,sustain:386,release:387}},
   {name:'Amplificador', title:'Envolvente del amplificador', ids:{attack:388,decay:389,sustain:390,release:391}}
 ];
+// Horizontal distances represent relative knob values, not milliseconds.
+const ENVELOPE_GEOMETRY = {start:18, gate:236, end:302, peak:20, floor:124, attack:94, decay:94};
+
+function getEnvelopeCoordinates(values) {
+  const {start, gate, end, peak, floor, attack, decay} = ENVELOPE_GEOMETRY;
+  const attackX = start + attack * values.attack;
+  const decayX = attackX + decay * values.decay;
+  const sustainY = floor - (floor - peak) * values.sustain;
+  const releaseX = gate + (end - gate) * values.release;
+  // Separate colliding targets without adding a delay to the curve itself.
+  const height = sustainY - peak;
+  const decayHandleX = Math.max(decayX, attackX + Math.sqrt(Math.max(0, 14 ** 2 - height ** 2)));
+  return {attackX, decayX, sustainY, releaseX, decayHandleX, sustainX:(decayX + gate) / 2};
+}
+
 function buildEnvelopeGraphs() {
   const rack = document.createElement('div'); rack.className = 'envelope-graphs';
   for (const spec of ENVELOPE_SPECS) {
@@ -1351,10 +1366,22 @@ function buildEnvelopeGraphs() {
     const line=svgElement('path',{class:'envelope-line'}); svg.append(line); const handles={};
     for (const key of ['attack','decay','sustain','release']) {
       const circle=svgElement('circle',{class:'envelope-handle',r:6,tabindex:0,role:'slider','aria-valuemin':0,'aria-valuemax':16383,'data-stage':key});
-      circle.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();circle.setPointerCapture(event.pointerId);circle.dataset.pointer=String(event.pointerId);});
-      circle.addEventListener('pointermove',event=>{if(circle.dataset.pointer===String(event.pointerId))moveEnvelopeHandle(spec,key,event);});
-      const finish=event=>{if(circle.dataset.pointer===String(event.pointerId))delete circle.dataset.pointer;};
-      circle.addEventListener('pointerup',finish);circle.addEventListener('pointercancel',finish);circle.addEventListener('lostpointercapture',finish);
+      let drag;
+      circle.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || drag) return;
+        event.preventDefault();
+        circle.setPointerCapture(event.pointerId);
+        drag = {id:event.pointerId, x:event.clientX, y:event.clientY, value:Number(controls.get(spec.ids[key]).range.value)};
+      });
+      circle.addEventListener('pointermove', event => {
+        if (drag?.id === event.pointerId) moveEnvelopeHandle(spec, key, event, drag);
+      });
+      const finish = event => { if (drag?.id === event.pointerId) drag = undefined; };
+      circle.addEventListener('pointerup', event => {
+        if (drag?.id !== event.pointerId) return;
+        moveEnvelopeHandle(spec, key, event, drag);
+        finish(event);
+      });circle.addEventListener('pointercancel',finish);circle.addEventListener('lostpointercapture',finish);
       circle.addEventListener('keydown',event=>{const direction={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[event.key];if(!direction)return;event.preventDefault();const control=controls.get(spec.ids[key]);if(control)edit(spec.ids[key],Math.max(control.min,Math.min(control.max,Number(control.range.value)+direction*Math.max(1,Math.round((control.max-control.min)/100)))));});
       handles[key]=circle;svg.append(circle);
     }
@@ -1362,23 +1389,50 @@ function buildEnvelopeGraphs() {
   }
   return rack;
 }
-function moveEnvelopeHandle(spec,stage,event) {
-  const graph=envelopeGraphs.get(spec.name),rect=graph.svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
-  const x=(event.clientX-rect.left)*320/rect.width,y=(event.clientY-rect.top)*158/rect.height,geometry=envelopeCoordinates(spec);
-  const normalized=stage==='attack'?(x-55)/55:stage==='decay'?(x-geometry.attackX-28)/55:stage==='sustain'?(124-y)/95:(x-257)/48;
-  const id=spec.ids[stage],control=controls.get(id);if(!control)return;
-  edit(id,Math.max(control.min,Math.min(control.max,Math.round(control.min+Math.max(0,Math.min(1,normalized))*(control.max-control.min)))));
+function moveEnvelopeHandle(spec, stage, event, drag) {
+  const rect = envelopeGraphs.get(spec.name).svg.getBoundingClientRect();
+  const control = controls.get(spec.ids[stage]);
+  if (!rect.width || !rect.height || !control) return;
+  const {gate, end, peak, floor, attack, decay} = ENVELOPE_GEOMETRY;
+  const travel = {attack, decay, release:end - gate};
+  const delta = stage === 'sustain' ? (drag.y - event.clientY) * 158 / rect.height / (floor - peak)
+    : (event.clientX - drag.x) * 320 / rect.width / travel[stage];
+  const next = Math.round(drag.value + delta * (control.max - control.min));
+  edit(spec.ids[stage], Math.max(control.min, Math.min(control.max, next)));
 }
+
 function envelopeCoordinates(spec) {
-  const normalized=stage=>{const control=controls.get(spec.ids[stage]);if(!control)return .5;return Math.max(0,Math.min(1,(Number(control.range.value)-control.min)/Math.max(1,control.max-control.min)));};
-  const attackX=55+normalized('attack')*55,decayX=attackX+28+normalized('decay')*55,sustainY=124-normalized('sustain')*95,releaseX=257+normalized('release')*48;
-  return {attackX,decayX,sustainY,releaseX};
+  const values = {};
+  for (const [stage, id] of Object.entries(spec.ids)) {
+    const control = controls.get(id);
+    const normalized = control ? (Number(control.range.value) - control.min) / Math.max(1, control.max - control.min) : .5;
+    values[stage] = Math.max(0, Math.min(1, normalized));
+  }
+  return getEnvelopeCoordinates(values);
 }
+
 function updateEnvelopeGraphs() {
-  for(const {spec,card,line,handles,status} of envelopeGraphs.values()) {
-    const points=envelopeCoordinates(spec),known=Object.values(spec.ids).every(id=>controls.get(id)?.root.dataset.known==='true');card.dataset.known=String(known);status.textContent=known?'Leída':'Valores no leídos';
-    line.setAttribute('d','M18 124 L'+points.attackX+' 20 L'+points.decayX+' '+points.sustainY+' H236 L257 '+points.sustainY+' L'+points.releaseX+' 124');
-    for(const stage of Object.keys(handles)) {const control=controls.get(spec.ids[stage]),[x,y]=stage==='attack'?[points.attackX,20]:stage==='decay'?[points.decayX,points.sustainY]:stage==='sustain'?[218,points.sustainY]:[points.releaseX,124],handle=handles[stage];handle.setAttribute('cx',x);handle.setAttribute('cy',y);handle.setAttribute('aria-label',spec.title+' · '+stage+' · '+(control?.range.value??'—'));handle.setAttribute('aria-valuenow',control?.range.value??'0');handle.setAttribute('aria-valuetext',control?.range.value??'desconocido');handle.setAttribute('aria-valuemin',control?.min??'0');handle.setAttribute('aria-valuemax',control?.max??'16383');}
+  const {start, gate, peak, floor} = ENVELOPE_GEOMETRY;
+  for (const {spec, card, line, handles, status} of envelopeGraphs.values()) {
+    const points = envelopeCoordinates(spec);
+    const known = Object.values(spec.ids).every(id => controls.get(id)?.root.dataset.known === 'true');
+    card.dataset.known = String(known);
+    status.textContent = known ? 'Leída' : 'Valores no leídos';
+    const {attackX, decayX, sustainY, releaseX, decayHandleX, sustainX} = points;
+    line.setAttribute('d', `M${start} ${floor} L${attackX} ${peak} L${decayX} ${sustainY} H${gate} L${releaseX} ${floor}`);
+    const locations = {attack:[attackX,peak], decay:[decayHandleX,sustainY],
+      sustain:[sustainX,sustainY], release:[releaseX,floor]};
+    for (const [stage, handle] of Object.entries(handles)) {
+      const control = controls.get(spec.ids[stage]);
+      const [x,y] = locations[stage];
+      handle.setAttribute('cx', x);
+      handle.setAttribute('cy', y);
+      handle.setAttribute('aria-label', spec.title + ' · ' + stage);
+      handle.setAttribute('aria-valuenow', control?.range.value ?? '0');
+      handle.setAttribute('aria-valuetext', control?.root.dataset.known === 'true' ? control.range.value : '—');
+      handle.setAttribute('aria-valuemin', control?.min ?? '0');
+      handle.setAttribute('aria-valuemax', control?.max ?? '16383');
+    }
   }
 }
 const originalEnvelopeShow=show;

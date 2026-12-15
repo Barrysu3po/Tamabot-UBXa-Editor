@@ -56,4 +56,14 @@ const checkedRestore = new Function(validateSource + changesSource + `
   return calls;
 `)();
 check(JSON.stringify(checkedRestore) === '[[780,17]]', 'la instantánea restaura el selector visible sin enviar ajustes globales');
+const geometryStart = editorSource.indexOf('const ENVELOPE_GEOMETRY');
+const geometryEnd = editorSource.indexOf('function buildEnvelopeGraphs', geometryStart);
+const coordinates = new Function(editorSource.slice(geometryStart, geometryEnd) + 'return getEnvelopeCoordinates;')();
+const minimum = coordinates({attack:0, decay:0, sustain:1, release:0});
+check(minimum.attackX===18 && minimum.decayX===18 && minimum.releaseX===236,
+  'Attack y Decay mínimos empiezan en Note On; Release mínimo empieza en Note Off');
+check(minimum.decayHandleX>minimum.attackX, 'los controles coincidentes se separan sin añadir tiempo a la curva');
+const maximum = coordinates({attack:1, decay:1, sustain:0, release:1});
+check(maximum.attackX<maximum.decayX && maximum.decayX<236 && maximum.releaseX===302,
+  'las duraciones máximas quedan dentro del gráfico');
 print('Pruebas del editor MIDI OK');

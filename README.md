@@ -60,6 +60,8 @@ Referencias y capturas de protocolo: [revisión MIDI inicial](docs/revision-inic
 
 ## Panel visual V2
 
-Los recursos del paquete aportado para el proyecto se integran en el panel continuo: cada potenciómetro usa 101 fotogramas, los parámetros binarios tienen un pulsador con LED y la pantalla muestra el control tocado o el último sonido leído. En pantallas estrechas los módulos se apilan para mantener los controles utilizables. Los deslizadores mantienen su acceso por teclado y los selectores de más de dos estados conservan sus menús.
+Los recursos del paquete aportado para el proyecto se integran en el panel continuo: cada potenciómetro usa un solo puntero de valor, los parámetros binarios tienen un pulsador con LED y la pantalla muestra el control tocado o el último sonido leído. En pantallas estrechas los módulos se apilan para mantener los controles utilizables. Los deslizadores mantienen su acceso por teclado y los selectores de más de dos estados conservan sus menús.
 
-Se comprobó en Chrome a 420 y 1360 píxeles. Con MIDI simulado se verificó la actualización del fotograma al recibir un valor, el cambio de LED sin eco y la protección de los ajustes globales.
+Se comprobó en Chrome a 420 y 1360 píxeles. Con MIDI simulado se verificó la actualización del puntero al recibir un valor, el cambio de LED sin eco y la protección de los ajustes globales.
+
+En las gráficas ADSR, Attack y Decay tienen recorrido visual cero en su valor mínimo. Release empieza en Note Off. La curva representa valores relativos, sin estimar milisegundos del sintetizador.
