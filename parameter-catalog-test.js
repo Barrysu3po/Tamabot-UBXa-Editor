@@ -17,4 +17,11 @@ check(PARAMS.filter(({id}) => parameterValidation(id).evidence.includes('restaur
 check(PARAMS.filter(({id}) => parameterValidation(id).feedback === 'Confirmado').map(({id}) => id).join() === '0,2,3,640,641', 'cinco retornos documentados');
 check(PARAMS.filter(({id}) => parameterValidation(id).rangeNote).length === 8, 'aviso para los destinos de los ocho buses');
 check(parameterValidation(781).evidence.includes('bus 3') && parameterValidation(781).feedback === 'Pendiente', 'evidencia y retorno se distinguen en el bus 3');
+check(PARAMS.filter(({id}) => parameterValidation(id).evidence.includes('en el sonido activo')).length === 39, '39 NRPN nuevos validados');
+for (const id of [777,779,781,783,785,787,789,791]) {
+  check(canApplyLiveParameter(id,33) && !canApplyLiveParameter(id,34) &&
+    PARAMS.find(parameter => parameter.id === id).options.some(([value]) => value === 42),
+    'límite MIDI con preservación de copias para el destino ' + id);
+}
+check(canApplyLiveParameter(780,44), 'la fuente del bus conserva su rango');
 print('Pruebas del catálogo NRPN OK (' + PARAMS.length + ' parámetros)');

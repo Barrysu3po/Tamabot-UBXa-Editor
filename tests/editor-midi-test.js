@@ -1,4 +1,5 @@
 load('midi.js');
+load('editor-parameters.js');
 load('editor-midi.js');
 function check(condition, message) { if (!condition) throw new Error(message); }
 check(encodeUbxaProgramChange(0, 'A', 1).join() === '176,0,0,176,32,0,192,0', 'selecciona A001 por el canal 1');
@@ -48,9 +49,10 @@ const checkedRestore = new Function(validateSource + changesSource + `
   const calls = [];
   const controls = new Map([
     [780, {value:17, min:0, max:44, scope:'patch', type:'enum', options:[[17, 'LFO']]}],
+    [781, {value:0, min:0, max:42, scope:'patch', type:'enum', options:[[0, 'Vacío'], [42, 'Destino antiguo']]}],
     [1165, {value:0, min:0, max:2, scope:'global', type:'enum', options:[[2, 'Zonas']]}]
   ]);
-  const patches = [{name:'Ruta', values:validateValues({780:17,1165:2})}];
+  const patches = [{name:'Ruta', values:validateValues({780:17,781:42,1165:2})}];
   const allowGlobal = {checked:false}, undoStack = [], redoStack = [];
   const button = {};
   const $ = id => id === 'load' ? button : {value:'0'};
@@ -60,7 +62,7 @@ const checkedRestore = new Function(validateSource + changesSource + `
   button.onclick();
   return calls;
 `)();
-check(JSON.stringify(checkedRestore) === '[[780,17]]', 'la instantánea restaura el selector visible sin enviar ajustes globales');
+check(JSON.stringify(checkedRestore) === '[[780,17]]', 'la instantánea restaura el selector compatible y omite destinos fuera del rango de envío y ajustes globales');
 const geometryStart = editorSource.indexOf('const ENVELOPE_GEOMETRY');
 const geometryEnd = editorSource.indexOf('function buildEnvelopeGraphs', geometryStart);
 const coordinates = new Function(editorSource.slice(geometryStart, geometryEnd) + 'return getEnvelopeCoordinates;')();

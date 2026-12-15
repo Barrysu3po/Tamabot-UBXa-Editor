@@ -1056,6 +1056,10 @@ const midi = createEditorMidi({
 });
 
 function applyValue(id, value) {
+  if (value !== null && !canApplyLiveParameter(id, value)) {
+    if (!output) show(id, value, 'LIB');
+    return;
+  }
   if (bankScan) cancelBankScan();
   if (transfer) endPresetRead('Lectura cancelada al editar un parámetro.');
   show(id, value, 'WEB');
@@ -1237,7 +1241,11 @@ for (const parameter of displayParameters) {
   if (dial) { dial.className = 'dial'; dial.setAttribute('aria-hidden', 'true'); }
   if (type === 'enum') {
     range.add(new Option('—', ''));
-    for (const [value,labelText] of options) range.add(new Option(labelText, String(value)));
+    for (const [value,labelText] of options) {
+      const option = new Option(labelText, String(value));
+      option.disabled = !canApplyLiveParameter(id, value);
+      range.add(option);
+    }
     range.className = 'parameter-select';
   } else {
     range.type = 'range'; range.min = min; range.max = max; range.step = 1;
@@ -1245,6 +1253,7 @@ for (const parameter of displayParameters) {
   range.setAttribute('aria-label', group + ' ' + name);
   if (scope === 'global' || scope === 'patch+global') range.disabled = !allowGlobal.checked;
   if (scope === 'patch+global') range.title = 'El manual indica alcance global y de preset; requiere habilitar ajustes globales.';
+  if (isMatrixDestination(id)) range.title = 'Envío MIDI disponible para destinos 0–33.';
   label.append(range);
   if (toggle) {
     range.hidden = true;
@@ -1319,7 +1328,7 @@ function updateHistory() {
 function applyChanges(entries, key, resend = false) {
   const changes = entries.flatMap(([id, next]) => {
     const control = controls.get(id);
-    if (!control || ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked)) return [];
+    if (!control || (next !== null && !canApplyLiveParameter(id, next)) || ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked)) return [];
     const previous = control.value;
     if (previous !== next) return [{id, previous, next}];
     if (resend) applyValue(id, next);
@@ -1389,8 +1398,8 @@ $('randomize').onclick = () => {
   applyChanges(entries.map(([id, value]) => {
     const control = controls.get(id);
     if (control.type === 'enum') {
-      const choices = control.range.options.length - 1;
-      return [id, Math.floor(Math.random() * choices)];
+      const choices = control.options.filter(([value]) => canApplyLiveParameter(id, value));
+      return [id, choices[Math.floor(Math.random() * choices.length)][0]];
     }
     const delta = Math.round((Math.random() * 2 - 1) * Math.max(1,(control.max-control.min)*.12));
     return [id, Math.max(control.min, Math.min(control.max, value + delta))];
@@ -1468,8 +1477,11 @@ $('save').onclick = () => {
 $('load').onclick = () => {
   const patch = patches[Number($('patches').value)];
   if (!patch) return;
-  applyChanges(Object.entries(patch.values).map(([id, value]) => [Number(id), value]), undefined, true);
-  patchStatus('Aplicado al editor: ' + patch.name);
+  const entries = Object.entries(patch.values).map(([id, value]) => [Number(id), value]);
+  applyChanges(entries, undefined, true);
+  patchStatus(entries.some(([id, value]) => !canApplyLiveParameter(id, value))
+    ? 'Se omitieron los destinos de matriz superiores a 33 al aplicar el sonido.'
+    : 'Aplicado al editor: ' + patch.name);
 };
 $('export').onclick = () => {
   const patch = patches[Number($('patches').value)];

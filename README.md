@@ -63,14 +63,14 @@ Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior 
 
 ## Validación por control
 
-Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. En la matriz, los destinos 34–42 siguen identificados como pendientes. Los efectos de Atrophy se indican junto a cada campo. [Catálogo y evidencias](catalogo-nrpn.md).
+Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. Una segunda sesión verificó el envío y la restauración de 39 controles adicionales en el sonido activo. El envío MIDI de destinos de matriz se limita a 0–33 en el editor para el firmware comprobado. Los efectos de Atrophy se indican junto a cada campo. [Catálogo y evidencias](catalogo-nrpn.md).
 
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.
 - Validar el retorno físico de los otros 43 parámetros entre los 46 comprobados por envío NRPN y lectura de Upper. El resto del catálogo y los rangos que aún requieren validación se documentan en [parámetros Upper](docs/parametros-upper.md) y [catálogo NRPN](catalogo-nrpn.md).
 - Comprobar los efectos acústicos pendientes de Atrophy y revisar la traducción de las demás opciones enumeradas del Panel. Los nombres de presets se conservan al cambiar de idioma.
-- Resolver la discrepancia del manual de la matriz. La tabla indica destinos 0–33, pero enumera opciones hasta 42.
+- Verificar los parámetros extendidos cuyo valor inicial y restauración aún no se pueden comprobar con fiabilidad.
 
 La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
 

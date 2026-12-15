@@ -111,3 +111,25 @@ Para reproducir la prueba, usa la ruta Exquis → MIDI Patchbay → UB-Xa D, pon
 En **Panel → Programa actual**, pulsa **Leer programa actual** para obtener un solo volcado SysEx. La vista muestra los nombres de Upper y Lower y permite comparar sus parámetros reconocidos, con un filtro para ver solo las diferencias. **Descargar programa SysEx** conserva la respuesta completa. **Abrir copia de programa** permite revisarla sin conectar MIDI. La vista es de consulta y queda separada del sonido editable y de la biblioteca de bancos.
 
 Se cotejaron 13 capturas del Desktop con firmware 0.3.124 con sus lecturas individuales de Upper y Lower. En todas, los primeros 739 bytes coincidieron con Upper y los siguientes 739 con Lower, incluidos seis programas con partes distintas. Los 14 bytes finales se conservan en el archivo y quedan fuera de la interpretación del panel. Para otros firmware, si se valida el volcado, se ofrece la descarga sin interpretar las partes. La prueba en Chrome usó una captura física con un puerto MIDI simulado: se compararon ambas partes y se descargó y reabrió el archivo original sin cambios de sonido.
+
+
+## Controles extendidos en el sonido activo (15 de diciembre de 2026)
+
+Se usó exclusivamente el sonido activo del UB-Xa D Desktop con firmware 0.3.124. Dos lecturas consecutivas por USB MIDI, canal 1, coincidieron en Upper (739 bytes), Lower (739), Current Program (1492) y Globals (65). Para cada prueba se envió un solo NRPN, se leyeron las cuatro áreas y se restauró el valor inicial antes de pasar al siguiente. Todas las restauraciones coincidieron byte por byte con la referencia en las cuatro áreas. Solo se enviaron NRPN al sonido activo y solicitudes de lectura SysEx.
+
+| Grupo | NRPN que aceptaron el valor de prueba |
+| --- | --- |
+| Control | 7 |
+| Envolventes | 397, 398 |
+| Osciladores | 516–520, 525, 526, 533–537 |
+| Filtro | 644, 657, 664 |
+| Matriz | 776–779, 782–791 |
+| Arpegiador | 1024–1030 |
+
+Los 39 controles aceptaron los valores probados. En particular, ambos osciladores aceptaron **Triángulo** (2). Las pruebas confirman envío y lectura del sonido activo. El retorno desde los mandos físicos y los efectos acústicos requieren sus propias pruebas.
+
+### Límite de destinos de la matriz
+
+En el bus 3 se enviaron por separado los valores 34 a 42. El firmware devolvió 33 en cada caso. En los otros siete buses se comprobó que 33 se aceptaba y que 34 y 42 devolvían 33. Se restauró el destino inicial tras cada prueba. El editor limita las nuevas selecciones y el envío MIDI al rango 0–33. Conserva los valores 34–42 al leer y exportar archivos existentes.
+
+Los parámetros sin lectura inicial fiable y los ajustes de alcance global que aún requieren confirmación quedaron fuera de los envíos.

@@ -24,7 +24,7 @@ for(let bus=0;bus<8;bus++){
   add('Matriz de modulación',base,`Bus ${bus+1} · cantidad`,0,16383,'patch','signed');
   add('Matriz de modulación',776+bus*2,`Bus ${bus+1} · fuente`,0,44,'patch','enum',enumOptions(sources));
   // El manual contradice el rango 0–33 con una enumeración explícita que llega a 42.
-  // Se conservan las 43 opciones enumeradas, señalando la discrepancia en la documentación.
+  // Se conservan las 43 opciones para leer y exportar copias existentes.
   add('Matriz de modulación',777+bus*2,`Bus ${bus+1} · destino`,0,42,'patch','enum',enumOptions(destinations));
 }
 rows('Arpegiador',[[1024,'Activado',0,1,'enum',enumOptions(['No','Sí'])],[1025,'Modo',0,11,'enum',enumOptions(['Arriba','Abajo','Inclusivo','Exclusivo','Aleatorio','Orden','Arriba ×2','Abajo ×2','Arriba ×3','Abajo ×3','Arriba ×2/×3','Abajo ×2/×3'])],[1026,'Retención',0,1,'enum',enumOptions(['No','Sí'])],[1027,'División',0,6,'enum',enumOptions(['1/4','1/8','1/16','1/32','1/4 tresillo','1/8 tresillo','1/16 tresillo'])],[1028,'Gate',0,99],[1029,'Sincronía',0,1,'enum',enumOptions(['Global','Retrigger'])],[1030,'Octavas',1,6],[1031,'Swing',0,10],[1032,'Repetición',0,10]]);
@@ -37,14 +37,29 @@ rows('Ajustes globales',[[267,'Trim LFO',0,255,'patch+global'],[268,'Opciones de
 const UPPER_TEST_RANGES = [[0, 6], [128, 128], [256, 266], [384, 396], [512, 515], [642, 643], [768, 775]];
 const PHYSICAL_RETURN_TESTED = new Set([0, 2, 3, 640, 641]);
 
+const ACTIVE_PRESET_TESTED = new Set([
+  7, 397, 398, 516, 517, 518, 519, 520, 525, 526, 533, 534, 535, 536, 537,
+  644, 657, 664, 776, 777, 778, 779, 782, 783, 784, 785, 786, 787, 788,
+  789, 790, 791, 1024, 1025, 1026, 1027, 1028, 1029, 1030
+]);
+
+function isMatrixDestination(id) {
+  return id >= 777 && id <= 791 && id % 2 === 1;
+}
+
+// Verified on the Desktop with firmware 0.3.124. Keep the full file range above.
+function canApplyLiveParameter(id, value) {
+  return !isMatrixDestination(id) || value <= 33;
+}
+
 function parameterValidation(id) {
   let evidence = 'Documentado en el manual';
   if (UPPER_TEST_RANGES.some(([first, last]) => id >= first && id <= last)) {
     evidence = 'Envío NRPN y restauración en Upper comprobados';
   } else if (id === 640 || id === 641) {
     evidence = 'Envío MIDI comprobado';
-  } else if (id === 518) {
-    evidence = 'Lectura Upper comprobada para Pulso y Sierra';
+  } else if (ACTIVE_PRESET_TESTED.has(id)) {
+    evidence = 'Envío y restauración en el sonido activo comprobados';
   } else if (id === 780 || id === 781) {
     evidence = 'Envío NRPN y restauración comprobados en el bus 3';
   } else if (id === 1165) {
@@ -53,6 +68,6 @@ function parameterValidation(id) {
   return {
     evidence,
     feedback: PHYSICAL_RETURN_TESTED.has(id) ? 'Confirmado' : id === 1165 ? 'Menú físico comprobado por lectura SysEx' : 'Pendiente',
-    rangeNote: id >= 777 && id <= 791 && id % 2 === 1 ? 'Destinos 34–42 pendientes de confirmar' : ''
+    rangeNote: isMatrixDestination(id) ? 'En firmware 0.3.124, los destinos 34–42 se convierten en 33 al enviarlos por MIDI.' : ''
   };
 }
