@@ -45,6 +45,12 @@ git diff --check
 
 Las pruebas no necesitan hardware y cubren decodificación NRPN, recepción sin eco, SysEx, secuencias, Atrophy y escucha MIDI simulada. Las pruebas físicas registradas están descritas en `docs/` y no se infieren de estas pruebas automatizadas.
 
+## Navegar por la biblioteca SysEx
+
+En **Biblioteca**, los bancos A–D muestran las 128 posiciones y cuántas tienen copia local. Busca por nombre o posición en todos los bancos. Al seleccionar un sonido, puedes elegir entre sus copias, cambiar el nombre local, abrirlo o exportarlo. **Archivos y copias** reúne la importación SysEx y las copias JSON. Las instantáneas NRPN se abren por separado debajo de los bancos.
+
+La cuadrícula se verificó en Chrome con un perfil temporal y datos de prueba en las 512 posiciones, incluida una segunda copia en una posición. Se comprobó la búsqueda entre bancos, el renombrado persistente, el cambio de idioma y la apertura local.
+
 ## Pendiente
 
 - Validar el retorno de los mandos físicos y los demás NRPN; los 21 comprobados por envío y lectura Upper están detallados en [docs/parametros-upper.md](docs/parametros-upper.md).

@@ -579,6 +579,12 @@ async function refreshBankLibrary(selectId) {
   try {
     bankLibraryRecords = await UbxaSoundLibrary.getAll();
     bankLibraryReady = true;
+    const requested = selectId && bankLibraryRecords.find(patch => patch.id === selectId);
+    if (requested && requested.bank !== $('library-bank').value) {
+      $('library-bank').value = requested.bank;
+      $('sysex-search').value = '';
+      bankSlots.scrollTop = 0;
+    }
     renderBankLibraryRecords(selectId);
     refreshAtrophyTargets();
     return bankLibraryRecords;
@@ -590,29 +596,149 @@ async function refreshBankLibrary(selectId) {
   }
 }
 
-function renderBankLibraryRecords(selectId) {
-    const select = $('sysex-patches');
-    const query = $('sysex-search').value.trim().toLocaleLowerCase();
-    const visible = bankLibraryRecords.filter(patch => !query ||
-      (patch.bank + String(patch.slot).padStart(3, '0') + ' ' + patch.name + ' ' + patch.presetName).toLocaleLowerCase().includes(query));
-    select.replaceChildren(new Option(visible.length ? '— Selecciona un sonido —' : bankLibraryRecords.length ? 'No hay coincidencias' : 'Biblioteca SysEx vacía', ''));
-    for (const patch of visible) {
-      select.add(new Option(patch.bank + String(patch.slot).padStart(3, '0') + ' · ' + patch.name, patch.id));
-    }
-    if (selectId && visible.some(patch => patch.id === selectId)) select.value = selectId;
-    updateBankLibraryButtons();
-}
-
+const bankButtons = [...document.querySelectorAll('[data-library-bank]')];
+const bankSlots = $('bank-slots');
+const bankCopySelect = $('sysex-patches');
 let bankLibraryRecords = [];
 let bankLibraryReady = false;
+
+function bankPosition(bank, slot) {
+  return bank + String(slot).padStart(3, '0');
+}
+
+function renderBankLibraryRecords(selectId = bankCopySelect.value) {
+  const bank = $('library-bank').value;
+  const query = $('sysex-search').value.trim().toLocaleLowerCase();
+  const byBank = new Map(bankButtons.map(button => [button.dataset.libraryBank, new Map()]));
+  for (const patch of bankLibraryRecords) {
+    const slots = byBank.get(patch.bank);
+    if (!slots) continue;
+    if (!slots.has(patch.slot)) slots.set(patch.slot, []);
+    slots.get(patch.slot).push(patch);
+  }
+  for (const button of bankButtons) {
+    const name = button.dataset.libraryBank;
+    button.setAttribute('aria-pressed', String(name === bank));
+    button.querySelector('span').textContent = byBank.get(name).size + ' / 128';
+  }
+  $('bank-current').textContent = bank;
+  $('bank-catalog-title').firstElementChild.textContent = query ? 'Resultados' : 'Banco';
+  $('bank-current').hidden = Boolean(query);
+  bankSlots.toggleAttribute('data-searching', Boolean(query));
+
+  const entries = [];
+  if (query) {
+    for (const [letter, slots] of byBank) {
+      for (const [slot, copies] of slots) {
+        const match = copies.find(patch =>
+          [bankPosition(letter, slot), patch.name, patch.presetName].join(' ').toLocaleLowerCase().includes(query));
+        if (match) entries.push({bank:letter, slot, copies, match});
+      }
+    }
+  } else {
+    for (let slot = 1; slot <= 128; slot++) entries.push({bank, slot, copies:byBank.get(bank).get(slot) || []});
+  }
+  $('bank-search-empty').hidden = !query || entries.length > 0;
+  const fragment = document.createDocumentFragment();
+  for (const entry of entries) {
+    const {bank, slot, copies, match} = entry;
+    const position = bankPosition(bank, slot);
+    const button = document.createElement('button');
+    const code = document.createElement('span');
+    const name = document.createElement('span');
+    button.type = 'button';
+    button.className = 'bank-slot';
+    button.dataset.position = position;
+    button.disabled = !copies.length;
+    button.setAttribute('aria-pressed', 'false');
+    code.className = 'bank-slot-code';
+    code.textContent = position;
+    name.className = 'bank-slot-name';
+    const displayed = match || copies[0];
+    name.textContent = displayed?.name || 'Sin copia';
+    if (displayed) {
+      name.translate = false;
+      name.title = displayed.name;
+      button.addEventListener('click', () => showBankCopies(copies, displayed.id));
+    }
+    button.append(code, name);
+    if (copies.length > 1) {
+      const count = document.createElement('small');
+      count.textContent = '+' + (copies.length - 1);
+      button.append(count);
+    }
+    fragment.append(button);
+  }
+  bankSlots.replaceChildren(fragment);
+  const selected = entries.find(entry => entry.copies.some(patch => patch.id === selectId));
+  showBankCopies(selected?.copies || [], selectId);
+}
+
+function showBankCopies(copies, selectId) {
+  bankCopySelect.replaceChildren(...copies.map(patch => new Option(patch.name, patch.id)));
+  if (copies.some(patch => patch.id === selectId)) bankCopySelect.value = selectId;
+  $('bank-copy-field').hidden = copies.length < 2;
+  updateBankLibraryButtons();
+}
+
 function updateBankLibraryButtons() {
-  const selected = bankLibraryRecords.find(patch => patch.id === $('sysex-patches').value);
+  const selected = selectedSysExPatch();
+  const position = selected ? bankPosition(selected.bank, selected.slot) : '';
+  $('bank-detail-empty').hidden = Boolean(selected);
+  $('bank-detail-fields').hidden = !selected;
+  $('bank-selected-position').textContent = position;
+  $('bank-original-name').textContent = selected?.presetName || selected?.name || '';
+  $('bank-firmware').textContent = selected?.firmware?.join('.') || '';
   for (const id of ['rename-sysex','open-sysex','export-sysex','delete-sysex']) $(id).disabled = !selected;
   $('export-library').disabled = bankLibraryRecords.length === 0;
-  if (selected && document.activeElement !== $('sysex-name')) $('sysex-name').value = selected.name;
+  if (document.activeElement !== $('sysex-name')) $('sysex-name').value = selected?.name || '';
+  const available = [...bankSlots.children].filter(button => !button.disabled);
+  const current = available.find(button => button.dataset.position === position);
+  for (const button of available) {
+    button.tabIndex = button === (current || available[0]) ? 0 : -1;
+    button.setAttribute('aria-pressed', String(button === current));
+  }
 }
-$('sysex-patches').onchange = updateBankLibraryButtons;
-$('sysex-search').oninput = () => renderBankLibraryRecords($('sysex-patches').value);
+
+bankSlots.onkeydown = event => {
+  const tiles = [...bankSlots.children];
+  const index = tiles.indexOf(event.target);
+  if (index < 0) return;
+  const style = getComputedStyle(bankSlots);
+  const columns = Number(style.getPropertyValue('--slot-columns'));
+  const searching = bankSlots.hasAttribute('data-searching');
+  const offsets = searching
+    ? {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns}
+    : {ArrowLeft:-128 / columns, ArrowRight:128 / columns, ArrowUp:-1, ArrowDown:1};
+  const offset = offsets[event.key];
+  let next;
+  if (event.key === 'Home') next = tiles.find(tile => !tile.disabled);
+  else if (event.key === 'End') next = tiles.findLast(tile => !tile.disabled);
+  else if (offset) {
+    for (let cursor = index + offset; tiles[cursor]; cursor += offset) {
+      if (!tiles[cursor].disabled) { next = tiles[cursor]; break; }
+    }
+  } else return;
+  event.preventDefault();
+  if (next) {
+    for (const tile of tiles) tile.tabIndex = tile === next ? 0 : -1;
+    next.focus();
+  }
+};
+
+for (const button of bankButtons) {
+  button.onclick = () => {
+    $('library-bank').value = button.dataset.libraryBank;
+    $('sysex-search').value = '';
+    bankSlots.scrollTop = 0;
+    renderBankLibraryRecords();
+  };
+}
+bankCopySelect.onchange = updateBankLibraryButtons;
+$('sysex-search').oninput = () => {
+  bankSlots.scrollTop = 0;
+  renderBankLibraryRecords();
+};
 
 function finishBankScan(message) {
   if (!bankScan) return;
@@ -1271,8 +1397,9 @@ $('import-sysex').onchange = async () => {
       const decoded = decodeUbxaSysexFile(new Uint8Array(await file.arrayBuffer()));
       imported.push(...decoded);
     }
-    for (const patch of imported) await storeBankPatch(patch, patch.bank, patch.slot, {preserveExisting:true});
-    await refreshBankLibrary(imported.at(-1).bank + '-' + String(imported.at(-1).slot).padStart(3, '0'));
+    let lastSaved;
+    for (const patch of imported) lastSaved = await storeBankPatch(patch, patch.bank, patch.slot, {preserveExisting:true});
+    await refreshBankLibrary(lastSaved?.id);
     $('sysex-library-status').textContent = 'Importados ' + imported.length + ' sonidos SysEx completos. Si una ubicación ya tenía otro volcado, se guardó una segunda copia.';
   } catch (error) { $('sysex-library-status').textContent = 'No se importó el archivo: ' + error.message; }
   finally { $('import-sysex').value = ''; }
@@ -1323,9 +1450,9 @@ $('import-library').onchange = async () => {
       decoded[0].name = typeof item.name === 'string' && item.name.trim() ? item.name.trim().slice(0,80) : decoded[0].name;
       imported.push(decoded[0]);
     }
-    for (const patch of imported) await storeBankPatch(patch, patch.bank, patch.slot, {preserveExisting:true});
-    const last = imported.at(-1);
-    await refreshBankLibrary(last ? last.bank + '-' + String(last.slot).padStart(3, '0') : undefined);
+    let lastSaved;
+    for (const patch of imported) lastSaved = await storeBankPatch(patch, patch.bank, patch.slot, {preserveExisting:true});
+    await refreshBankLibrary(lastSaved?.id);
     $('sysex-library-status').textContent = 'Restaurados ' + imported.length + ' sonidos. Los volcados diferentes de una misma ubicación se conservaron como copias separadas.';
   } catch (error) { $('sysex-library-status').textContent = 'No se restauró la copia: ' + error.message; }
   finally { $('import-library').value = ''; }

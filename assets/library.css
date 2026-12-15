@@ -1,0 +1,102 @@
+.bank-browser {
+  display: grid;
+  grid-template-columns: minmax(130px, .7fr) minmax(0, 4fr) minmax(175px, .9fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.bank-tools, .bank-catalog, .bank-detail {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--well);
+}
+
+.bank-tools h3, .bank-detail h3 { margin-bottom: 8px; }
+.bank-nav, .bank-scan, #bank-detail-fields { display: grid; gap: 6px; }
+.bank-nav button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.bank-nav button span { color: var(--muted); font: 11px ui-monospace, monospace; }
+.bank-nav button[aria-pressed="true"], .bank-slot[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: #294361;
+}
+.bank-scan, .bank-files { margin-top: 12px; }
+.bank-scan progress { width: 100%; accent-color: var(--blue); }
+.bank-files summary, .bank-snapshots summary { cursor: pointer; font-weight: 650; }
+.bank-files label, .bank-files button, .bank-snapshots .library-grid { margin-top: 10px; }
+.bank-files input, .bank-files button, .bank-detail input, .bank-detail select { width: 100%; min-width: 0; }
+
+.bank-catalog-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.bank-catalog-header h3 { margin: 0 auto 0 0; }
+.bank-catalog-header input { flex: 1 1 130px; max-width: 240px; min-width: 0; }
+#sysex-search {
+  min-height: 34px;
+  background: #242f40;
+  color: var(--text);
+  border: 1px solid #4b617c;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.bank-slots {
+  --slot-columns: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--slot-columns), minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-template-rows: repeat(calc(128 / var(--slot-columns)), minmax(30px, auto));
+  gap: 3px;
+  max-height: min(66vh, 650px);
+  overflow: auto;
+  padding: 3px;
+}
+
+.bank-slots[data-searching] {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  grid-auto-rows: minmax(30px, auto);
+}
+
+.bank-slot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 30px;
+  gap: 5px;
+  padding: 3px 4px;
+  text-align: left;
+  background: #192535;
+  border-color: #35475d;
+  font-size: 11px;
+}
+.bank-slot-code { color: #a4d5ff; font: 11px ui-monospace, monospace; }
+.bank-slot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bank-slot:disabled { opacity: .7; background: transparent; }
+.bank-preset-heading { display: grid; gap: 3px; overflow-wrap: anywhere; }
+#bank-firmware { margin-bottom: 4px; }
+
+@media (max-width: 1090px) {
+  .bank-slots { --slot-columns: 2; }
+}
+@media (max-width: 760px) {
+  .bank-browser { grid-template-columns: minmax(0, 1fr); }
+  .bank-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bank-nav button { flex-direction: column; gap: 2px; padding: 5px; }
+  .bank-scan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bank-scan > :is(label, progress) { grid-column: 1 / -1; }
+  .bank-slots { max-height: min(46vh, 380px); }
+  #sysex-library-card > .section-heading { align-items: start; flex-direction: column; gap: 4px; }
+}

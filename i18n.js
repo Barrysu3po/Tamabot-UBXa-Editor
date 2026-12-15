@@ -60,6 +60,9 @@ const UI_EN = new Map(Object.entries({
   'Biblioteca local':'Local library','Guardada en este navegador':'Saved in this browser','Nombre del sonido':'Sound name','Guardar valores NRPN':'Save NRPN values','Sonido guardado':'Saved sound','Aplicar al sonido activo':'Apply to active sound','Exportar JSON':'Export JSON','Importar archivo JSON':'Import JSON file','Estas instantáneas solo guardan parámetros NRPN conocidos. Aplicarlas transmite cambios al sonido activo si hay salida.':'These snapshots store known NRPN parameters only. Applying them transmits changes to the active sound when an output is selected.',
   'Banco SysEx · biblioteca completa':'SysEx bank · full library','Copias locales, sin escritura al sintetizador':'Local copies · no writes to the synthesizer','Banco a leer':'Bank to read','Progreso de lectura ·':'Read progress ·','Leer banco completo':'Read full bank','Cancelar':'Cancel','Volver a leer también las posiciones guardadas':'Read saved slots again too','El editor solicita cada posición por SysEx y guarda su copia local al recibirla. No selecciona ni escribe programas. Si cancelas, los sonidos ya leídos permanecen en la biblioteca; al reanudar, las posiciones guardadas se omiten, salvo que marques la opción de actualización.':'The editor requests each slot over SysEx and saves a local copy when received. It does not select or write programs. If cancelled, sounds already read remain in the library; resuming skips saved slots unless you select the refresh option.',
   'Buscar':'Search','Nombre o ubicación':'Name or location','Sonido SysEx guardado':'Saved SysEx sound','Biblioteca SysEx vacía':'SysEx library is empty','Renombrar':'Rename','Abrir en editor':'Open in editor','Exportar .syx':'Export .syx','Eliminar copia local':'Delete local copy','Importar uno o varios sonidos .syx':'Import one or more .syx sounds','Exportar biblioteca completa (.json)':'Export full library (.json)','Restaurar biblioteca (.json)':'Restore library (.json)','Los volcados completos incluyen parámetros extendidos, secuencias y datos Atrophy reconocidos.':'Full dumps include recognized extended parameters, sequences, and Atrophy data.',
+  'Biblioteca SysEx':'SysEx library','Bancos':'Banks','Archivos y copias':'Files and backups','Buscar en todos los bancos':'Search all banks',
+  'Copia seleccionada':'Selected copy','Selecciona un sonido guardado.':'Select a saved sound.','Copias en esta posición':'Copies in this slot',
+  'Resultados':'Results','Sin copia':'No copy','Instantáneas NRPN':'NRPN snapshots','No hay coincidencias':'No matches','Nombre local':'Local name',
   'Sobre las instantáneas NRPN':'About NRPN snapshots','Esta lista conserva solo los parámetros conocidos. Para almacenar presets SysEx completos, usa la biblioteca de bancos de arriba; sus copias permanecen en este navegador hasta que las exportes.':'This list stores known parameters only. To store complete SysEx presets, use the bank library above; copies remain in this browser until exported.',
   'Monitor MIDI':'MIDI monitor','RX actualiza los mandos sin eco · TX indica mensajes del editor':'RX updates controls without echo · TX shows editor messages','Usa Chrome o Edge en HTTPS o localhost. En USB activa Surface NRPN y NRPN Tx/Rx en USB Control. Selecciona la entrada, salida y canal correspondientes.':'Use Chrome or Edge over HTTPS or localhost. Over USB, enable Surface NRPN and NRPN Tx/Rx in USB Control. Select the matching input, output, and channel.',
   'Sin conexión. No se envían valores al abrir. Los controles desconocidos aparecen atenuados.':'Disconnected. No values are sent on startup. Unknown controls are dimmed.','Desktop · USB / DIN MIDI':'Desktop · USB / DIN MIDI',
@@ -133,7 +136,7 @@ function translateTree(root=document) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
   while ((node=walker.nextNode())) {
-    if (node.parentElement?.closest('style, script')) continue;
+    if (node.parentElement?.closest('style, script, [translate="no"]')) continue;
     if (!originalText.has(node)) originalText.set(node,node.nodeValue);
     const source=originalText.get(node).trim();
     if (!source) continue;
@@ -141,7 +144,7 @@ function translateTree(root=document) {
     if (translated !== source) node.nodeValue=node.nodeValue.replace(source,translated);
   }
   const elements = root.nodeType === Node.ELEMENT_NODE ? [root,...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
-  for (const element of elements) for (const attr of ['aria-label','placeholder','title']) {
+  for (const element of elements.filter(element => !element.closest('[translate="no"]'))) for (const attr of ['aria-label','placeholder','title']) {
     if (!element.hasAttribute(attr)) continue;
     let attrs=originalAttrs.get(element); if (!attrs) originalAttrs.set(element,attrs={});
     if (!(attr in attrs)) attrs[attr]=element.getAttribute(attr);
