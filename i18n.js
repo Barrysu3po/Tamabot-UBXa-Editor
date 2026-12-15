@@ -133,6 +133,7 @@ function translateTree(root=document) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node;
   while ((node=walker.nextNode())) {
+    if (node.parentElement?.closest('style, script')) continue;
     if (!originalText.has(node)) originalText.set(node,node.nodeValue);
     const source=originalText.get(node).trim();
     if (!source) continue;

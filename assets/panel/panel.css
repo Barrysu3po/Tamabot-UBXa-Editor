@@ -66,6 +66,29 @@
   grid-row: 3;
 }
 
+#panel .control {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#panel .control-label,
+#panel .control-label > span {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#panel .parameter-select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+#panel .envelope-graph-card h3 {
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  overflow-wrap: anywhere;
+}
+
 #panel .instrument-brand {
   background: url(blue_stripe.png) repeat-x left bottom / 160px 2px;
   display: grid;
@@ -107,6 +130,9 @@
 }
 
 #panel.instrument-panel .dial {
+  width: min(51px, 100%);
+  height: auto;
+  aspect-ratio: 1;
   border: 0;
   border-radius: 50%;
   background: radial-gradient(circle at 47% 25%, #777c7d, #303537 36%, #111416 64%, #25282a 77%);
