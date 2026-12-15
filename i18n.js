@@ -37,6 +37,36 @@ const UI_EN = new Map(Object.entries({
   'Perfil original recuperado en la copia local.':'Original profile restored in the local copy.',
   'Perfil Atrophy asociado no válido.':'Invalid linked Atrophy profile.',
   'La copia del sonido cambió. Vuelve a seleccionarla.':'The sound copy changed. Select it again.',
+  '— Selecciona un sonido —':'— Select a sound —','— elegir —':'— Select —',
+  'Elige un sonido y escribe un nombre.':'Select a sound and enter a name.',
+  'Nombre local actualizado. El volcado original permanece intacto.':'Local name updated. The original dump is unchanged.',
+  'Copia eliminada de este navegador. El sintetizador no se ha modificado.':'Copy removed from this browser. The synthesizer is unchanged.',
+  'Elige hasta 512 archivos SysEx de máximo 2 MB cada uno.':'Choose up to 512 SysEx files of 2 MB each.',
+  'La copia JSON supera el límite de 20 MB.':'The JSON backup exceeds the 20 MB limit.',
+  'Formato de biblioteca no compatible.':'Unsupported library backup format.',
+  'La copia contiene un volcado SysEx no válido.':'The backup contains an invalid SysEx dump.',
+  'La ubicación de un sonido no coincide con su volcado.':'A sound’s slot does not match its dump.',
+  'La copia contiene un identificador de biblioteca no válido.':'The backup contains an invalid library identifier.',
+  'Lectura del banco cancelada.':'Bank read cancelled.',
+  'El UB-Xa D no completó la respuesta SysEx.':'The UB-Xa D did not complete its SysEx reply.',
+  'La selección MIDI cambió durante la autorización.':'The selected MIDI ports or channel changed during authorization.',
+  'La selección MIDI cambió antes de iniciar la lectura.':'The selected MIDI ports or channel changed before the scan started.',
+  'Comprueba los puertos y el permiso SysEx.':'Check the MIDI ports and SysEx permission.',
+  'Filtro · error de voltios por octava':'Filter · volts-per-octave error',
+  'Filtro · deriva de voltios por octava':'Filter · volts-per-octave drift',
+  'Filtro · nota de referencia':'Filter · reference note',
+  'VCA · sesgo con filtro de 2 polos':'VCA · bias with 2-pole filter',
+  'VCA · sesgo en unísono':'VCA · unison bias','VCA · sesgo principal':'VCA · main bias',
+  'VCA · linealidad de ataque':'VCA · attack linearity','VCA · linealidad de caída':'VCA · decay linearity',
+  'VCA · variación de envolvente':'VCA · envelope variation',
+  'Con seguimiento de teclado activo, a 63 el ruido filtrado fue más brillante que a 0 al disparar una nota grave.':'With keyboard tracking active, filtered noise was brighter at 63 than at 0 when a low note was triggered.',
+  'Con seguimiento activo, subir la referencia oscureció la nota grave de prueba y dio más brillo a la aguda.':'With tracking active, raising the reference darkened the low test note and brightened the high one.',
+  'Con el filtro de 2 polos activo, 255 dio mucho más nivel de salida que 48.':'With the 2-pole filter active, 255 gave a much higher output level than 48.',
+  'Con el unísono activo, 255 produjo más nivel de salida que 64.':'With unison active, 255 gave a higher output level than 64.',
+  'En la nota de prueba, 64 dejó la salida cerca del ruido de fondo y 255 recuperó el nivel sostenido.':'On the test note, 64 left the output close to the noise floor, and 255 restored the sustained level.',
+  'Con la envolvente del VCA activa, 31 produjo un ataque inicial más suave que 0.':'With the VCA envelope active, 31 produced a softer initial attack than 0.',
+  'Con la envolvente del VCA activa, 31 mantuvo más nivel al final de la caída que 0.':'With the VCA envelope active, 31 retained a higher level at the end of the decay than 0.',
+  'En dos series de 16 notas repetidas, 31 elevó la variación de nivel y el RMS mediano frente a 0; al volver a 0, ambas medidas regresaron cerca de sus controles.':'In two runs of 16 repeated notes, 31 increased level variation and median RMS compared with 0. Returning to 0 brought both measurements close to their starting values.',
   'Programa actual':'Current program','Leer programa actual':'Read current program',
   'Descargar programa SysEx':'Download program SysEx','Abrir copia de programa':'Open a program backup',
   'Lee el programa o abre un volcado Current Program para comparar Upper y Lower.':'Read the program or open a Current Program dump to compare Upper and Lower.',
@@ -144,10 +174,11 @@ function translateTree(root=document) {
   while ((node=walker.nextNode())) {
     if (node.parentElement?.closest('style, script, [translate="no"]')) continue;
     if (!originalText.has(node)) originalText.set(node,node.nodeValue);
-    const source=originalText.get(node).trim();
+    const original = originalText.get(node);
+    const source = original.trim();
     if (!source) continue;
-    const translated=englishText(source);
-    if (translated !== source) node.nodeValue=node.nodeValue.replace(source,translated);
+    const translated = original.replace(source, englishText(source));
+    if (node.nodeValue !== translated) node.nodeValue = translated;
   }
   const elements = root.nodeType === Node.ELEMENT_NODE ? [root,...root.querySelectorAll('*')] : [...root.querySelectorAll('*')];
   for (const element of elements.filter(element => !element.closest('[translate="no"]'))) for (const attr of ['aria-label','placeholder','title']) {
@@ -174,7 +205,15 @@ function setUiLanguage(language) {
   if (button) { button.textContent=uiLanguage === 'es' ? 'English' : 'Español'; button.setAttribute('aria-label',uiLanguage === 'es' ? 'Cambiar idioma' : 'Change language'); }
 }
 document.getElementById('language-toggle').addEventListener('click',()=>setUiLanguage(uiLanguage === 'es' ? 'en' : 'es'));
-new MutationObserver(records=>{ if (uiLanguage === 'en') for (const record of records) for (const node of record.addedNodes) if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) translateTree(node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement); }).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(records => {
+  if (uiLanguage !== 'en') return;
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      const root = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+      if (root?.isConnected) translateTree(root);
+    }
+  }
+}).observe(document.body, {childList:true, subtree:true});
 setUiLanguage(uiLanguage);
 
 
@@ -196,7 +235,11 @@ const liveTextPatterns = [
   [/^Leyendo (.+)…$/, 'Reading $1…'],
   [/^RX SysEx · (.+) · (\d+) bytes$/, 'RX SysEx · $1 · $2 bytes'],
   [/^TX · Escucha MIDI · (\d+) mensajes de nota · canal (\d+)$/, 'TX · MIDI playback · $1 note messages · channel $2'],
-  [/^No se inició el escaneo: (.+)$/, 'Bank scan could not start: $1'],
+  [/^Se desconectó el MIDI durante la lectura del banco ([A-D]) \((\d+) \/ 128\)\. Vuelve a conectar y pulsa Leer banco completo para continuar\.$/, 'MIDI disconnected while reading bank $1 ($2 / 128). Reconnect, then choose Read full bank to continue.'],
+  [/^No se inició el escaneo: (.+)$/, (_, reason) => 'Bank scan could not start: ' + baseEnglishText(reason)],
+  [/^No se restauró la copia: (.+)$/, (_, reason) => 'Could not restore the backup: ' + baseEnglishText(reason)],
+  [/^No se importó el archivo: (.+)$/, (_, reason) => 'Could not import the file: ' + baseEnglishText(reason)],
+  [/^No se pudo abrir la biblioteca de sonidos: (.+)$/, (_, reason) => 'Could not open the sound library: ' + baseEnglishText(reason)],
   [/^No se pudo leer: (.+)$/, 'Could not read: $1'],
   [/^Lectura detenida en (\d+): (.+)\. Los sonidos anteriores se conservaron\.$/, 'Read stopped at $1: $2. Previously read sounds were kept.'],
   [/^Lectura cancelada en (\d+) \/ 128 posiciones\. Se guardaron (\d+) sonidos en esta sesión; (\d+) ya estaban guardados\.$/, 'Read cancelled at $1 / 128 slots. Saved $2 sounds in this session; $3 were already saved.'],

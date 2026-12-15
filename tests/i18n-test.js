@@ -20,4 +20,8 @@ check(englishText('Guardado en este navegador: Brass Pad'), 'Saved in this brows
 check(englishText('Lectura detenida en A035: no llegó la respuesta SysEx. Los sonidos anteriores se conservaron.'),
   'Read stopped at A035: the SysEx response did not arrive. Previously read sounds were kept.', 'interrupted bank read');
 check(englishText('RX SysEx · A035 · 739 bytes'), 'RX SysEx · A035 · 739 bytes', 'SysEx monitor');
+check(englishText('Se desconectó el MIDI durante la lectura del banco B (41 / 128). Vuelve a conectar y pulsa Leer banco completo para continuar.'),
+  'MIDI disconnected while reading bank B (41 / 128). Reconnect, then choose Read full bank to continue.', 'bank reconnect');
+check(englishText('No se restauró la copia: Formato de biblioteca no compatible.'),
+  'Could not restore the backup: Unsupported library backup format.', 'nested backup error');
 print('Pruebas de idioma OK');

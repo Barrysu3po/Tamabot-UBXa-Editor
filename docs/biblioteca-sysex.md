@@ -11,7 +11,9 @@ La lista antigua de instantáneas NRPN sigue separada. Esa función conserva ún
 - **Leer posición** solicita una sola ubicación y la guarda localmente al recibir un volcado íntegro.
 - **Leer banco completo** solicita una posición cada vez y muestra el progreso de 128 sonidos. Cada sonido recibido se conserva inmediatamente. **Cancelar** detiene nuevas solicitudes y mantiene lo ya leído. Al reanudar, las posiciones guardadas se omiten; se puede marcar la casilla para volver a leerlas.
 - Las solicitudes leen `PatchX`; no envían cambios de programa, parámetros ni mensajes de escritura al instrumento.
-- El navegador puede solicitar permiso SysEx. Si la respuesta se interrumpe, el escaneo se detiene y conserva las posiciones anteriores.
+- El navegador puede solicitar permiso SysEx. Si la respuesta se interrumpe, el escaneo se detiene y conserva las posiciones anteriores. Si se desconecta un puerto, el editor recupera su selección al volver a detectarlo con el mismo identificador MIDI. Pulsa **Leer banco completo** con la casilla de refresco desmarcada para continuar.
+
+En Chrome con MIDI simulado, se desconectaron ambos puertos tras guardar la posición A126 y antes de responder a A127. Al reconectar no se enviaron mensajes automáticamente y, al reanudar, solo se solicitaron A127 y A128. La biblioteca terminó con 128 posiciones. Queda repetir esta prueba desconectando el cable del sintetizador.
 
 ## Copias y gestión
 

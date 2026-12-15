@@ -7,6 +7,7 @@ const matrixSlots = new Map();
 let access;
 let input;
 let output;
+const selectedPortIds = {in:'', out:''};
 let transfer;
 let lastDump;
 let lastGlobalsDump;
@@ -284,7 +285,9 @@ function refreshAtrophyTargets(selectedId) {
     const count = (copyCounts.get(slot) || 0) + 1;
     copyCounts.set(slot, count);
     const copy = count > 1 ? ' · ' + count : '';
-    selector.add(new Option(slot + ' · ' + patch.name + copy, patch.id));
+    const option = new Option(slot + ' · ' + patch.name + copy, patch.id);
+    option.translate = false;
+    selector.add(option);
   }
   selector.value = targets.some(patch => patch.id === current) ? current : '';
   updateAtrophyAssociation();
@@ -839,7 +842,7 @@ function requestNextBankSlot(scan, slot) {
   }, 90);
 }
 
-function cancelBankScan() {
+function cancelBankScan({disconnected = false} = {}) {
   if (!bankScan) return;
   const scan = bankScan;
   if (scan.timer) clearTimeout(scan.timer);
@@ -847,14 +850,18 @@ function cancelBankScan() {
   if (readPending && !transfer) readPending = false;
   bankScan = undefined;
   updateReadButtons();
-  $('sysex-library-status').textContent = 'Lectura cancelada en ' + scan.completed + ' / 128 posiciones. Se guardaron ' + scan.received + ' sonidos en esta sesión; ' + scan.skipped + ' ya estaban guardados.';
+  $('sysex-library-status').textContent = disconnected
+    ? 'Se desconectó el MIDI durante la lectura del banco ' + scan.bank + ' (' + scan.completed + ' / 128). Vuelve a conectar y pulsa Leer banco completo para continuar.'
+    : 'Lectura cancelada en ' + scan.completed + ' / 128 posiciones. Se guardaron ' + scan.received + ' sonidos en esta sesión; ' + scan.skipped + ' ya estaban guardados.';
   refreshBankLibrary();
 }
 $('cancel-bank-scan').onclick = cancelBankScan;
 $('scan-bank').onclick = async () => {
-  if (!input || !output || bankScan || transfer || audition) return;
+  if (!input || !output || bankScan || transfer || audition || readPending) return;
   const bank = $('library-bank').value;
   const source = input.id, target = output.id, ch = channel();
+  readPending = true;
+  updateReadButtons();
   try {
     if (!access.sysexEnabled) {
       const upgraded = await navigator.requestMIDIAccess({sysex:true});
@@ -872,6 +879,7 @@ $('scan-bank').onclick = async () => {
     setBankProgress(0, bank);
     requestNextBankSlot(bankScan, 1);
   } catch (error) { $('sysex-library-status').textContent = 'No se inició el escaneo: ' + error.message; }
+  finally { readPending = false; updateReadButtons(); }
 };
 
 async function receivePreset(data) {
@@ -1060,12 +1068,12 @@ function edit(id, value) {
   applyChanges([[id, value]], 'control:' + id);
 }
 
-function resetConnection() {
+function resetConnection({disconnected = false} = {}) {
   setPanelReadout('UB-Xa D', 'Sin lectura de preset');
   confirmedMpe = undefined;
   $('mpe-profile').value = '';
   $('mpe-status').textContent = 'Lee los ajustes globales para ver el perfil actual.';
-  if (bankScan) cancelBankScan();
+  if (bankScan) cancelBankScan({disconnected});
   if (audition) endAudition('Escucha detenida por un cambio de puerto o canal.', true);
   if (transfer) endPresetRead('Lectura cancelada por un cambio de puerto o canal.');
   clearVariations();
@@ -1076,7 +1084,7 @@ function resetConnection() {
 function updatePorts() {
   for (const [key, items] of [['in', access.inputs], ['out', access.outputs]]) {
     const select = $(key);
-    const previous = select.value;
+    const previous = selectedPortIds[key] || select.value;
     select.replaceChildren(new Option('— elegir —', ''));
     for (const port of items.values()) {
       if (port.state === 'connected') select.add(new Option(port.name || port.id, port.id));
@@ -1091,10 +1099,12 @@ function bindPorts() {
   const nextInput = access.inputs.get($('in').value);
   const nextOutput = access.outputs.get($('out').value);
   if (input !== nextInput || output !== nextOutput) {
+    const disconnected = (input && !nextInput && selectedPortIds.in && access.inputs.get(selectedPortIds.in)?.state !== 'connected') ||
+      (output && !nextOutput && selectedPortIds.out && access.outputs.get(selectedPortIds.out)?.state !== 'connected');
     if (input) input.onmidimessage = null;
     input = nextInput;
     output = nextOutput;
-    resetConnection();
+    resetConnection({disconnected});
     if (input) input.onmidimessage = event => {
       const data = event.data;
       if (data[0] === 0xf0) {
@@ -1129,7 +1139,12 @@ $('connect').onclick = async () => {
     $('connect').disabled = false;
   }
 };
-$('in').onchange = $('out').onchange = bindPorts;
+for (const key of ['in', 'out']) {
+  $(key).onchange = () => {
+    selectedPortIds[key] = $(key).value;
+    bindPorts();
+  };
+}
 $('channel').onchange = resetConnection;
 for (let ch = 1; ch <= 16; ch++) $('channel').add(new Option(String(ch), String(ch - 1)));
 

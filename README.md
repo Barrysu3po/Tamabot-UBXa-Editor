@@ -57,22 +57,20 @@ Pulsa la LCD del **Panel** y busca por nombre o posición. Con los dos puertos M
 
 La lista usa las posiciones conocidas por la biblioteca. Con MIDI activo se recupera el contenido que tenga esa posición en el instrumento. Sin conexión se abre la copia local. Una variante importada o renombrada se puede abrir específicamente desde Biblioteca. Este flujo envía solicitudes de lectura SysEx y cambios de programa, sin transmitir volcados de escritura.
 
-Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior de Upper y la actualización del panel. Falta confirmar el cambio de posición con el UB-Xa D físico.
+Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior de Upper y la actualización del panel. El usuario confirmó después que el selector funciona con su UB-Xa D físico.
 
 [Manual del UB-Xa D, Program Change Rx](https://mediadl.musictribe.com/media/PLM/data/docs/0718-AAL/M_BE_0718-AAL_UB-Xa%20D_EN.pdf#page=15) · [Mapa de bancos MIDI](https://synthub.org/devices/behringer/ub-xa/#programs-and-banks)
 
 ## Pendiente
 
-- Validar el retorno de los mandos físicos y los demás NRPN; los 21 comprobados por envío y lectura Upper están detallados en [docs/parametros-upper.md](docs/parametros-upper.md).
-- Hacer una lectura completa de un banco A–D para validar tiempos, respuestas de posiciones vacías y recuperación tras desconexión/cancelación. La lectura individual y las respuestas SysEx ya están implementadas.
-- Completar la gestión visual de Atrophy siguiendo UB-Xa VX, manteniendo las operaciones de escritura al hardware fuera de la biblioteca web.
-- Confirmar la cobertura de todos los parámetros extendidos del manual y marcar claramente los que aún no estén medidos.
-- Completar y revisar la traducción Español/English: el selector persistente y una primera capa para panel, Atrophy, biblioteca y controles generados están en la rama de trabajo; faltan algunos mensajes dinámicos y etiquetas/opciones.
-- Resolver en una próxima revisión la discrepancia del manual: la tabla de destinos de matriz indica rango 0–33, pero enumera explícitamente valores hasta 42. El editor presenta las opciones enumeradas, marcadas aquí como una inconsistencia documental pendiente.
+- Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.
+- Validar el retorno físico de los otros 43 parámetros entre los 46 comprobados por envío NRPN y lectura de Upper. El resto del catálogo y los rangos que aún requieren validación se documentan en [parámetros Upper](docs/parametros-upper.md) y [catálogo NRPN](catalogo-nrpn.md).
+- Comprobar los efectos acústicos pendientes de Atrophy y revisar la traducción de las demás opciones enumeradas del Panel. Los nombres de presets se conservan al cambiar de idioma.
+- Resolver la discrepancia del manual de la matriz. La tabla indica destinos 0–33, pero enumera opciones hasta 42.
 
 La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
 
-Referencias y capturas de protocolo: [revisión MIDI inicial](docs/revision-inicial.md), [retorno NRPN](docs/retorno-midi.md), [mediciones Atrophy](docs/atrophy.md) y [secuenciador](docs/secuenciador-interno.md).
+Referencias y capturas de protocolo: [retorno NRPN](docs/retorno-midi.md), [mediciones Atrophy](docs/atrophy.md) y [secuenciador](docs/secuenciador-interno.md).
 
 ## Panel visual V2
 
