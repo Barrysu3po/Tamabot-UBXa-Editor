@@ -16,23 +16,36 @@
   color: #c2d7e4;
 }
 
+#panel:not(.panel-stacked) .control-section[data-front-panel="true"] .knobs {
+  grid-template-columns: repeat(auto-fit, minmax(51px, 1fr));
+}
+
 #panel .instrument-brand {
   background: url(blue_stripe.png) repeat-x left bottom / 160px 2px;
-  min-height: 60px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(380px, 42%) minmax(0, 1fr);
+  min-height: 80px;
+}
+
+#panel .instrument-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }
 
 #panel .instrument-readout {
   display: grid;
-  gap: 2px;
-  width: min(230px, 100%);
-  margin-inline-start: auto;
+  gap: 4px;
+  width: 100%;
+  text-align: center;
   border: 3px solid #111820;
   border-radius: 4px;
-  padding: 7px 10px;
+  padding: 10px 14px;
   background: radial-gradient(ellipse at 38% 35%, #102e4c, #060d18 86%);
   box-shadow: inset 0 0 9px #000b, 0 0 0 1px #52616a8f;
   color: #b6eaff;
-  font: 600 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  font: 600 16px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
   text-shadow: 0 0 5px #50bfff99;
 }
 
@@ -44,7 +57,7 @@
 
 .instrument-readout span + span {
   color: #8bd1ef;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 #panel.instrument-panel .dial {
@@ -119,12 +132,16 @@
 #panel.panel-stacked .control-section[data-group="Ajustes globales · extendido"] { grid-column: 1 / -1; }
 #panel.panel-stacked .control-section[data-group="Ajustes globales · extendido"] .knobs { grid-template-columns: repeat(auto-fit, minmax(65px, 1fr)); }
 #panel.panel-stacked .matrix-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#panel.panel-stacked .instrument-brand { flex-wrap: wrap; }
+#panel.panel-stacked .instrument-brand {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+#panel.panel-stacked .instrument-identity { justify-content: center; }
+#panel.panel-stacked .instrument-readout { width: min(380px, 100%); }
 #panel.panel-stacked .brand-caption { display: none; }
 
 @media (max-width: 620px) {
   #panel.instrument-panel.panel-stacked,
   #panel.panel-stacked .matrix-slots,
   #panel.panel-stacked .envelope-graphs { grid-template-columns: minmax(0, 1fr); }
-  #panel.panel-stacked .instrument-readout { margin-inline-start: 0; }
 }
