@@ -1184,6 +1184,34 @@ const displayParameters = PARAMS.map(parameter => ({
   const rank = parameter => frontRank.has(parameter.group) ? frontRank.get(parameter.group) : 6 + PARAMS.findIndex(item=>item.group===parameter.group);
   return rank(a)-rank(b);
 });
+$('parameter-validation').addEventListener('toggle', event => {
+  const body = $('parameter-validation-rows');
+  if (!event.target.open || body.childElementCount) return;
+  const rows = [...PARAMS].sort((a, b) => a.id - b.id).map(parameter => {
+    const {evidence, feedback, rangeNote} = parameterValidation(parameter.id);
+    const row = document.createElement('tr');
+    const address = document.createElement('th');
+    address.scope = 'row';
+    address.textContent = parameter.id;
+    const name = document.createElement('td');
+    name.textContent = parameter.name;
+    const group = document.createElement('small');
+    group.textContent = parameter.group;
+    name.append(group);
+    const proof = document.createElement('td');
+    proof.textContent = evidence;
+    if (rangeNote) {
+      const note = document.createElement('small');
+      note.textContent = rangeNote;
+      proof.append(note);
+    }
+    const result = document.createElement('td');
+    result.textContent = feedback;
+    row.append(address, name, proof, result);
+    return row;
+  });
+  body.replaceChildren(...rows);
+});
 for (const parameter of displayParameters) {
   const {group,id,name,min,max,scope,type,options} = parameter;
   if (id === 1165) continue;
@@ -1197,6 +1225,7 @@ for (const parameter of displayParameters) {
   const range = document.createElement(type === 'enum' ? 'select' : 'input');
   const readout = document.createElement('output');
   root.className = 'control';
+  root.title = parameterValidation(id).evidence;
   label.className = 'control-label';
   if (group === 'Ajustes globales · extendido') {
     const title = document.createElement('span');

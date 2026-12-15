@@ -13,4 +13,8 @@ for (const parameter of PARAMS) {
 for (const id of [0,128,257,384,512,640,768,776,777,790,791,1024,1154,1163,1417,1669]) {
   check(PARAMS.some(parameter => parameter.id === id), 'parámetro presente: ' + id);
 }
+check(PARAMS.filter(({id}) => parameterValidation(id).evidence.includes('restauración en Upper')).length === 46, '46 parámetros de Upper');
+check(PARAMS.filter(({id}) => parameterValidation(id).feedback === 'Confirmado').map(({id}) => id).join() === '0,2,3,640,641', 'cinco retornos documentados');
+check(PARAMS.filter(({id}) => parameterValidation(id).rangeNote).length === 8, 'aviso para los destinos de los ocho buses');
+check(parameterValidation(781).evidence.includes('bus 3') && parameterValidation(781).feedback === 'Pendiente', 'evidencia y retorno se distinguen en el bus 3');
 print('Pruebas del catálogo NRPN OK (' + PARAMS.length + ' parámetros)');

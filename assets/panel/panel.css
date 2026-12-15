@@ -274,3 +274,17 @@
   #panel.panel-stacked .matrix-slots,
   #panel.panel-stacked .envelope-graphs { grid-template-columns: minmax(0, 1fr); }
 }
+
+#parameter-validation { margin-block: 12px; }
+.validation-card summary { cursor: pointer; font-weight: 650; }
+.validation-table-wrap { max-height: 430px; overflow: auto; margin-top: 9px; }
+.validation-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.validation-table th, .validation-table td {
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+.validation-table thead th { position: sticky; top: 0; background: var(--panel); }
+.validation-table small { display: block; margin-top: 3px; }

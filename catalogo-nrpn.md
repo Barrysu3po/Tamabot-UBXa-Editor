@@ -8,6 +8,11 @@ Hay una discrepancia en la tabla: las filas de destino de la matriz declaran ran
 
 ## Estado de validación
 
-- **Confirmados por hardware**: cutoff NRPN 640 y resonancia NRPN 641, TX/RX USB, canal 1, con el UB-Xa D desktop.
-- **Documentados, pendientes de prueba física**: los demás controles del catálogo. La inclusión significa que su dirección/rango procede del manual; no que su respuesta acústica se haya medido.
-- **No enviados por este cambio**: no se transmite ningún valor al sintetizador hasta que el usuario mueva un control; los ajustes globales y combinados requieren habilitación aparte.
+El desplegable **Panel → Validación por control** muestra los 180 NRPN del catálogo. La columna de prueba resume la evidencia de cada dirección y la de retorno físico indica si el movimiento de un mando del instrumento se comprobó en el editor. Los resultados corresponden al UB-Xa D Desktop con firmware 0.3.124 y a los valores probados.
+
+- **Retorno de mandos confirmado.** Portamento (0), detune (2), detune de voces (3), cutoff (640) y resonancia (641). Cutoff y resonancia tienen pruebas de envío y recepción aparte.
+- **Envío y restauración en Upper.** Se comprobó un cambio temporal y la vuelta al estado original en 46 NRPN. Para 43 de ellos sigue pendiente el retorno desde el mando físico.
+- **Comprobaciones adicionales.** Fuente y destino del bus 3 (780, 781), lectura de Pulso y Sierra del oscilador 1 (518) y cambio y restauración del perfil MPE (1165) mediante Globals.
+- **Documentados en el manual.** Los demás NRPN conservan la dirección y el rango publicados, con la validación física pendiente. La tabla señala los destinos 34–42 de cada bus por la discrepancia del manual.
+
+[Pruebas de Upper y Globals](docs/parametros-upper.md) · [Retorno MIDI](docs/retorno-midi.md) · [Mediciones Atrophy](docs/atrophy.md)

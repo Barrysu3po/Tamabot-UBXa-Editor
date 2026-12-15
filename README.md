@@ -61,6 +61,10 @@ Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior 
 
 [Manual del UB-Xa D, Program Change Rx](https://mediadl.musictribe.com/media/PLM/data/docs/0718-AAL/M_BE_0718-AAL_UB-Xa%20D_EN.pdf#page=15) · [Mapa de bancos MIDI](https://synthub.org/devices/behringer/ub-xa/#programs-and-banks)
 
+## Validación por control
+
+Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. En la matriz, los destinos 34–42 siguen identificados como pendientes. Los efectos de Atrophy se indican junto a cada campo. [Catálogo y evidencias](catalogo-nrpn.md).
+
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.

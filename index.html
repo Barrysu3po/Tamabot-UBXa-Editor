@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tamabot · Editor UB-Xa D</title>
-<link rel="stylesheet" href="assets/panel/panel.css?v=lcd-presets-1">
+<link rel="stylesheet" href="assets/panel/panel.css?v=control-validation-1">
 <link rel="stylesheet" href="assets/library.css?v=1">
 <style>
 :root{color-scheme:dark;--bg:#10151d;--panel:#1a222e;--well:#111923;--line:#35475d;--blue:#6da4dc;--text:#e0e9f4;--muted:#a1adbf;--mint:#72d7c2;--amber:#e5b46d}
@@ -101,7 +101,17 @@
         </details>
       </div>
     </div>
-    <div class="catalog-tools"><span>Mandos de preset, matriz de modulación y arpegiador. Los controles sin lectura aparecen como desconocidos.</span><label><input id="allow-global" type="checkbox"> Habilitar ajustes globales y de sistema</label></div><p class="hint panel-limit">El catálogo sigue la tabla NRPN del manual. Cutoff y resonancia se comprobaron en ambos sentidos; el retorno físico de portamento, detune y detune de voces fue confirmado por el usuario. En total, 46 parámetros se comprobaron por envío y lectura Upper. Los demás siguen pendientes de validación física. Activa los ajustes globales solo cuando quieras transmitir cambios de configuración.</p>
+    <div class="catalog-tools"><span>Mandos de preset, matriz de modulación y arpegiador. Los controles sin lectura aparecen como desconocidos.</span><label><input id="allow-global" type="checkbox"> Habilitar ajustes globales y de sistema</label></div>
+    <details class="card validation-card" id="parameter-validation">
+      <summary>Validación por control</summary>
+      <p class="hint">Pruebas realizadas con el UB-Xa D Desktop, firmware 0.3.124. La cobertura corresponde a los valores probados.</p>
+      <div class="validation-table-wrap">
+        <table class="validation-table">
+          <thead><tr><th scope="col">NRPN</th><th scope="col">Control</th><th scope="col">Prueba</th><th scope="col">Retorno físico</th></tr></thead>
+          <tbody id="parameter-validation-rows"></tbody>
+        </table>
+      </div>
+    </details>
 
     <section class="card" aria-labelledby="program-title">
       <div class="section-heading"><h2 id="program-title">Programa actual</h2></div>
@@ -339,11 +349,11 @@
 #panel .control-section[data-group="Ajustes globales · extendido"] .knobs{grid-template-columns:repeat(10,minmax(0,1fr))}
 </style>
 <script src="midi.js?v=lcd-presets-1"></script>
-<script src="editor-parameters.js?v=panel-hardware-1"></script>
+<script src="editor-parameters.js?v=control-validation-1"></script>
 <script src="editor-midi.js"></script>
 <script src="sysex.js?v=current-program-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=reconnect-1"></script>
-<script src="editor.js?v=reconnect-1"></script>
+<script src="i18n.js?v=control-validation-1"></script>
+<script src="editor.js?v=control-validation-1"></script>
 </html>

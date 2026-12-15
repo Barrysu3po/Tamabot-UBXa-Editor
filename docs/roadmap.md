@@ -3,7 +3,7 @@
 ## Requisitos persistentes
 
 - **Idioma:** selector persistente Español / English publicado. Se revisaron los textos generados de Atrophy y las operaciones de Biblioteca. Queda revisar las opciones enumeradas del Panel.
-- **Parámetros extendidos:** revisar el catálogo completo del manual, incluidos buses de modulación, arpegiador, mandos de preset y ajustes globales. Confirmar rangos y variantes del UB-Xa D; distinguir lo documentado de lo probado en hardware.
+- **Parámetros extendidos:** revisar el catálogo completo del manual, incluidos buses de modulación, arpegiador, mandos de preset y ajustes globales. La tabla de validación del Panel muestra la evidencia individual de los 180 controles. Queda confirmar los rangos y el retorno físico pendientes.
 - **Panel principal:** los recursos de la maqueta V2 ya se integran en potenciómetros, pulsadores, laterales y textura. El selector de la LCD tiene confirmación del usuario con su UB-Xa D. Queda la revisión final de los rótulos del Panel.
 - **Atrophy:** la biblioteca web ya permite asociar un perfil a cada copia compatible y restaurar esas asociaciones desde JSON. Queda comprobar los efectos de los campos pendientes. Véase [Atrophy por sonido](atrophy.md#atrophy-por-sonido-de-la-biblioteca).
 - **Biblioteca:** conservar y organizar volcados SysEx completos, con ubicación de banco, importación/exportación, búsqueda y copias portables. La recuperación tras desconexión está comprobada en Chrome con MIDI simulado. Falta repetirla con el USB del sintetizador.
