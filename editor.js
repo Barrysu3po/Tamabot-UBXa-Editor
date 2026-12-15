@@ -1506,49 +1506,54 @@ function layoutInstrumentPanel() {
     'Control': 0, 'Oscilador 1': 2, 'Oscilador 2': 4, 'Filtro': 6,
     'Envolventes': 8, 'Modulación': 2
   };
+  const extendedColumns = {
+    'LFO y modulación · extendido': 0,
+    'Oscilador 1 · extendido': 4,
+    'Oscilador 2 · extendido': 4,
+    'MIDI y teclado · extendido': 8
+  };
+  const closingColumns = new Map([
+    ['Envolventes · extendido', 0],
+    ['Arpegiador · extendido', 4],
+    ['Filtro · extendido', 8]
+  ]);
+  const closingSections = [];
   const fullWidth = [];
-  const flexible = [];
 
-  function measureSection(section, span) {
+  function placeSection(section, column, span) {
+    const top = Math.max(...bottoms.slice(column, column + span));
     section.style.position = 'absolute';
+    section.style.left = `${leftPadding + column * (unit + gap)}px`;
+    section.style.top = `${top}px`;
     section.style.width = `${span * unit + (span - 1) * gap}px`;
     section.style.height = 'auto';
     section.style.minHeight = '0';
     section.style.margin = '0';
-    return section.offsetHeight;
-  }
-
-  function placeSection(section, column, span, height = measureSection(section, span)) {
-    const top = Math.max(...bottoms.slice(column, column + span));
-    section.style.left = `${leftPadding + column * (unit + gap)}px`;
-    section.style.top = `${top}px`;
-    bottoms.fill(top + height + gap, column, column + span);
+    bottoms.fill(top + section.offsetHeight + gap, column, column + span);
+    return top;
   }
 
   for (const section of panelSections) {
     const group = section.dataset.group;
     if (section.dataset.frontPanel === 'true') {
       placeSection(section, frontColumns[group], section === envelopeSection ? 4 : 2);
-    } else if (section === keyboardSection || section === extendedFilterSection) {
-      placeSection(section, 8, 4);
     } else if (section === matrixSection || group === 'Ajustes globales · extendido') {
       fullWidth.push(section);
+    } else if (closingColumns.has(group)) {
+      closingSections.push(section);
     } else {
-      flexible.push({section, height: measureSection(section, 4)});
+      placeSection(section, extendedColumns[group] ?? 0, 4);
     }
   }
 
-  // Balance the columns using the measured heights, then keep the module order within each column.
-  const lanes = [0, 4, 8].map(column => ({
-    column,
-    bottom: Math.max(...bottoms.slice(column, column + 4))
+  const closingPositions = closingSections.map(section => ({
+    section,
+    top: placeSection(section, closingColumns.get(section.dataset.group), 4)
   }));
-  for (const item of [...flexible].sort((a, b) => b.height - a.height)) {
-    const lane = lanes.reduce((shortest, candidate) => candidate.bottom < shortest.bottom ? candidate : shortest);
-    item.column = lane.column;
-    lane.bottom += item.height + gap;
+  const commonBottom = Math.max(...bottoms) - gap;
+  for (const {section, top} of closingPositions) {
+    section.style.height = `${commonBottom - top}px`;
   }
-  for (const {section, column, height} of flexible) placeSection(section, column, 4, height);
   for (const section of fullWidth) placeSection(section, 0, columns);
   panel.style.minHeight = `${Math.max(...bottoms) + bottomPadding}px`;
 }
