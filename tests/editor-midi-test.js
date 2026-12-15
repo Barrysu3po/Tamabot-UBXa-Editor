@@ -1,6 +1,11 @@
 load('midi.js');
 load('editor-midi.js');
 function check(condition, message) { if (!condition) throw new Error(message); }
+check(encodeUbxaProgramChange(0, 'A', 1).join() === '176,0,0,176,32,0,192,0', 'selecciona A001 por el canal 1');
+check(encodeUbxaProgramChange(15, 'D', 128).join() === '191,0,0,191,32,3,207,127', 'selecciona D128 por el canal 16');
+let invalidLocation = false;
+try { encodeUbxaProgramChange(0, 'D', 129); } catch (error) { invalidLocation = error instanceof RangeError; }
+check(invalidLocation, 'rechaza ubicaciones fuera del banco');
 const received = [], sent = [], timers = new Map();
 let next = 0;
 const midi = createEditorMidi({

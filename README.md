@@ -51,6 +51,16 @@ En **Biblioteca**, los bancos A–D muestran las 128 posiciones y cuántas tiene
 
 La cuadrícula se verificó en Chrome con un perfil temporal y datos de prueba en las 512 posiciones, incluida una segunda copia en una posición. Se comprobó la búsqueda entre bancos, el renombrado persistente, el cambio de idioma y la apertura local.
 
+### Elegir un sonido desde la pantalla LCD
+
+Pulsa la LCD del **Panel** y busca por nombre o posición. Con los dos puertos MIDI seleccionados, el editor envía Bank Select y Program Change en el canal seleccionado y luego lee Upper para mostrar el sonido devuelto por el UB-Xa D. El hardware necesita **Program Change Rx** activado en el transporte usado. Cambiar de sonido reemplaza los cambios activos sin guardar, igual que elegir otro preset en el sintetizador.
+
+La lista usa las posiciones conocidas por la biblioteca. Con MIDI activo se recupera el contenido que tenga esa posición en el instrumento. Sin conexión se abre la copia local. Una variante importada o renombrada se puede abrir específicamente desde Biblioteca. Este flujo envía solicitudes de lectura SysEx y cambios de programa, sin transmitir volcados de escritura.
+
+Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior de Upper y la actualización del panel. Falta confirmar el cambio de posición con el UB-Xa D físico.
+
+[Manual del UB-Xa D, Program Change Rx](https://mediadl.musictribe.com/media/PLM/data/docs/0718-AAL/M_BE_0718-AAL_UB-Xa%20D_EN.pdf#page=15) · [Mapa de bancos MIDI](https://synthub.org/devices/behringer/ub-xa/#programs-and-banks)
+
 ## Pendiente
 
 - Validar el retorno de los mandos físicos y los demás NRPN; los 21 comprobados por envío y lectura Upper están detallados en [docs/parametros-upper.md](docs/parametros-upper.md).

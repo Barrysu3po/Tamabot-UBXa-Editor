@@ -116,7 +116,8 @@ $('audition-play').onclick = () => {
     endAudition(error.message, true);
   }
 };
-function setPanelReadout(title, detail) {
+function setPanelReadout(title, detail, {presetName = false} = {}) {
+  $('panel-readout-title').translate = !presetName;
   $('panel-readout-title').textContent = title;
   $('panel-readout-detail').textContent = detail;
 }
@@ -124,7 +125,7 @@ function setPanelReadout(title, detail) {
 function showDump(patch) {
   if (patch.bytes?.length === 739) {
     const location = patch.bank ? patch.bank + String(patch.slot).padStart(3, '0') : 'SysEx';
-    setPanelReadout(patch.name || 'Sonido activo', location);
+    setPanelReadout(patch.name || 'Sonido activo', location, {presetName:!!patch.name});
   }
   openedAtrophyPreset = patch.id && canAssociateUbxaAtrophy(patch) ? patch : undefined;
   const associated = openedAtrophyPreset && isUbxaAtrophyProfile(patch.atrophyProfile);
@@ -526,7 +527,10 @@ $('globals-previous').onchange = $('globals-next').onchange = compareGlobalsCopi
 
 function endPresetRead(message) {
   if (transfer?.expectedMpe !== undefined && confirmedMpe === undefined) $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
-  if (transfer) clearTimeout(transfer.timer);
+  if (transfer) {
+    clearTimeout(transfer.timer);
+    clearTimeout(transfer.requestTimer);
+  }
   transfer = undefined;
   readPending = false;
   $('audition-play').disabled = !!audition || !activeSequence;
@@ -587,6 +591,7 @@ async function refreshBankLibrary(selectId) {
     }
     renderBankLibraryRecords(selectId);
     refreshAtrophyTargets();
+    if (lcdPicker.open) renderLcdPresets();
     return bankLibraryRecords;
   } catch (error) {
     bankLibraryReady = false;
@@ -740,6 +745,75 @@ $('sysex-search').oninput = () => {
   renderBankLibraryRecords();
 };
 
+const lcdPicker = $('lcd-preset-picker');
+const lcdSearch = $('lcd-preset-search');
+
+function renderLcdPresets() {
+  const query = lcdSearch.value.trim().toLocaleLowerCase();
+  const positions = new Map();
+  for (const patch of bankLibraryRecords) {
+    const position = bankPosition(patch.bank, patch.slot);
+    if (!positions.has(position) || patch.id === patch.bank + '-' + position.slice(1)) positions.set(position, patch);
+  }
+  const options = [];
+  for (const [position, patch] of positions) {
+    const name = input && output ? patch.presetName || patch.name : patch.name;
+    if (query && ![position, name, patch.name].join(' ').toLocaleLowerCase().includes(query)) continue;
+    const button = document.createElement('button');
+    const code = document.createElement('span');
+    const title = document.createElement('span');
+    button.type = 'button';
+    code.textContent = position;
+    title.textContent = name;
+    title.translate = false;
+    button.append(code, title);
+    button.onclick = () => selectLcdPreset(patch);
+    options.push(button);
+  }
+  $('lcd-preset-mode').textContent = input && output
+    ? 'Activa la posición guardada en el UB-Xa D y lee Upper.'
+    : input || output ? 'Selecciona la entrada y la salida MIDI del UB-Xa D.' : 'Sin conexión MIDI: abre una copia local.';
+  $('lcd-preset-list').replaceChildren(...options);
+  $('lcd-preset-empty').hidden = options.length > 0;
+  $('lcd-preset-empty').textContent = query ? 'No hay coincidencias' : 'Biblioteca SysEx vacía';
+}
+
+function selectLcdPreset(patch) {
+  lcdPicker.open = false;
+  lcdPicker.querySelector('summary').focus();
+  if (transfer || readPending || bankScan || audition) {
+    $('preset-status').textContent = 'Termina la lectura o escucha MIDI antes de cambiar de sonido.';
+    return;
+  }
+  if (!input && !output) {
+    openLocalSysExPatch(patch);
+    $('preset-status').textContent = 'Copia abierta en el editor. No se ha enviado ningún valor MIDI.';
+    return;
+  }
+  if (!input || !output) {
+    $('preset-status').textContent = 'Selecciona la entrada y la salida MIDI del UB-Xa D.';
+    return;
+  }
+  void readPatch('Upper', {recall:patch});
+}
+
+lcdPicker.addEventListener('toggle', () => {
+  if (!lcdPicker.open) return;
+  renderLcdPresets();
+  lcdSearch.focus();
+});
+lcdSearch.oninput = renderLcdPresets;
+lcdPicker.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && lcdPicker.open) {
+    event.preventDefault();
+    lcdPicker.open = false;
+    lcdPicker.querySelector('summary').focus();
+  }
+});
+document.addEventListener('pointerdown', event => {
+  if (lcdPicker.open && !lcdPicker.contains(event.target)) lcdPicker.open = false;
+});
+
 function finishBankScan(message) {
   if (!bankScan) return;
   const scan = bankScan;
@@ -803,7 +877,7 @@ $('scan-bank').onclick = async () => {
 async function receivePreset(data) {
   if (!transfer) return;
   const pending = transfer;
-  if (pending.done) return;
+  if (pending.done || pending.requestTimer !== undefined) return;
   try {
     const patch = pending.read(data);
     if (!patch) return;
@@ -849,6 +923,19 @@ async function receivePreset(data) {
     } else {
       showDump(patch);
     }
+    if (pending.recall) {
+      const expected = pending.recall;
+      const position = bankPosition(expected.bank, expected.slot);
+      const name = patch.name || 'Upper';
+      const originalName = expected.presetName || expected.name;
+      const exact = sameDump(expected.bytes, patch.bytes);
+      const agrees = exact || name === originalName;
+      setPanelReadout(name, agrees ? position + ' · Upper' : 'Upper', {presetName:!!patch.name});
+      log('RX SysEx · Upper · ' + patch.byteLength + ' bytes');
+      endPresetRead(agrees ? 'Upper leído tras solicitar ' + position + ' · ' + name
+        : 'No se confirmó ' + position + '. Upper devolvió ' + name + '. Comprueba Program Change Rx y el canal MIDI.');
+      return;
+    }
     const label = patch.name || pending.label;
     if (pending.stored) log('El volcado completo se guardó en la biblioteca local.');
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
@@ -860,7 +947,7 @@ async function receivePreset(data) {
   }
 }
 
-async function readPatch(part, {stored = false, profile = false, scan = false, expectedMpe} = {}) {
+async function readPatch(part, {stored = false, profile = false, scan = false, expectedMpe, recall} = {}) {
   if (!input || !output || audition || transfer || readPending) return;
   const source = input.id, target = output.id, ch = channel();
   const label = stored ? part.bank + String(part.slot).padStart(3, '0') : profile ? 'Atrophy ' + part.profile : part;
@@ -875,9 +962,9 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
       if (input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('La selección MIDI cambió durante la autorización.');
       access.onstatechange = null; access = upgraded; access.onstatechange = updatePorts; updatePorts();
     }
-    if (!access.sysexEnabled || input?.id !== source || output?.id !== target) throw new Error('Comprueba los puertos y el permiso SysEx.');
+    if (!access.sysexEnabled || input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('Comprueba los puertos y el permiso SysEx.');
     if (scan && bankScan !== scan) return;
-    transfer = {label,stored,profile,expectedMpe,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
+    transfer = {label,stored,profile,expectedMpe,recall,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
       read:createUbxaPatchReader(part),timer:setTimeout(() => {
         const timedOut = transfer;
         endPresetRead('El UB-Xa D no completó la respuesta SysEx.');
@@ -885,7 +972,21 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
       },5000)};
     readPending = false;
     $('preset-status').textContent = 'Leyendo ' + label + '…';
-    output.send(request);
+    if (recall) {
+      const pending = transfer;
+      const position = bankPosition(recall.bank, recall.slot);
+      midi.configure(ch, output);
+      pending.requestTimer = setTimeout(() => {
+        if (transfer !== pending) return;
+        pending.requestTimer = undefined;
+        try { output.send(request); }
+        catch (error) { endPresetRead('No se pudo leer: ' + error.message); }
+      }, 180);
+      output.send(encodeUbxaProgramChange(ch, recall.bank, recall.slot));
+      showPatchValues({}, '');
+      setPanelReadout(position, 'Leyendo Upper…');
+      log('TX · cambio de programa · ' + position + ' · canal ' + (ch + 1));
+    } else output.send(request);
   } catch (error) {
     if (scan && bankScan !== scan) return;
     if (expectedMpe !== undefined) $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
@@ -1001,6 +1102,7 @@ function bindPorts() {
         return;
       }
       if (data.length === 2 && data[0] === (0xc0 | channel())) {
+        if (transfer?.recall && data[1] === transfer.recall.slot - 1) return;
         resetConnection();
         log('RX · cambio de programa · valores pendientes de lectura');
         return;
@@ -1009,6 +1111,7 @@ function bindPorts() {
     };
   }
   updateReadButtons();
+  if (lcdPicker.open) renderLcdPresets();
   $('midi-led').dataset.connected = String(!!input && !!output);
   $('status').replaceChildren($('midi-led'), document.createTextNode('Entrada: ' + (input?.name || 'sin seleccionar') +
     ' · Salida: ' + (output?.name || 'sin seleccionar')));
@@ -1360,9 +1463,7 @@ $('rename-sysex').onclick = async () => {
     $('sysex-library-status').textContent = 'Nombre local actualizado. El volcado original permanece intacto.';
   } catch (error) { $('sysex-library-status').textContent = error.message; }
 };
-$('open-sysex').onclick = () => {
-  const patch = selectedSysExPatch();
-  if (!patch) return;
+function openLocalSysExPatch(patch) {
   // IndexedDB records can predate the current decoder.
   const values = patch.bytes
     ? decodeUbxaPatch(patch.bytes, patch.firmware, patch.dump?.[6] === UBXA_D_FILE[6]).values
@@ -1370,6 +1471,11 @@ $('open-sysex').onclick = () => {
   showPatchValues(values, 'LIB');
   showDump(patch);
   $('patch-name').value = patch.name;
+}
+$('open-sysex').onclick = () => {
+  const patch = selectedSysExPatch();
+  if (!patch) return;
+  openLocalSysExPatch(patch);
   selectView(activeAtrophy ? 'atrophy' : 'panel');
   $('sysex-library-status').textContent = 'Copia abierta en el editor. No se ha enviado ningún valor MIDI.';
 };

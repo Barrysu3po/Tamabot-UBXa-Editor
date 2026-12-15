@@ -44,3 +44,13 @@ function createNrpnDecoder(onValue) {
     }
   };
 }
+
+function encodeUbxaProgramChange(channel, bank, slot) {
+  const banks = ['A', 'B', 'C', 'D'];
+  const bankNumber = banks.indexOf(bank);
+  if (!Number.isInteger(channel) || channel < 0 || channel > 15 || bankNumber < 0 ||
+      !Number.isInteger(slot) || slot < 1 || slot > 128) {
+    throw new RangeError('Canal, banco o posición MIDI no válidos.');
+  }
+  return [0xb0 | channel, 0, 0, 0xb0 | channel, 32, bankNumber, 0xc0 | channel, slot - 1];
+}

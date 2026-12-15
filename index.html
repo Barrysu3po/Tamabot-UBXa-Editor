@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tamabot · Editor UB-Xa D</title>
-<link rel="stylesheet" href="assets/panel/panel.css?v=panel-text-fit-1">
+<link rel="stylesheet" href="assets/panel/panel.css?v=lcd-presets-1">
 <link rel="stylesheet" href="assets/library.css?v=1">
 <style>
 :root{color-scheme:dark;--bg:#10151d;--panel:#1a222e;--well:#111923;--line:#35475d;--blue:#6da4dc;--text:#e0e9f4;--muted:#a1adbf;--mint:#72d7c2;--amber:#e5b46d}
@@ -86,7 +86,21 @@
     </div>
 
     <div class="panel-caption"><span>PANEL DEL INSTRUMENTO</span><span>Disposición por secciones · controles directos y extendidos</span></div>
-    <div id="panel" class="instrument-panel" aria-label="Panel de control con controles del sintetizador"><div class="instrument-brand"><div class="instrument-identity"><span class="brand-mark">BEHRINGER</span><strong>UB-Xa D</strong><span class="brand-spec">16 VOICES · BI-TIMBRAL · ANALOGUE DESKTOP</span><span class="brand-led" aria-hidden="true"></span></div><div class="instrument-readout"><span id="panel-readout-title">UB-Xa D</span><span id="panel-readout-detail">Sin lectura de preset</span></div></div></div>
+    <div id="panel" class="instrument-panel" aria-label="Panel de control con controles del sintetizador">
+      <div class="instrument-brand">
+        <div class="instrument-identity"><span class="brand-mark">BEHRINGER</span><strong>UB-Xa D</strong><span class="brand-spec">16 VOICES · BI-TIMBRAL · ANALOGUE DESKTOP</span><span class="brand-led" aria-hidden="true"></span></div>
+        <details id="lcd-preset-picker" class="lcd-preset-picker">
+          <summary class="instrument-readout" aria-label="Elegir sonido"><span id="panel-readout-title">UB-Xa D</span><span id="panel-readout-detail">Sin lectura de preset</span></summary>
+          <div class="lcd-preset-menu">
+            <label class="field-label" for="lcd-preset-search">Buscar por nombre o posición</label>
+            <input id="lcd-preset-search" type="text" autocomplete="off" placeholder="Nombre o ubicación">
+            <p class="muted" id="lcd-preset-mode"></p>
+            <div class="lcd-preset-list" id="lcd-preset-list" role="group" aria-label="Sonidos de la biblioteca"></div>
+            <p class="muted" id="lcd-preset-empty"></p>
+          </div>
+        </details>
+      </div>
+    </div>
     <div class="catalog-tools"><span>Mandos de preset, matriz de modulación y arpegiador. Los controles sin lectura aparecen como desconocidos.</span><label><input id="allow-global" type="checkbox"> Habilitar ajustes globales y de sistema</label></div><p class="hint panel-limit">El catálogo sigue la tabla NRPN del manual. Cutoff y resonancia se comprobaron en ambos sentidos; el retorno físico de portamento, detune y detune de voces fue confirmado por el usuario. En total, 46 parámetros se comprobaron por envío y lectura Upper. Los demás siguen pendientes de validación física. Activa los ajustes globales solo cuando quieras transmitir cambios de configuración.</p>
 
     <section class="card" aria-labelledby="program-title">
@@ -324,12 +338,12 @@
 #panel .knobs:not(.matrix-slots):not(.envelope-knobs){grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:10px 5px}
 #panel .control-section[data-group="Ajustes globales · extendido"] .knobs{grid-template-columns:repeat(10,minmax(0,1fr))}
 </style>
-<script src="midi.js?v=nrpn-feedback-1"></script>
+<script src="midi.js?v=lcd-presets-1"></script>
 <script src="editor-parameters.js?v=panel-hardware-1"></script>
 <script src="editor-midi.js"></script>
 <script src="sysex.js?v=current-program-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=bank-browser-1"></script>
-<script src="editor.js?v=bank-browser-1"></script>
+<script src="i18n.js?v=lcd-presets-1"></script>
+<script src="editor.js?v=lcd-presets-1"></script>
 </html>
