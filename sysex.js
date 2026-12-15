@@ -459,6 +459,27 @@ function inspectUbxaAtrophy(bytes, firmware) {
   };
 }
 
+function isUbxaAtrophyProfile(profile) {
+  return Array.isArray(profile) && profile.length === 54 &&
+    profile.every(value => Number.isInteger(value) && value >= 0 && value <= 255);
+}
+
+function extractUbxaAtrophyProfile(bytes, firmware) {
+  if (!bytes || !inspectUbxaAtrophy(bytes, firmware)) return null;
+  return Array.from(bytes.slice(-54));
+}
+
+function canAssociateUbxaAtrophy(patch) {
+  return hasDesktopPatchLayout(patch?.bytes, patch?.firmware, patch?.dump?.[6] === UBXA_D_FILE[6]);
+}
+
+function withUbxaAtrophyProfile(bytes, profile) {
+  if (bytes.length !== 739 || !isUbxaAtrophyProfile(profile)) throw new Error('Perfil Atrophy asociado no válido.');
+  const copy = bytes.slice();
+  copy.set(profile, copy.length - profile.length);
+  return copy;
+}
+
 function editUbxaAtrophy(bytes, firmware, field, value) {
   const definition = ATROPHY_FIELDS[field];
   const sections = inspectUbxaAtrophy(bytes, firmware);

@@ -144,6 +144,15 @@
       <p id="dump-edit-status" role="status">Los cambios de esta pestaña se aplican solo a la copia leída.</p>
       <p class="hint danger-note">El editor no escribe volcados al sintetizador. Un archivo .syx editado conserva su destino; si lo envías con un bibliotecario externo, podrías sobrescribir esa ubicación.</p>
     </div>
+    <section class="card" aria-labelledby="atrophy-association-title">
+      <div class="section-heading"><h2 id="atrophy-association-title">Atrophy por sonido</h2></div>
+      <div class="bar">
+        <label class="field-label">Sonido de la biblioteca<select id="atrophy-target" disabled><option value="">— Selecciona un sonido —</option></select></label>
+        <button id="save-atrophy-association" disabled>Asociar perfil actual</button>
+        <button id="remove-atrophy-association" disabled>Quitar asociación</button>
+      </div>
+      <p class="hint" id="atrophy-association-status" role="status">Guarda el perfil que estás editando para un sonido de la biblioteca.</p>
+    </section>
     <div id="atrophy-editor" hidden>
       <section class="card"><div class="section-heading"><h2>Parámetros Atrophy · todos visibles</h2><span class="muted">Rangos específicos del UB-Xa D Desktop</span></div><div id="atrophy-fields"></div></section>
       <section class="card"><div class="section-heading"><h2>Panorama de voces</h2><button id="reset-pan" disabled>Restaurar original</button></div><p class="hint">0 = izquierda · 128 = centro · 255 = derecha. Ajuste independiente para cada voz.</p><div id="pan-grid" class="pan-grid"></div></section>
@@ -193,11 +202,11 @@
 <script src="midi.js?v=nrpn-feedback-1"></script>
 <script src="editor-parameters.js?v=panel-hardware-1"></script>
 <script src="editor-midi.js"></script>
-<script src="sysex.js?v=desktop-mpe-2"></script>
-<script src="library.js?v=bank-library-1"></script>
+<script src="sysex.js?v=atrophy-per-patch-1"></script>
+<script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=desktop-mpe-2"></script>
-<script src="editor.js?v=desktop-mpe-2"></script>
+<script src="i18n.js?v=atrophy-per-patch-1"></script>
+<script src="editor.js?v=atrophy-per-patch-1"></script>
 </html>
 <style>
 .control-section[data-group="Envolventes"]{grid-column:span 6}

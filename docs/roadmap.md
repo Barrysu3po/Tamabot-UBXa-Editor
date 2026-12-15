@@ -5,7 +5,7 @@
 - **Idioma:** selector persistente Español / English y primera capa de traducción añadidos en la rama de trabajo. Completar mensajes dinámicos, opciones enumeradas y cobertura de etiquetas; revisar las tres pestañas en ambos idiomas.
 - **Parámetros extendidos:** revisar el catálogo completo del manual, incluidos buses de modulación, arpegiador, mandos de preset y ajustes globales. Confirmar rangos y variantes del UB-Xa D; distinguir lo documentado de lo probado en hardware.
 - **Panel principal:** usar UB-Xa Editor 27 como referencia para una placa ancha de controles densos, agrupación impresa y mandos visibles.
-- **Atrophy:** usar UB-Xa VX como referencia para perfiles, datos por preset, bloqueo y panorama de las 16 voces. En la web, preservar edición sobre copias locales y no añadir escritura SysEx al sintetizador sin una fase segura y autorización específica.
+- **Atrophy:** la biblioteca web ya permite asociar un perfil a cada copia compatible y restaurar esas asociaciones desde JSON. Queda completar la gestión visual y comprobar los efectos de los campos pendientes. Véase [Atrophy por sonido](atrophy.md#atrophy-por-sonido-de-la-biblioteca).
 - **Biblioteca:** conservar y organizar volcados SysEx completos, con ubicación de banco, importación/exportación, búsqueda y copias portables. No alterar los sonidos guardados en el instrumento.
 
 ## Criterios de finalización

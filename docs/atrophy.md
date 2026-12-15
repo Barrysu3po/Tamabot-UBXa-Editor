@@ -71,3 +71,11 @@ La copia de Upper activa se leyó antes de cada serie. Se cargaron cambios solo 
 | Oscilador · error, variación y referencia | Barrido repetido de MIDI 36, 60 y 84, tres ciclos por estado. | El detector de tono no obtuvo lecturas estables en suficientes notas para confirmar un efecto. |
 
 El campo VCA · variación de envolvente se añadió a la ayuda de la interfaz. Los demás campos anteriores siguen editables en la copia del perfil y sin una descripción de efecto confirmado.
+
+## Atrophy por sonido de la biblioteca
+
+En **Biblioteca**, abre una copia SysEx de un preset Desktop 0.3.124. En **Atrophy → Atrophy por sonido**, selecciona el sonido de destino y pulsa **Asociar perfil actual**. Puedes editar el perfil que venía incluido o leer primero uno de los perfiles del sintetizador con **Leer perfil Atrophy** y asociarlo al sonido elegido.
+
+Al volver a abrir ese sonido en la biblioteca, se recuperan sus 32 parámetros, el panorama de las 16 voces y el nombre del perfil en la copia del editor. **Descargar volcado original** conserva los bytes recibidos del sintetizador. **Exportar copia editada** incluye la asociación. **Quitar asociación** recupera los datos Atrophy del volcado original sin modificar los demás campos de la copia que está abierta.
+
+La exportación JSON de la biblioteca incluye las asociaciones. Las copias anteriores siguen siendo compatibles y restaurarlas conserva las asociaciones locales existentes. Si se restaura el mismo volcado con un perfil diferente, se conservan ambos en registros separados. En Chrome se comprobaron dos sonidos con asociaciones independientes, la recuperación al reabrir, la restauración JSON y la desvinculación, todo con MIDI desactivado.

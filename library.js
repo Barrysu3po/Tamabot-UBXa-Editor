@@ -51,6 +51,31 @@ const UbxaSoundLibrary = (() => {
     });
   }
 
+  async function setAtrophyProfile(id, originalDump, atrophyProfile) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      let failure;
+      const request = store.get(id);
+      request.onsuccess = () => {
+        const record = request.result;
+        if (!record || record.dump.length !== originalDump.length ||
+            !record.dump.every((byte, i) => byte === originalDump[i])) {
+          failure = new Error('La copia del sonido cambió. Vuelve a seleccionarla.');
+          tx.abort();
+          return;
+        }
+        if (atrophyProfile) record.atrophyProfile = atrophyProfile;
+        else delete record.atrophyProfile;
+        store.put(record);
+      };
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('No se pudo guardar el perfil Atrophy.'));
+      tx.onabort = () => reject(failure || tx.error || new Error('No se pudo guardar el perfil Atrophy.'));
+    });
+  }
+
   async function remove(id) {
     const db = await open();
     return new Promise((resolve, reject) => {
@@ -75,5 +100,5 @@ const UbxaSoundLibrary = (() => {
     });
   }
 
-  return {getAll, get, put, remove, replaceAll};
+  return {getAll, get, put, setAtrophyProfile, remove, replaceAll};
 })();

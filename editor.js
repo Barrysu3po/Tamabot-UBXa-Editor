@@ -18,6 +18,8 @@ let audition;
 let bankScan;
 let activeSequence;
 let activeAtrophy;
+let openedAtrophyPreset;
+let atrophyAssociationBusy = false;
 let readPending = false;
 
 const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
@@ -112,18 +114,21 @@ $('audition-play').onclick = () => {
   }
 };
 function showDump(patch) {
-  const sections = patch.sections || {};
+  openedAtrophyPreset = patch.id && canAssociateUbxaAtrophy(patch) ? patch : undefined;
+  const associated = openedAtrophyPreset && isUbxaAtrophyProfile(patch.atrophyProfile);
+  editedBytes = associated ? withUbxaAtrophyProfile(patch.bytes, patch.atrophyProfile) : patch.bytes;
+  const sections = associated ? inspectUbxaSections(editedBytes, patch.firmware) : patch.sections || {};
   activeSequence = sections.sequence || null;
   activeAtrophy = sections.atrophyValues ? sections : null;
   if (audition) endAudition('Escucha detenida al leer otro preset.', true);
   originalPanning = sections.panning ? [...sections.panning] : null;
   lastDump = patch.dump;
-  editedBytes = patch.bytes;
   dumpFirmware = patch.firmware;
   $('download-dump').disabled = false;
-  $('download-edited').disabled = true;
+  $('download-edited').disabled = !associated;
   $('copy-panel-sysex').disabled = !hasDesktopPatchLayout(editedBytes, dumpFirmware, lastDump?.[6] === UBXA_D_FILE[6]);
-  $('dump-edit-status').textContent = 'Los cambios se aplican solo a la copia local.';
+  $('dump-edit-status').textContent = associated ? 'Perfil Atrophy asociado cargado en la copia local.' :
+    'Los cambios se aplican solo a la copia local.';
   $('sequence-card').hidden = !activeSequence?.steps;
   $('audition-play').disabled = !activeSequence?.steps;
   $('atrophy-editor').hidden = !activeAtrophy;
@@ -136,6 +141,7 @@ function showDump(patch) {
   renderAtrophyFields();
   renderPanning();
   refreshDumpFields();
+  refreshAtrophyTargets(patch.id);
 }
 
 function renderSequence() {
@@ -215,6 +221,8 @@ function refreshDumpFields() {
   }
   if (atrophy?.atrophyValues) {
     activeAtrophy = atrophy;
+    $('atrophy-info').textContent = atrophy.atrophyName
+      ? 'Nombre detectado: ' + atrophy.atrophyName : 'Datos Atrophy listos para editar.';
     atrophy.atrophyValues.forEach((value,id) => { const input = $('atrophy-' + id); if (input && document.activeElement !== input) input.value = value; });
     atrophy.panning.forEach((value,voice) => {
       const input = $('pan-' + voice), readout = $('pan-value-' + voice);
@@ -251,6 +259,67 @@ $('reset-pan').onclick = () => {
   originalPanning.forEach((value, voice) => { editedBytes = editUbxaSections(editedBytes, null, 0, voice, value); });
   refreshDumpFields(); $('dump-edit-status').textContent = 'Panorama original restaurado en la copia.';
 };
+
+function refreshAtrophyTargets(selectedId) {
+  const selector = $('atrophy-target');
+  const current = selectedId || selector.value;
+  const targets = bankLibraryRecords.filter(canAssociateUbxaAtrophy);
+  selector.replaceChildren(new Option('— Selecciona un sonido —', ''));
+  const copyCounts = new Map();
+  for (const patch of targets) {
+    const slot = patch.bank + String(patch.slot).padStart(3, '0');
+    const count = (copyCounts.get(slot) || 0) + 1;
+    copyCounts.set(slot, count);
+    const copy = count > 1 ? ' · ' + count : '';
+    selector.add(new Option(slot + ' · ' + patch.name + copy, patch.id));
+  }
+  selector.value = targets.some(patch => patch.id === current) ? current : '';
+  updateAtrophyAssociation();
+}
+
+function selectedAtrophyTarget() {
+  return bankLibraryRecords.find(patch => patch.id === $('atrophy-target').value && canAssociateUbxaAtrophy(patch));
+}
+
+function updateAtrophyAssociation(message) {
+  const target = selectedAtrophyTarget();
+  $('atrophy-target').disabled = atrophyAssociationBusy || $('atrophy-target').options.length <= 1;
+  $('save-atrophy-association').disabled = atrophyAssociationBusy || !target || !activeAtrophy ||
+    lastDump?.[6] !== UBXA_D_FILE[6];
+  $('remove-atrophy-association').disabled = atrophyAssociationBusy || !target?.atrophyProfile;
+  $('atrophy-association-status').textContent = message || (target?.atrophyProfile
+    ? 'Este sonido tiene un perfil Atrophy asociado.'
+    : 'Guarda el perfil que estás editando para un sonido de la biblioteca.');
+}
+
+async function changeAtrophyAssociation(remove) {
+  if (atrophyAssociationBusy) return;
+  const target = selectedAtrophyTarget();
+  const profile = !remove && lastDump?.[6] === UBXA_D_FILE[6]
+    ? extractUbxaAtrophyProfile(editedBytes, dumpFirmware) : null;
+  if (!target || (!remove && !profile) || (remove && !target.atrophyProfile)) return;
+  atrophyAssociationBusy = true;
+  updateAtrophyAssociation();
+  let status;
+  try {
+    await UbxaSoundLibrary.setAtrophyProfile(target.id, target.dump, profile);
+    const opened = openedAtrophyPreset;
+    if (opened?.id === target.id && sameDump(opened.dump, target.dump)) {
+      const next = profile || extractUbxaAtrophyProfile(target.bytes, target.firmware);
+      editedBytes = withUbxaAtrophyProfile(editedBytes, next);
+      originalPanning = next.slice(32, 48);
+      refreshDumpFields();
+      markCopyEdited(remove ? 'Perfil original recuperado en la copia local.' : 'Perfil Atrophy asociado cargado en la copia local.');
+    }
+    await refreshBankLibrary($('sysex-patches').value);
+    status = remove ? 'Perfil Atrophy desvinculado del sonido.' : 'Perfil Atrophy guardado para este sonido.';
+  } catch (error) { status = error.message; }
+  finally { atrophyAssociationBusy = false; updateAtrophyAssociation(status); }
+}
+
+$('atrophy-target').onchange = () => updateAtrophyAssociation();
+$('save-atrophy-association').onclick = () => changeAtrophyAssociation(false);
+$('remove-atrophy-association').onclick = () => changeAtrophyAssociation(true);
 
 $('copy-panel-sysex').onclick = () => {
   if ($('copy-panel-sysex').disabled) return;
@@ -402,10 +471,19 @@ async function storeBankPatch(patch, bank, slot, {preserveExisting = false} = {}
   const baseId = bank + '-' + String(slot).padStart(3, '0');
   let id = patch.id || baseId;
   let prior = await UbxaSoundLibrary.get(id);
-  if (preserveExisting && prior && !sameDump(prior.dump, patch.dump)) {
-    id = baseId + '~' + Date.now();
-    while (await UbxaSoundLibrary.get(id)) id += 'x';
-    prior = null;
+  const differentProfile = prior?.atrophyProfile && patch.atrophyProfile &&
+    !sameDump(prior.atrophyProfile, patch.atrophyProfile);
+  if (prior && ((preserveExisting && differentProfile) ||
+      ((preserveExisting || prior.atrophyProfile) && !sameDump(prior.dump, patch.dump)))) {
+    const existing = (await UbxaSoundLibrary.getAll()).find(record => record.bank === bank && record.slot === slot &&
+      sameDump(record.dump, patch.dump) &&
+      (!patch.atrophyProfile || !record.atrophyProfile || sameDump(record.atrophyProfile, patch.atrophyProfile)));
+    if (existing) { id = existing.id; prior = existing; }
+    else {
+      id = baseId + '~' + Date.now();
+      while (await UbxaSoundLibrary.get(id)) id += 'x';
+      prior = null;
+    }
   }
   return UbxaSoundLibrary.put({
       id, bank, slot,
@@ -416,7 +494,8 @@ async function storeBankPatch(patch, bank, slot, {preserveExisting = false} = {}
     bytes:patch.bytes,
     dump:patch.dump,
     values:patch.values,
-    sections:patch.sections
+    sections:patch.sections,
+    atrophyProfile:patch.atrophyProfile ?? (sameDump(prior?.dump, patch.dump) ? prior.atrophyProfile : undefined)
   });
 }
 
@@ -425,6 +504,7 @@ async function refreshBankLibrary(selectId) {
     bankLibraryRecords = await UbxaSoundLibrary.getAll();
     bankLibraryReady = true;
     renderBankLibraryRecords(selectId);
+    refreshAtrophyTargets();
     return bankLibraryRecords;
   } catch (error) {
     bankLibraryReady = false;
@@ -553,12 +633,14 @@ async function receivePreset(data) {
     if (pending.stored) {
       patch.bank = pending.bank;
       patch.slot = pending.slot;
-      await storeBankPatch(patch, pending.bank, pending.slot);
+      const saved = await storeBankPatch(patch, pending.bank, pending.slot);
       if (transfer !== pending) { refreshBankLibrary(); return; }
-      await refreshBankLibrary(pending.bank + '-' + String(pending.slot).padStart(3, '0'));
+      await refreshBankLibrary(saved.id);
       if (transfer !== pending) return;
+      showDump(saved);
+    } else {
+      showDump(patch);
     }
-    showDump(patch);
     const label = patch.name || pending.label;
     if (pending.stored) log('El volcado completo se guardó en la biblioteca local.');
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
@@ -1048,7 +1130,7 @@ $('open-sysex').onclick = () => {
   showPatchValues(values, 'LIB');
   showDump(patch);
   $('patch-name').value = patch.name;
-  selectView(patch.sections?.atrophyValues ? 'atrophy' : 'panel');
+  selectView(activeAtrophy ? 'atrophy' : 'panel');
   $('sysex-library-status').textContent = 'Copia abierta en el editor. No se ha enviado ningún valor MIDI.';
 };
 $('export-sysex').onclick = () => {
@@ -1086,7 +1168,7 @@ $('export-library').onclick = async () => {
     const records = await UbxaSoundLibrary.getAll();
     const backup = {format:'Tamabot UB-Xa D sound library',version:1,presets:records.map(patch => ({
       id:patch.id,bank:patch.bank,slot:patch.slot,name:patch.name,presetName:patch.presetName,
-      dump:Array.from(patch.dump)
+      dump:Array.from(patch.dump),atrophyProfile:patch.atrophyProfile
     }))};
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], {type:'application/json'}));
     const link = document.createElement('a'); link.href = url; link.download = 'Tamabot-UBXa-biblioteca.json'; link.click();
@@ -1115,6 +1197,12 @@ $('import-library').onchange = async () => {
       const baseId = item.bank + '-' + String(item.slot).padStart(3, '0');
       if (item.id !== undefined && (typeof item.id !== 'string' || (item.id !== baseId && !item.id.startsWith(baseId + '~')))) {
         throw new Error('La copia contiene un identificador de biblioteca no válido.');
+      }
+      if (item.atrophyProfile !== undefined) {
+        if (!canAssociateUbxaAtrophy(decoded[0]) || !isUbxaAtrophyProfile(item.atrophyProfile)) {
+          throw new Error('Perfil Atrophy asociado no válido.');
+        }
+        decoded[0].atrophyProfile = item.atrophyProfile;
       }
       if (item.id) decoded[0].id = item.id;
       decoded[0].presetName = decoded[0].name;

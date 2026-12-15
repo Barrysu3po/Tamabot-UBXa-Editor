@@ -218,4 +218,14 @@ for (const invalid of [otherVersion, badGlobals, fixture('Upper Patch'), globals
   try { compareUbxaGlobalsFiles(first, Uint8Array.from(invalid.flat())); } catch (_) { rejectedComparison = true; }
   check(rejectedComparison, 'la comparación exige un solo respaldo íntegro del mismo firmware');
 }
+const rawProfile = extractUbxaAtrophyProfile(original.bytes, original.firmware);
+const replacement = rawProfile.map((value, i) => i === 0 || i === 32 ? 90 : value);
+const linkedCopy = withUbxaAtrophyProfile(original.bytes, replacement);
+check(original.bytes.every((byte,i) => i >= 685 || linkedCopy[i] === byte) &&
+  original.bytes[685] !== linkedCopy[685], 'la asociación solo modifica la sección Atrophy de la copia');
+const [linkedExport] = decodeUbxaSysexFile(encodeUbxaCopy(original.dump, linkedCopy));
+check(linkedExport.sections.atrophyValues[0] === 90 && linkedExport.sections.panning[0] === 90,
+  'el perfil y el panorama asociados sobreviven a la exportación SysEx');
+check(canAssociateUbxaAtrophy(original) && !canAssociateUbxaAtrophy(vxPatches[0]),
+  'la asociación exige el mapa Desktop validado');
 print('Pruebas SysEx OK');
