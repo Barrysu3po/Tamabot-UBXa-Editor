@@ -1455,30 +1455,24 @@ for (const spec of ENVELOPE_SPECS) {
 }
 
 
-// Pack panel sections into the shortest available column stack.
+const instrumentPanel = $('panel');
+const panelView = $('view-panel');
+const panelBrand = instrumentPanel.querySelector('.instrument-brand');
+const findPanelSection = name => instrumentPanel.querySelector(`[data-group="${name}"]`);
+const envelopeSection = findPanelSection('Envolventes');
+const keyboardSection = findPanelSection('MIDI y teclado · extendido');
+const extendedFilterSection = findPanelSection('Filtro · extendido');
+const matrixSection = findPanelSection('Matriz de modulación · extendido');
+
+if (envelopeSection && keyboardSection && extendedFilterSection) {
+  envelopeSection.after(keyboardSection, extendedFilterSection);
+}
+if (matrixSection) instrumentPanel.append(matrixSection);
+const panelSections = [...instrumentPanel.querySelectorAll('.control-section')];
+
 function layoutInstrumentPanel() {
-  const panel = $('panel');
-  const brand = panel.querySelector('.instrument-brand');
-  const sections = [...panel.querySelectorAll('.control-section')];
-  const byName = name => sections.find(section => section.dataset.group === name);
-  const envelopes = byName('Envolventes');
-  const keyboard = byName('MIDI y teclado · extendido');
-  const filter = byName('Filtro · extendido');
-  const matrix = byName('Matriz de modulación · extendido');
-  if (!brand || !sections.length) return;
-
-  const view = $('view-panel');
+  const panel = instrumentPanel, view = panelView;
   if (!view.clientWidth) return;
-
-  const ordered = sections.filter(section => section !== keyboard && section !== filter && section !== matrix);
-  if (envelopes && keyboard && filter) {
-    ordered.splice(ordered.indexOf(envelopes) + 1, 0, keyboard, filter);
-    envelopes.after(keyboard, filter);
-  } else {
-    if (keyboard) ordered.push(keyboard);
-    if (filter) ordered.push(filter);
-  }
-  if (matrix) { ordered.push(matrix); panel.append(matrix); }
 
   const stacked = view.clientWidth < 1000;
   const caption = view.querySelector('.panel-caption');
@@ -1486,7 +1480,7 @@ function layoutInstrumentPanel() {
   if (stacked) {
     panel.style.zoom = panel.style.display = panel.style.minHeight = '';
     if (caption) { caption.style.zoom = ''; caption.style.width = '100%'; }
-    for (const section of sections) {
+    for (const section of panelSections) {
       for (const property of ['position','left','top','width','height','min-height','margin']) {
         section.style.removeProperty(property);
       }
@@ -1506,13 +1500,12 @@ function layoutInstrumentPanel() {
   const gap = 10;
   const columns = 12;
   const unit = (panel.clientWidth - leftPadding - rightPadding - gap * (columns - 1)) / columns;
-  const bottoms = Array(columns).fill(topPadding + brand.offsetHeight + gap);
-  let keyboardColumn = null;
+  const bottoms = Array(columns).fill(topPadding + panelBrand.offsetHeight + gap);
 
-  for (const section of ordered) {
+  for (const section of panelSections) {
     const group = section.dataset.group;
-    const span = section === matrix || group === 'Ajustes globales · extendido' ? 12
-      : section.dataset.frontPanel === 'true' ? (section === envelopes ? 4 : 2) : 4;
+    const span = section === matrixSection || group === 'Ajustes globales · extendido' ? 12
+      : section.dataset.frontPanel === 'true' ? (section === envelopeSection ? 4 : 2) : 4;
     const fixedColumns = {
       'Control': 0, 'Oscilador 1': 2, 'Oscilador 2': 4, 'Filtro': 6,
       'Envolventes': 8, 'Modulación': 2,
@@ -1522,9 +1515,7 @@ function layoutInstrumentPanel() {
       'Filtro · extendido': 8, 'Ajustes globales · extendido': 0,
       'Matriz de modulación · extendido': 0
     };
-    let column = fixedColumns[group] ?? 0;
-    if (section === filter && keyboardColumn !== null) column = keyboardColumn;
-    if (section === keyboard) keyboardColumn = column;
+    const column = fixedColumns[group] ?? 0;
     const top = Math.max(...bottoms.slice(column, column + span));
     section.style.position = 'absolute';
     section.style.left = `${leftPadding + column * (unit + gap)}px`;
@@ -1539,10 +1530,31 @@ function layoutInstrumentPanel() {
   panel.style.minHeight = `${Math.max(...bottoms) + bottomPadding}px`;
 }
 let panelLayoutFrame;
-const schedulePanelLayout = () => {
-  cancelAnimationFrame(panelLayoutFrame);
-  panelLayoutFrame = requestAnimationFrame(layoutInstrumentPanel);
-};
+function schedulePanelLayout() {
+  if (panelLayoutFrame !== undefined) return;
+  panelLayoutFrame = requestAnimationFrame(() => {
+    panelLayoutFrame = undefined;
+    layoutInstrumentPanel();
+  });
+}
+
 window.addEventListener('resize', schedulePanelLayout);
 document.getElementById('language-toggle')?.addEventListener('click', schedulePanelLayout);
+
+const panelSizeObserver = new ResizeObserver(entries => {
+  for (const entry of entries) {
+    if (entry.target !== panelView) {
+      schedulePanelLayout();
+      continue;
+    }
+    const width = entry.contentRect.width;
+    if (width !== lastPanelWidth) {
+      lastPanelWidth = width;
+      schedulePanelLayout();
+    }
+  }
+});
+let lastPanelWidth;
+panelSizeObserver.observe(panelView);
+for (const element of [panelBrand, ...panelSections]) panelSizeObserver.observe(element, {box:'border-box'});
 schedulePanelLayout();
