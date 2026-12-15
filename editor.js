@@ -954,7 +954,13 @@ for (const parameter of displayParameters) {
   const readout = document.createElement('output');
   root.className = 'control';
   label.className = 'control-label';
-  label.textContent = name;
+  if (group === 'Ajustes globales · extendido') {
+    const title = document.createElement('span');
+    title.textContent = name;
+    label.append(title);
+  } else {
+    label.textContent = name;
+  }
   if (dial) { dial.className = 'dial'; dial.setAttribute('aria-hidden', 'true'); }
   if (type === 'enum') {
     range.add(new Option('—', ''));

@@ -20,6 +20,52 @@
   grid-template-columns: repeat(auto-fit, minmax(51px, 1fr));
 }
 
+#panel:not(.panel-stacked) .control-section:is(
+  [data-group="Envolventes · extendido"],
+  [data-group="Filtro · extendido"]
+) {
+  display: flex;
+  flex-direction: column;
+}
+
+#panel:not(.panel-stacked) .control-section:is(
+  [data-group="Envolventes · extendido"],
+  [data-group="Filtro · extendido"]
+) > .knobs {
+  flex: 1;
+  align-content: space-evenly;
+}
+
+#panel [data-group="Ajustes globales · extendido"] .knobs {
+  grid-auto-rows: 51px minmax(22px, auto) auto;
+}
+
+#panel [data-group="Ajustes globales · extendido"] .control {
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-items: center;
+}
+
+#panel [data-group="Ajustes globales · extendido"] .control-label {
+  display: contents;
+}
+
+#panel [data-group="Ajustes globales · extendido"] .control-label > span {
+  grid-row: 2;
+}
+
+#panel [data-group="Ajustes globales · extendido"] .control :is(.dial, .panel-toggle, .parameter-select) {
+  grid-row: 1;
+}
+
+#panel [data-group="Ajustes globales · extendido"] .parameter-select {
+  width: min(100%, 116px);
+}
+
+#panel [data-group="Ajustes globales · extendido"] output {
+  grid-row: 3;
+}
+
 #panel .instrument-brand {
   background: url(blue_stripe.png) repeat-x left bottom / 160px 2px;
   display: grid;
