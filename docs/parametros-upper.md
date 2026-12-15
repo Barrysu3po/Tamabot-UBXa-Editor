@@ -93,4 +93,15 @@ En **Panel → Copia de ajustes globales**, **Leer ajustes globales** muestra el
 
 ## Zonas en el UB-Xa D
 
-Con firmware 0.3.124 se partió de dos lecturas idénticas en Single. Por el canal 1, el NRPN 1165 cambió el modo a Zonas y luego lo devolvió a Single. El byte 27 de Globals pasó de 1 a 2 y de vuelta a 1. Upper, Lower y Current Program permanecieron idénticos durante el cambio, y al terminar las cuatro áreas coincidieron con la referencia. La comprobación cubre el ajuste del perfil y su restauración. Se mantiene pendiente una prueba de interpretación por nota con un controlador MPE.
+Con firmware 0.3.124 se partió de dos lecturas idénticas en Single. Por el canal 1, el NRPN 1165 cambió el modo a Zonas y luego lo devolvió a Single. El byte 27 de Globals pasó de 1 a 2 y de vuelta a 1. Upper, Lower y Current Program permanecieron idénticos durante el cambio, y al terminar las cuatro áreas coincidieron con la referencia. La comprobación cubre el ajuste del perfil y su restauración. La prueba de interpretación con Exquis figura en la sección siguiente.
+
+
+## Exquis con MIDI Patchbay en Zonas
+
+Se probó el Exquis conectado por USB y encaminado por MIDI Patchbay a la salida USB del UB-Xa D con firmware 0.3.124. No se modificó esa ruta. Con **Double** activo, se seleccionó **Zonas**, se mantuvieron varias parejas de notas y se inclinó cada nota por separado. El usuario confirmó que el UB-Xa D sonaba por esa ruta.
+
+El registro del Exquis mostró mensajes de afinación, presión y timbre separados por canal. En la segunda captura se registraron 418 mensajes de afinación distintos del centro en un canal mientras otra nota seguía sostenida en otro canal de la misma zona. Hubo casos en la zona inferior (por ejemplo, canal 6 mientras seguía una nota en el 2) y en la superior (canal 15 mientras seguía una nota en el 12). La cifra cuenta mensajes MIDI, no gestos. Se registró el MIDI a la salida del Exquis y se comprobó que la ruta producía sonido; no se grabó el audio para medir la afinación de cada voz por separado.
+
+Antes y después de la prueba se leyeron Upper, Lower, Current Program y Globals. Las cuatro áreas coincidieron byte por byte al volver a Single en Double y, después, también al volver al modo normal. No se enviaron volcados ni órdenes de guardado de presets.
+
+Para reproducir la prueba, usa la ruta Exquis → MIDI Patchbay → UB-Xa D, pon el Exquis en MPE y usa un programa Split o Double con el perfil **Zonas**. Mantén dos notas de distinta altura e inclina lateralmente solo una. Suelta ambas y repite con varios pares para que al menos uno quede dentro de una misma zona MIDI.
