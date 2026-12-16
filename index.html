@@ -97,25 +97,20 @@
         <label>Intensidad<select id="sound-generator-mode">
           <option value="subtle">Sutil</option><option value="normal">Normal</option><option value="extreme">Extremo</option>
         </select></label>
-        <button id="sound-generator-preview">Previsualizar variación</button>
-        <button id="sound-generator-apply" disabled>Aplicar por MIDI</button>
+        <button id="sound-generator-generate" disabled>Generar por MIDI</button>
         <button id="sound-generator-undo" disabled>Deshacer variación</button>
         <button id="sound-generator-backup" disabled>Descargar respaldo SysEx</button>
+        <span class="muted">Niveles para deshacer <output id="sound-generator-undo-levels">0</output></span>
       </div>
       <p class="hint"><label><span><input id="sound-generator-single" type="checkbox"> El UB-Xa D está en modo normal (Split y Double apagados)</span></label></p>
-      <p class="hint" id="sound-generator-status" role="status">Conecta el UB-Xa D y previsualiza una variación del sonido activo.</p>
-      <details id="sound-generator-changes" class="globals-compare" hidden>
-        <summary>Ver cambios propuestos</summary>
-        <table><thead><tr><th scope="col">Parámetro</th><th scope="col">Antes</th><th scope="col">Después</th></tr></thead>
-          <tbody id="sound-generator-rows"></tbody></table>
-      </details>
+      <p class="hint" id="sound-generator-status" role="status">Conecta el UB-Xa D para generar una variación del sonido activo.</p>
       <details class="globals-compare">
         <summary>Biblioteca del generador A</summary>
         <div class="bar" style="margin-top:8px">
           <label>Nombre del ajuste<input id="sound-generator-name" type="text" maxlength="80"></label>
           <button id="sound-generator-save" disabled>Guardar variación</button>
           <label>Ajuste guardado<select id="sound-generator-library"></select></label>
-          <button id="sound-generator-load" disabled>Cargar en vista previa</button>
+          <button id="sound-generator-load" disabled>Cargar por MIDI</button>
           <button id="sound-generator-export" disabled>Exportar biblioteca A</button>
           <label>Importar biblioteca A<input id="sound-generator-import" type="file" accept=".json,application/json"></label>
         </div>
@@ -393,8 +388,8 @@
 <script src="sysex.js?v=remaining-controls-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=sound-generator-a-1"></script>
+<script src="i18n.js?v=sound-generator-undo-2"></script>
 <script src="sound-generator.js?v=1"></script>
 <script src="editor.js?v=sound-generator-a-1"></script>
-<script src="sound-generator-ui.js?v=1"></script>
+<script src="sound-generator-ui.js?v=2"></script>
 </html>

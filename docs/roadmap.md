@@ -12,7 +12,7 @@
 
 | Generador | Alcance |
 | --- | --- |
-| A · Sonidos | Implementado con vista previa, biblioteca independiente, respaldo persistente y deshacer verificado. |
+| A · Sonidos | Implementado con aplicación directa por MIDI, biblioteca independiente y hasta 16 niveles de deshacer con respaldo persistente. |
 | B · Ajustes extendidos | Controles extendidos cuya escritura MIDI se haya validado. |
 | C · Atrophy | Parámetros de Atrophy mediante MIDI cuando esté verificada la edición segura del perfil del sonido activo. |
 

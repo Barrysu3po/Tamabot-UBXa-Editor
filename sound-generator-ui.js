@@ -3,10 +3,10 @@
 const soundLibraryKey = 'tamabot-ubxa-generator-a-v1';
 const soundUndoKey = 'tamabot-ubxa-generator-a-undo-v1';
 let soundLibrary = [];
-let soundUndo;
-let soundPreview;
+const soundUndoLimit = 16;
+let soundUndoHistory = [];
+let lastRestoredSound;
 let soundCandidate;
-const soundReview = $('sound-generator-changes');
 const soundLibrarySelect = $('sound-generator-library');
 
 function soundStatus(message) {
@@ -14,14 +14,15 @@ function soundStatus(message) {
 }
 
 function updateSoundGeneratorUi() {
-  $('sound-generator-preview').disabled = soundGeneratorBusy;
+  const writeDisabled = soundGeneratorBusy || !$('sound-generator-single').checked;
+  $('sound-generator-generate').disabled = writeDisabled;
   $('sound-generator-mode').disabled = soundGeneratorBusy;
-  $('sound-generator-apply').disabled = soundGeneratorBusy || !soundPreview || !$('sound-generator-single').checked;
-  $('sound-generator-undo').disabled = soundGeneratorBusy || !soundUndo || soundUndo.restored || !$('sound-generator-single').checked;
-  $('sound-generator-backup').disabled = !soundUndo;
+  $('sound-generator-undo').disabled = writeDisabled || !soundUndoHistory.length;
+  $('sound-generator-undo-levels').textContent = String(soundUndoHistory.length);
+  $('sound-generator-backup').disabled = !soundUndoHistory.length && !lastRestoredSound;
   $('sound-generator-single').disabled = soundGeneratorBusy;
   $('sound-generator-save').disabled = soundGeneratorBusy || !soundCandidate || soundLibrary.length >= 128;
-  $('sound-generator-load').disabled = soundGeneratorBusy || !soundLibrary.length;
+  $('sound-generator-load').disabled = writeDisabled || !soundLibrary.length;
   $('sound-generator-export').disabled = !soundLibrary.length;
   $('sound-generator-import').disabled = soundGeneratorBusy;
 }
@@ -41,19 +42,33 @@ function saveSoundGeneratorLibrary(items) {
   showSoundGeneratorLibrary();
 }
 
-function saveSoundGeneratorUndo(record) {
-  localStorage.setItem(soundUndoKey, JSON.stringify(record));
-  soundUndo = record;
+function saveSoundGeneratorUndo(levels, lastRestored = lastRestoredSound) {
+  const history = levels.slice(-soundUndoLimit);
+  localStorage.setItem(soundUndoKey, JSON.stringify({version:2,levels:history,lastRestored}));
+  soundUndoHistory = history;
+  lastRestoredSound = lastRestored;
+}
+
+function readSoundGeneratorBackup(backup) {
+  validateSoundGeneratorPreset(backup.preset);
+  decodeUbxaCurrentProgramFile(Uint8Array.from(backup.dump));
+  return backup;
 }
 
 try {
   const stored = JSON.parse(localStorage.getItem(soundLibraryKey) ?? '[]');
   if (Array.isArray(stored)) soundLibrary = stored.slice(0,128).map(validateSoundGeneratorPreset);
-  const undo = JSON.parse(localStorage.getItem(soundUndoKey) ?? 'null');
-  if (undo) {
-    validateSoundGeneratorPreset(undo.preset);
-    decodeUbxaCurrentProgramFile(Uint8Array.from(undo.dump));
-    soundUndo = undo;
+} catch (error) { soundStatus(error.message); }
+
+try {
+  const stored = JSON.parse(localStorage.getItem(soundUndoKey) ?? 'null');
+  if (stored?.version === 2) {
+    soundUndoHistory = stored.levels.slice(-soundUndoLimit).map(readSoundGeneratorBackup);
+    lastRestoredSound = stored.lastRestored && readSoundGeneratorBackup(stored.lastRestored);
+  } else if (stored) {
+    const backup = readSoundGeneratorBackup(stored);
+    if (backup.restored) lastRestoredSound = backup;
+    else soundUndoHistory = [backup];
   }
 } catch (error) { soundStatus(error.message); }
 showSoundGeneratorLibrary();
@@ -109,42 +124,6 @@ async function runSoundGenerator(action) {
   }
 }
 
-function showSoundPreview(program, preset, connection) {
-  const plan = prepareSoundGeneratorChange(program,preset);
-  if (!plan.changes.length) throw new Error('No hay cambios compatibles para este sonido.');
-  soundPreview = {preset, connection, bytes:program.bytes};
-  soundCandidate = preset;
-  $('sound-generator-rows').replaceChildren(...plan.changes.map(([id,value],index) => {
-    const control = controls.get(id);
-    const original = plan.original[index][1];
-    const row = document.createElement('tr');
-    const display = number => control.options.find(([id])=>id === number)?.[1] ?? String(number);
-    for (const text of [control.label, display(original), display(value)]) {
-      const cell = document.createElement('td');
-      cell.textContent = text;
-      row.append(cell);
-    }
-    return row;
-  }));
-  soundReview.hidden = false;
-  soundStatus('Vista previa lista. Pulsa Aplicar por MIDI para probarla.');
-}
-
-async function previewSoundGenerator(preset) {
-  await runSoundGenerator(async (connection,revision) => {
-    soundPreview = undefined;
-    soundCandidate = undefined;
-    soundReview.hidden = true;
-    const program = await readSoundGeneratorArea('Current Program');
-    requireSoundGeneratorConnection(connection,revision);
-    if (!program.program) throw new Error('El firmware no es compatible con el generador A.');
-    const mode = $('sound-generator-mode').value;
-    const selected = preset || {name:program.program.upper.name || 'Variación A', mode,
-      entries:createSoundVariation(program.program.upper.values,mode)};
-    showSoundPreview(program,selected,connection);
-  });
-}
-
 function assertSoundGeneratorMode(globals, connection) {
   const values = globals.globals?.values;
   if (!$('sound-generator-single').checked) throw new Error('Confirma que Split y Double están apagados.');
@@ -171,50 +150,49 @@ function showSoundGeneratorValues(entries) {
   for (const [id,value] of entries) show(id,value,'HW');
 }
 
+async function applySoundGeneratorVariation(preset) {
+  await runSoundGenerator(async (connection,revision) => {
+    soundStatus('Comprobando el sonido activo y guardando el respaldo…');
+    const globals = await readSoundGeneratorArea('Globals');
+    assertSoundGeneratorMode(globals,connection);
+    const before = await readSoundGeneratorArea('Current Program');
+    requireSoundGeneratorConnection(connection,revision);
+    if (!before.program) throw new Error('El firmware no es compatible con el generador A.');
+    const mode = $('sound-generator-mode').value;
+    const candidate = preset || {name:before.program.upper.name || 'Variación A', mode,
+      entries:createSoundVariation(before.program.upper.values,mode)};
+    if (!candidate.entries.length) throw new Error('No hay cambios compatibles para este sonido.');
+    const plan = prepareSoundGeneratorChange(before,candidate);
+    if (!plan.changes.length) throw new Error('No hay cambios compatibles para este sonido.');
+    const backup = {dump:Array.from(before.dump),globals:Array.from(globals.bytes),connection,preset:candidate};
+    saveSoundGeneratorUndo([...soundUndoHistory,backup]);
+    soundCandidate = undefined;
+    await sendSoundGeneratorValues(plan.changes,connection,revision);
+    const after = await readSoundGeneratorArea('Current Program');
+    const checkedGlobals = await readSoundGeneratorArea('Globals');
+    requireSoundGeneratorConnection(connection,revision);
+    if (!sameDump(after.bytes,plan.expected) || !sameDump(globals.bytes,checkedGlobals.bytes)) {
+      throw new Error('La lectura no coincide con la variación. El respaldo está disponible.');
+    }
+    soundCandidate = candidate;
+    showSoundGeneratorValues(plan.changes);
+    soundStatus('Variación aplicada y comprobada por SysEx. Deshacer está disponible.');
+  });
+}
+
 $('sound-generator-single').onchange = updateSoundGeneratorUi;
-$('sound-generator-mode').onchange = () => {
-  if (!soundPreview) return;
-  soundPreview = undefined;
-  soundCandidate = undefined;
-  soundReview.hidden = true;
-  soundStatus('Previsualiza la nueva intensidad antes de aplicarla.');
-  updateSoundGeneratorUi();
-};
-$('sound-generator-preview').onclick = () => previewSoundGenerator();
+$('sound-generator-generate').onclick = () => applySoundGeneratorVariation();
 $('sound-generator-load').onclick = () => {
   const preset = soundLibrary[Number(soundLibrarySelect.value)];
   if (preset) {
     $('sound-generator-mode').value = preset.mode;
-    void previewSoundGenerator(preset);
+    void applySoundGeneratorVariation(preset);
   }
 };
-$('sound-generator-apply').onclick = () => runSoundGenerator(async (connection,revision) => {
-  const preview = soundPreview;
-  if (!preview || !sameSoundGeneratorSession(preview.connection)) throw new Error('Vuelve a previsualizar con la conexión MIDI actual.');
-  soundStatus('Comprobando el sonido activo y guardando el respaldo…');
-  const globals = await readSoundGeneratorArea('Globals');
-  assertSoundGeneratorMode(globals,connection);
-  const before = await readSoundGeneratorArea('Current Program');
-  requireSoundGeneratorConnection(connection,revision);
-  if (!sameDump(before.bytes,preview.bytes)) throw new Error('El sonido cambió. Vuelve a previsualizar antes de aplicar.');
-  const plan = prepareSoundGeneratorChange(before,preview.preset);
-  saveSoundGeneratorUndo({dump:Array.from(before.dump),globals:Array.from(globals.bytes),connection,preset:preview.preset});
-  soundPreview = undefined;
-  soundReview.hidden = true;
-  await sendSoundGeneratorValues(plan.changes,connection,revision);
-  const after = await readSoundGeneratorArea('Current Program');
-  const checkedGlobals = await readSoundGeneratorArea('Globals');
-  requireSoundGeneratorConnection(connection,revision);
-  if (!sameDump(after.bytes,plan.expected) || !sameDump(globals.bytes,checkedGlobals.bytes)) {
-    throw new Error('La lectura no coincide con la variación. El respaldo está disponible.');
-  }
-  showSoundGeneratorValues(plan.changes);
-  soundStatus('Variación aplicada y comprobada por SysEx. Deshacer está disponible.');
-});
 
 $('sound-generator-undo').onclick = () => runSoundGenerator(async (connection,revision) => {
-  const backup = soundUndo;
-  if (!backup || backup.restored || !sameSoundGeneratorSession(backup.connection)) {
+  const backup = soundUndoHistory.at(-1);
+  if (!backup || !sameSoundGeneratorSession(backup.connection)) {
     throw new Error('Usa la conexión MIDI con la que se guardó el respaldo.');
   }
   const original = decodeUbxaCurrentProgramFile(Uint8Array.from(backup.dump));
@@ -232,15 +210,15 @@ $('sound-generator-undo').onclick = () => runSoundGenerator(async (connection,re
   if (!sameDump(restored.bytes,original.bytes) || !sameDump(checkedGlobals.bytes,backup.globals)) {
     throw new Error('La restauración no coincide con el respaldo. El respaldo sigue disponible.');
   }
-  saveSoundGeneratorUndo({...backup,restored:true});
-  soundPreview = undefined;
-  soundReview.hidden = true;
+  saveSoundGeneratorUndo(soundUndoHistory.slice(0,-1),backup);
+  soundCandidate = undefined;
   showSoundGeneratorValues(restore);
   soundStatus('Restauración comprobada por SysEx.');
 });
 
 $('sound-generator-backup').onclick = () => {
-  if (soundUndo) downloadDump(Uint8Array.from(soundUndo.dump),'Tamabot-Generador-A-respaldo.syx');
+  const backup = soundUndoHistory.at(-1) || lastRestoredSound;
+  if (backup) downloadDump(Uint8Array.from(backup.dump),'Tamabot-Generador-A-respaldo.syx');
 };
 
 $('sound-generator-save').onclick = () => {
