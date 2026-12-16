@@ -1197,7 +1197,9 @@ function groupPanel(name) {
     section.dataset.group = name;
     section.dataset.frontPanel = String(['Control','Oscilador 1','Oscilador 2','Filtro','Envolventes','Modulación'].includes(name));
     knobs.className = name.startsWith('Matriz de modulación') ? 'knobs matrix-slots' : 'knobs';
-    section.append(heading, knobs);
+    section.append(heading);
+    if (name === 'Ajustes globales · extendido') section.append(allowGlobal.closest('label'));
+    section.append(knobs);
     $('panel').append(section);
     groups.set(name, knobs);
   }

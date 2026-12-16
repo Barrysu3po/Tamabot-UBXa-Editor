@@ -69,6 +69,8 @@ Abre **Panel → Validación por control** para consultar los 180 NRPN, su evide
 
 En Chrome se comprobó el cambio entre español e inglés con mensajes de Biblioteca y Atrophy generados durante el uso. Los nombres de presets se conservan en ambos idiomas.
 
+Para editar los ajustes globales a mano, marca **Habilitar ajustes globales y de sistema** al principio del módulo **Ajustes globales · extendido**. La tabla **Copia de ajustes globales** muestra la lectura SysEx. Los nueve campos de solo lectura siguen bloqueados aunque la casilla esté marcada.
+
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.

@@ -66,7 +66,7 @@ const UI_EN = new Map(Object.entries({
   'El sintetizador respondió con un perfil MPE distinto del solicitado.':'The synthesizer reported a different MPE profile.',
   'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.':'Could not verify the MPE profile. Read the global settings again.',
   'Lee los ajustes globales para ver el perfil actual.':'Read global settings to view the current profile.',
-  'Para cambiar de perfil, habilita los ajustes globales y selecciona el canal 1.':'To change the profile, enable global settings and select channel 1.',
+  'Para cambiar de perfil, habilita la edición en Ajustes globales · extendido y selecciona el canal 1.':'To change the profile, enable editing in Global settings · extended and select channel 1.',
   'Atrophy por sonido':'Atrophy per sound','Sonido de la biblioteca':'Library sound',
   'Asociar perfil actual':'Link current profile','Quitar asociación':'Remove link',
   'Guarda el perfil que estás editando para un sonido de la biblioteca.':'Save the profile you are editing for a sound in the library.',

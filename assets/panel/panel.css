@@ -20,6 +20,23 @@
   grid-template-columns: repeat(auto-fit, minmax(51px, 1fr));
 }
 
+#panel .global-edit-permission {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: #edc783;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+#panel .global-edit-permission input { accent-color: #e5b46d; }
+
+#panel .control:has(input:disabled) .dial {
+  opacity: .48;
+  cursor: default;
+}
+
 #panel [data-group="Ajustes globales · extendido"] .knobs {
   grid-auto-rows: 51px minmax(22px, auto) auto;
 }

@@ -8,6 +8,18 @@
 - **Atrophy:** la biblioteca web ya permite asociar un perfil a cada copia compatible y restaurar esas asociaciones desde JSON. Queda comprobar los efectos de los campos pendientes. Véase [Atrophy por sonido](atrophy.md#atrophy-por-sonido-de-la-biblioteca).
 - **Biblioteca:** conservar y organizar volcados SysEx completos, con ubicación de banco, importación/exportación, búsqueda y copias portables. La recuperación tras desconexión está comprobada en Chrome con MIDI simulado. Falta repetirla con el USB del sintetizador.
 
+## Generadores MIDI después de validar los controles
+
+| Generador | Alcance |
+| --- | --- |
+| A · Sonidos | Controles del panel principal y matriz de modulación del sonido activo. |
+| B · Ajustes extendidos | Controles extendidos cuya escritura MIDI se haya validado. |
+| C · Atrophy | Parámetros de Atrophy mediante MIDI cuando esté verificada la edición segura del perfil del sonido activo. |
+
+Cada generador tendrá tres intensidades. **Sutil** y **Normal** deben producir resultados musicalmente utilizables. **Extremo** permite resultados extraños y experimentales dentro de los rangos que admite el instrumento. Cada generador tendrá su propia biblioteca de valores para guardar, cargar, exportar e importar ajustes. El envío MIDI actuará sobre el sonido activo o el perfil confirmado y la generación nunca guardará el resultado en los bancos de presets.
+
+La implementación comienza después de validar los controles. Para Atrophy queda pendiente diseñar y verificar el flujo de edición MIDI que aísle el perfil del sonido activo de los perfiles compartidos.
+
 ## Criterios de finalización
 
 1. Los bancos A–D se pueden leer con progreso, cancelar y retomar una lectura interrumpida sin perder las posiciones ya recibidas.
