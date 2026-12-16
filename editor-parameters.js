@@ -31,7 +31,7 @@ rows('Arpegiador',[[1024,'Activado',0,1,'enum',enumOptions(['No','Sí'])],[1025,
 rows('MIDI y teclado',[[1152,'Transposición MIDI',0,127],[1153,'Tempo del preset',40,240],[1280,'Punto de split',0,127]],'program');
 // Ajustes de programa/globales del manual. Se muestran aparte y requieren habilitación explícita.
 rows('Ajustes globales',[[8,'Suavizado aftertouch',0,127,'global'],[9,'Prioridad unísono',0,2,'enum',enumOptions(['Abajo','Arriba','Última']),'global'],[10,'Prioridad acorde',0,2,'enum',enumOptions(['Abajo','Arriba','Última']),'global'],[136,'Rango MPE inferior',0,96,'global'],[137,'Rango MPE superior',0,96,'global'],[904,'Estilo de mandos',0,1,'enum',enumOptions(['Extendido','Purista']),'global'],[911,'Opciones UI',0,7,'bitmask','global'],[912,'Modo Atrophy',0,1,'enum',enumOptions(['Solo lectura','Edición avanzada']),'global'],[1154,'Tempo global',40,240,'global'],[1155,'Sincronía MIDI',0,2,'enum',enumOptions(['Interna','USB','DIN']),'global'],[1156,'Opciones Song',0,31,'bitmask','global'],[1157,'Canal Upper RX',0,17,'enum',enumOptions([...Array.from({length:16},(_,i)=>'Canal '+(i+1)),'Todos','Ninguno']),'global'],[1158,'Canal Lower RX',0,17,'enum',enumOptions([...Array.from({length:16},(_,i)=>'Canal '+(i+1)),'Todos','Ninguno']),'global'],[1159,'Canal Upper TX',0,16,'enum',enumOptions([...Array.from({length:16},(_,i)=>'Canal '+(i+1)),'Canal RX']),'global'],[1160,'Canal Lower TX',0,16,'enum',enumOptions([...Array.from({length:16},(_,i)=>'Canal '+(i+1)),'Canal RX']),'global'],[1161,'Control MIDI local',0,255,'bitmask','global'],[1162,'Reenvío MIDI',0,255,'bitmask','global'],[1163,'Control USB',0,15,'bitmask','global'],[1164,'Control DIN',0,15,'bitmask','global'],[1165,'Perfil MPE',0,2,'enum',enumOptions(['Desactivado','Simple','Zonas']),'global'],[1166,'Transposición global',0,127,'global'],[1281,'Curva de velocidad',0,2,'enum',enumOptions(['Suave','Media','Dura']),'global'],[1282,'Escala de velocidad',0,127,'global'],[1283,'Asignación aftertouch',0,1,'enum',enumOptions(['Presión canal','Aftertouch polifónico']),'global'],[1284,'Curva aftertouch',0,2,'enum',enumOptions(['Suave','Media','Dura']),'global'],[1536,'ID SysEx',0,15,'global']], 'global');
-rows('Ajustes globales',[[267,'Trim LFO',0,255,'patch+global'],[268,'Opciones de comportamiento LFO',0,3,'patch+global','bitmask'],[1408,'Asignación pedal sustain',0,6,'enum',enumOptions(['Patch +','Patch −','Programa +','Programa −','Sustain','Hold','Sostenuto'])],[1409,'Polaridad pedal sustain',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1410,'Latch interno sustain',0,1,'enum',enumOptions(['Desactivado','Activado'])],[1411,'Asignación pedal programa',0,6,'enum',enumOptions(['Patch +','Patch −','Programa +','Programa −','Sustain','Hold','Sostenuto'])],[1412,'Polaridad pedal programa',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1413,'Latch interno programa',0,1,'enum',enumOptions(['Desactivado','Activado'])],[1414,'Asignación pedal hold',0,6,'enum',enumOptions(['Patch +','Patch −','Programa +','Programa −','Sustain','Hold','Sostenuto'])],[1415,'Polaridad pedal hold',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1416,'Latch interno hold',0,1,'enum',enumOptions(['Desactivado','Activado'])],[1417,'Asignación pedal vibrato',0,8,'enum',enumOptions(['Filtro','Vibrato','Ataque','Release','Decay','General 1','General 2','General 3','General 4'])],[1418,'Polaridad pedal vibrato',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1419,'Límite inferior pedal vibrato',0,255],[1420,'Límite superior pedal vibrato',0,255],[1421,'Asignación pedal filtro',0,8,'enum',enumOptions(['Filtro','Vibrato','Ataque','Release','Decay','General 1','General 2','General 3','General 4'])],[1422,'Polaridad pedal filtro',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1423,'Límite inferior pedal filtro',0,255],[1424,'Límite superior pedal filtro',0,255],[1664,'Habilitar voces 1–8',0,255,'bitmask'],[1665,'Habilitar voces 9–16',0,255,'bitmask'],[1666,'Ignorar calibración PWM voces 1–8',0,255,'bitmask'],[1667,'Ignorar calibración PWM voces 9–16',0,255,'bitmask'],[1668,'Ignorar calibración VCO voces 1–8',0,255,'bitmask'],[1669,'Ignorar calibración VCO voces 9–16',0,255,'bitmask']], 'global');
+rows('Ajustes globales',[[267,'Trim LFO',0,255,'patch+global'],[268,'Opciones de comportamiento LFO',0,3,'patch+global','bitmask'],[1408,'Asignación pedal sustain',0,6,'enum',enumOptions(['Patch +','Patch −','Programa +','Programa −','Sustain','Hold','Sostenuto'])],[1409,'Polaridad pedal sustain',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1410,'Latch interno sustain',0,1,'enum',enumOptions(['Desactivado','Activado'])],[1411,'Asignación pedal programa',0,6,'enum',enumOptions(['Patch +','Patch −','Programa +','Programa −','Sustain','Hold','Sostenuto'])],[1412,'Polaridad pedal programa',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1413,'Latch interno programa',0,1,'enum',enumOptions(['Desactivado','Activado'])],[1414,'Asignación pedal hold',0,6,'enum',enumOptions(['Patch +','Patch −','Programa +','Programa −','Sustain','Hold','Sostenuto'])],[1415,'Polaridad pedal hold',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1416,'Latch interno hold',0,1,'enum',enumOptions(['Desactivado','Activado'])],[1417,'Asignación pedal vibrato',0,8,'enum',enumOptions(['Filtro','Vibrato','Ataque','Release','Decay','General 1','General 2','General 3','General 4'])],[1418,'Polaridad pedal vibrato',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1419,'Límite inferior pedal vibrato',0,255],[1420,'Límite superior pedal vibrato',0,255],[1421,'Asignación pedal filtro',0,8,'enum',enumOptions(['Filtro','Vibrato','Ataque','Release','Decay','General 1','General 2','General 3','General 4'])],[1422,'Polaridad pedal filtro',0,2,'enum',enumOptions(['Negativa','Positiva','Desactivada'])],[1423,'Límite inferior pedal filtro',0,255],[1424,'Límite superior pedal filtro',0,255],[1664,'Desactivar voces 1–8',0,255,'bitmask'],[1665,'Desactivar voces 9–16',0,255,'bitmask'],[1666,'Ignorar calibración PWM voces 1–8',0,255,'bitmask'],[1667,'Ignorar calibración PWM voces 9–16',0,255,'bitmask'],[1668,'Ignorar calibración VCO voces 1–8',0,255,'bitmask'],[1669,'Ignorar calibración VCO voces 9–16',0,255,'bitmask']], 'global');
 
 // Documented bit assignments for switches on the instrument panel.
 const PANEL_SWITCH_BITS = new Map([
@@ -53,18 +53,25 @@ const UPPER_TEST_RANGES = [[0, 6], [128, 128], [256, 266], [384, 396], [512, 515
 const PHYSICAL_RETURN_TESTED = new Set([0, 2, 3, 640, 641]);
 
 const ACTIVE_PRESET_TESTED = new Set([
-  7, 397, 398, 516, 517, 518, 519, 520, 525, 526, 533, 534, 535, 536, 537,
+  7, 11, 12, 397, 398, 516, 517, 518, 519, 520, 525, 526, 533, 534, 535, 536, 537,
   644, 657, 664, 776, 777, 778, 779, 782, 783, 784, 785, 786, 787, 788,
-  789, 790, 791, 1024, 1025, 1026, 1027, 1028, 1029, 1030
+  789, 790, 791, 1024, 1025, 1026, 1027, 1028, 1029, 1030, 1031, 1032, 1152, 1153
 ]);
 
 const GLOBAL_NRPN_TESTED = new Set([
-  8, 9, 10, 136, 137, 904, 1154, 1155, 1166, 1281, 1282, 1283, 1284,
+  8, 9, 10, 136, 137, 904, 911, 912, 1154, 1155, 1156, 1159, 1160, 1161, 1163, 1164, 1166, 1281, 1282, 1283, 1284,
   ...Array.from({length:17}, (_, index) => 1408 + index)
 ]);
 
 const FILTER_RANGE_TESTED = new Set([647, 650, 653]);
 const PROGRAM_NRPN_TESTED = new Set([129, 130, 131, 132, 133, 134, 135, 1280]);
+
+const GLOBAL_READ_MAP_ONLY = new Set([1157, 1158, 1162, 1536, 1664, 1665, 1666, 1667, 1668, 1669]);
+
+const PATCH_ATROPHY_NRPN_TESTED = new Set([
+  267, 268, 521, 522, 523, 524, 527, 528, 529, 530, 531, 532,
+  645, 646, 648, 649, 652, 654, 655, 656, 658, 659, 660, 665, 666
+]);
 
 function isMatrixDestination(id) {
   return id >= 777 && id <= 791 && id % 2 === 1;
@@ -89,8 +96,12 @@ function parameterValidation(id) {
     evidence = 'Envío y restauración en el sonido activo comprobados';
   } else if (PROGRAM_NRPN_TESTED.has(id)) {
     evidence = 'Envío NRPN y restauración en Current Program comprobados';
+  } else if (PATCH_ATROPHY_NRPN_TESTED.has(id)) {
+    evidence = 'Envío y restauración en Atrophy del preset comprobados';
   } else if (GLOBAL_NRPN_TESTED.has(id)) {
     evidence = 'Envío NRPN y restauración en Globals comprobados';
+  } else if (GLOBAL_READ_MAP_ONLY.has(id)) {
+    evidence = 'Lectura según el mapa de Globals; envío pendiente';
   } else if (id === 1165) {
     evidence = 'Cambio y restauración del perfil comprobados en Globals';
   }

@@ -24,6 +24,9 @@ let activeAtrophy;
 let openedAtrophyPreset;
 let atrophyAssociationBusy = false;
 let readPending = false;
+let hardwarePatchAtrophy = false;
+let hardwareExpertAtrophy = false;
+let hardwareProgramFeedback = false;
 
 const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
 
@@ -452,6 +455,11 @@ $('apply-mpe').onclick = () => {
 };
 
 function showGlobalsDump(result, expectedMpe) {
+  const globals = result.globals?.values;
+  hardwareExpertAtrophy = globals?.[912] === 1;
+  hardwareProgramFeedback = Boolean((globals?.[1161] & 64) &&
+    (globals[1159] === channel() || (globals[1159] === 16 && globals[1157] === channel())));
+  updateParameterPermissions();
   confirmedMpe = result.globals?.values[1165];
   $('mpe-profile').value = confirmedMpe === undefined ? '' : String(confirmedMpe);
   $('mpe-status').textContent = expectedMpe === undefined
@@ -463,7 +471,7 @@ function showGlobalsDump(result, expectedMpe) {
   const list = $('globals-values');
   const entries = [];
   if (result.globals) {
-    for (const id of GLOBAL_NRPN_TESTED) {
+    for (const id of [...GLOBAL_NRPN_TESTED, ...GLOBAL_READ_MAP_ONLY]) {
       const value = result.globals.values[id] ?? null;
       show(id, value, value === null ? '' : 'HW');
     }
@@ -915,6 +923,12 @@ async function receivePreset(data) {
     }
     if (pending.label === 'Current Program') {
       showProgramDump(patch);
+      if (patch.program) updateHardwarePatchAtrophy(patch.bytes.subarray(0, 739), patch.firmware);
+      else updateHardwarePatchAtrophy();
+      for (const id of PATCH_ATROPHY_NRPN_TESTED) {
+        const value = patch.program?.upper.values[id] ?? null;
+        show(id, value, value === null ? '' : 'HW');
+      }
       for (const id of PROGRAM_NRPN_TESTED) {
         const value = patch.program?.values?.[id] ?? null;
         show(id, value, value === null ? '' : 'HW');
@@ -929,6 +943,8 @@ async function receivePreset(data) {
       finishRead('Lectura de ajustes globales completada.');
       return;
     }
+    if (pending.label === 'Upper') updateHardwarePatchAtrophy(patch.bytes, patch.firmware);
+    if (pending.stored) updateHardwarePatchAtrophy();
     if (patch.values) {
       showPatchValues(patch.values, 'HW');
       if (patch.name) $('patch-name').value = patch.name;
@@ -1007,6 +1023,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
       const position = bankPosition(recall.bank, recall.slot);
       midi.configure(ch, output);
       output.send(encodeUbxaProgramChange(ch, recall.bank, recall.slot));
+      updateHardwarePatchAtrophy();
       showPatchValues({}, '');
       setPanelReadout(position, 'Leyendo Upper…');
       log('TX · cambio de programa · ' + position + ' · canal ' + (ch + 1));
@@ -1034,7 +1051,7 @@ function log(message) {
 function showPatchValues(values, source) {
   clearVariations();
   for (const [id, control] of controls) {
-    if (control.scope === 'patch' || control.scope === 'program' || Object.hasOwn(values, id)) {
+    if (control.scope === 'patch' || control.scope === 'program' || control.scope === 'patch+global' || Object.hasOwn(values, id)) {
       const value = values[id] ?? null;
       show(id, value, value === null ? '' : source);
     }
@@ -1071,6 +1088,14 @@ const midi = createEditorMidi({
   onReceive(id, value) {
     const control = controls.get(id);
     if (!control) return;
+    if (id === 912) {
+      hardwareExpertAtrophy = value === 1;
+      updateParameterPermissions();
+    }
+    if ([1157, 1159, 1161].includes(id)) {
+      hardwareProgramFeedback = false;
+      updateParameterPermissions();
+    }
     show(id, value, 'HW');
     setPanelReadout(control.label, String(value) + ' · HW');
     log('RX · ' + control.label + ' = ' + value + ' · canal ' + (channel() + 1));
@@ -1082,6 +1107,15 @@ const midi = createEditorMidi({
 });
 
 function applyValue(id, value) {
+  if (parameterWriteBlocked(controls.get(id))) return;
+  if (id === 912 && output) {
+    hardwareExpertAtrophy = false;
+    updateParameterPermissions();
+  }
+  if ([1157, 1159, 1161].includes(id) && output) {
+    hardwareProgramFeedback = false;
+    updateParameterPermissions();
+  }
   if (value !== null && !canApplyLiveParameter(id, value)) {
     if (!output) show(id, value, 'LIB');
     return;
@@ -1101,6 +1135,9 @@ function edit(id, value) {
 function resetConnection({disconnected = false} = {}) {
   setPanelReadout('UB-Xa D', 'Sin lectura de preset');
   confirmedMpe = undefined;
+  hardwareExpertAtrophy = false;
+  hardwareProgramFeedback = false;
+  updateHardwarePatchAtrophy();
   $('mpe-profile').value = '';
   $('mpe-status').textContent = 'Lee los ajustes globales para ver el perfil actual.';
   if (bankScan) cancelBankScan({disconnected});
@@ -1280,8 +1317,9 @@ for (const parameter of displayParameters) {
     range.type = 'range'; range.min = min; range.max = max; range.step = 1;
   }
   range.setAttribute('aria-label', group + ' ' + name);
-  if (scope === 'global' || scope === 'patch+global') range.disabled = !allowGlobal.checked;
-  if (scope === 'patch+global') range.title = 'El manual indica alcance global y de preset; requiere habilitar ajustes globales.';
+  range.disabled = parameterWriteBlocked(parameter);
+  if (GLOBAL_READ_MAP_ONLY.has(id)) range.title = 'Disponible para lectura desde el editor.';
+  if (scope === 'patch+global') range.title = 'La edición MIDI requiere Atrophy del preset, modo avanzado y Program Change Tx en el canal del editor.';
   if (isMatrixDestination(id)) range.title = 'Envío MIDI disponible para destinos 0–33.';
   label.append(range);
   const makeSwitch = (text, next, selected, requiresValue = false) => {
@@ -1346,7 +1384,7 @@ for (const parameter of displayParameters) {
     root.classList.add(isMatrixAmount ? 'matrix-intensity' : id % 2 === 0 ? 'matrix-source' : 'matrix-destination');
     slot.append(root);
   } else groupPanel(group).append(root);
-  controls.set(id, {root, dial, switches, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
+  controls.set(id, {id, root, dial, switches, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
   show(id, null, '');
   range.oninput = () => { if (range.value !== '') edit(id, Number(range.value)); };
   range.onchange = () => { if (range.value !== '') edit(id, Number(range.value)); };
@@ -1366,14 +1404,28 @@ for (const parameter of displayParameters) {
   };
   dial.onlostpointercapture = () => { drag = undefined; };
 }
-allowGlobal.onchange = () => {
+function parameterWriteBlocked(control) {
+  if (GLOBAL_READ_MAP_ONLY.has(control.id)) return true;
+  if (control.scope !== 'global' && control.scope !== 'patch+global') return false;
+  return !allowGlobal.checked || Boolean(output && control.scope === 'patch+global' &&
+    (!hardwarePatchAtrophy || !hardwareExpertAtrophy || !hardwareProgramFeedback));
+}
+
+function updateHardwarePatchAtrophy(bytes, firmware) {
+  hardwarePatchAtrophy = usesPatchAtrophy(bytes, firmware);
+  updateParameterPermissions();
+}
+
+function updateParameterPermissions() {
   for (const control of controls.values()) {
     if (control.scope !== 'global' && control.scope !== 'patch+global') continue;
-    control.range.disabled = !allowGlobal.checked;
+    control.range.disabled = parameterWriteBlocked(control);
     showPanelSwitches(control, control.value);
   }
   updateMpeControls();
-};
+}
+
+allowGlobal.onchange = updateParameterPermissions;
 
 $('demo').onclick = () => {
   for (const id of [640, 641]) {
@@ -1397,7 +1449,7 @@ function updateHistory() {
 function applyChanges(entries, key, resend = false) {
   const changes = entries.flatMap(([id, next]) => {
     const control = controls.get(id);
-    if (!control || (next !== null && !canApplyLiveParameter(id, next)) || ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked)) return [];
+    if (!control || parameterWriteBlocked(control) || (next !== null && !canApplyLiveParameter(id, next))) return [];
     const previous = control.value;
     if (previous !== next) return [{id, previous, next}];
     if (resend) applyValue(id, next);
@@ -1433,7 +1485,7 @@ function replay(from, into, direction) {
 
 function knownValues() {
   return [...controls].flatMap(([id, control]) =>
-    control.value === null || ((control.scope === 'global' || control.scope === 'patch+global') && !allowGlobal.checked)
+    control.value === null || parameterWriteBlocked(control)
       ? [] : [[id, control.value]]);
 }
 
@@ -1589,6 +1641,7 @@ $('rename-sysex').onclick = async () => {
   } catch (error) { $('sysex-library-status').textContent = error.message; }
 };
 function openLocalSysExPatch(patch) {
+  updateHardwarePatchAtrophy();
   // IndexedDB records can predate the current decoder.
   const values = patch.bytes
     ? decodeUbxaPatch(patch.bytes, patch.firmware, patch.dump?.[6] === UBXA_D_FILE[6]).values

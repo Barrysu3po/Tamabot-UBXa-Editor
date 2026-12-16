@@ -241,6 +241,28 @@ for (const invalid of [otherVersion, badGlobals, fixture('Upper Patch'), globals
   try { compareUbxaGlobalsFiles(first, Uint8Array.from(invalid.flat())); } catch (_) { rejectedComparison = true; }
   check(rejectedComparison, 'la comparación exige un solo respaldo íntegro del mismo firmware');
 }
+const storedAtrophyPatch = original.bytes.slice();
+storedAtrophyPatch[151] = 0;
+storedAtrophyPatch[688] = 51;
+storedAtrophyPatch[149] = 1;
+storedAtrophyPatch[150] = 2;
+storedAtrophyPatch[152] = 64;
+storedAtrophyPatch[153] = 120;
+storedAtrophyPatch[98] = 255;
+storedAtrophyPatch[99] = 187;
+const plainValues = decodeUbxaPatch(storedAtrophyPatch, [0,3,124]).values;
+check(plainValues[11] === 255 && plainValues[12] === 187,
+  'lee los dos controles de portamento en Upper');
+check(plainValues[1031] === 1 && plainValues[1032] === 2 &&
+  plainValues[1152] === 64 && plainValues[1153] === 120, 'lee Swing, Repetición y los parámetros del preset');
+check(plainValues[521] === undefined && editUbxaPatchCopy(storedAtrophyPatch,[0,3,124],[[521,70]]).changed === 0,
+  'no interpreta ni edita el perfil incrustado mientras el sonido use el perfil global');
+storedAtrophyPatch[151] = 1;
+check(decodeUbxaPatch(storedAtrophyPatch,[0,3,124]).values[521] === 51 &&
+  editUbxaPatchCopy(storedAtrophyPatch,[0,3,124],[[521,70]]).bytes[688] === 70,
+  'lee y edita el ajuste cuando el sonido usa su propio perfil Atrophy');
+check(String.fromCharCode(...requestUbxaPatch({profile:8}).slice(16,-1)).trim()==='AtrophyX 8',
+  'se puede leer el octavo perfil');
 const rawProfile = extractUbxaAtrophyProfile(original.bytes, original.firmware);
 const replacement = rawProfile.map((value, i) => i === 0 || i === 32 ? 90 : value);
 const linkedCopy = withUbxaAtrophyProfile(original.bytes, replacement);

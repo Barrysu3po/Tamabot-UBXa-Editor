@@ -17,7 +17,7 @@ function patchFileName(target) {
   if (target === 'Globals' || target === 'Current Program') return target.padEnd(16);
   if (target === 'Upper' || target === 'Lower') return (target + ' Patch').padEnd(16);
   if (target && Object.hasOwn(target, 'profile')) {
-    if (!Number.isInteger(target.profile) || target.profile < 0 || target.profile > 7) throw new Error('Elige un perfil Atrophy de 0 a 7.');
+    if (!Number.isInteger(target.profile) || target.profile < 1 || target.profile > 8) throw new Error('Elige un perfil Atrophy de 1 a 8.');
     return ('AtrophyX ' + target.profile).padEnd(16);
   }
   const {bank, slot} = target;
@@ -49,14 +49,15 @@ const PATCH_WORDS_03124 = {1:2, 256:10, 392:36, 393:38, 394:40, 395:42, 396:44,
   768:62, 769:64, 770:66, 771:68, 772:70, 773:72, 774:74, 775:76};
 // Desktop 0.3.124: raw offsets. Names Fix reads the second packet at offset 112.
 const PATCH_BYTES_03124 = {
-  4:[94,1], 5:[95,8,1], 6:[96,16,1], 7:[97,15],
+  4:[94,1], 5:[95,8,1], 6:[96,16,1], 7:[97,15], 11:[98,255], 12:[99,255],
   261:[100,15], 262:[101,7], 263:[102,7], 264:[103,3], 265:[104,7], 266:[105,3],
   397:[106,31], 398:[107,31],
   516:[108,3], 533:[109,63,1], 517:[110,7], 518:[111,2], 535:[112,5],
   519:[113,2], 520:[114,2], 536:[115,5], 525:[116,63,6], 534:[117,63,6],
   526:[118,255], 537:[119,255], 644:[120,3], 664:[121,64], 650:[122,127], 647:[123,127], 653:[124,127], 657:[125,96],
   1024:[142,1], 1025:[143,11], 1026:[144,1], 1027:[145,6],
-  1028:[146,99], 1029:[147,1], 1030:[148,6,1]
+  1028:[146,99], 1029:[147,1], 1030:[148,6,1],
+  1031:[149,10], 1032:[150,10], 1152:[152,127], 1153:[153,240,40]
 };
 for (let bus = 0; bus < 8; bus++) {
   PATCH_BYTES_03124[776 + 2 * bus] = [126 + 2 * bus, 44];
@@ -67,13 +68,29 @@ function hasDesktopPatchLayout(bytes, firmware, desktop = true) {
   return desktop && bytes?.length === 739 && firmware?.join('.') === '0.3.124';
 }
 
+function usesPatchAtrophy(bytes, firmware, desktop = true) {
+  return hasDesktopPatchLayout(bytes, firmware, desktop) && bytes[151] === 1;
+}
+
+// Verified with the active sound using its embedded profile in Advanced mode.
+const PATCH_ATROPHY_FIELDS_03124 = {
+  267:[686,255], 268:[687,3], 521:[688,255], 522:[689,255,127],
+  523:[690,255], 524:[691,255,127], 527:[692,255], 528:[693,63],
+  529:[694,31], 530:[695,63], 531:[696,63], 532:[697,127],
+  645:[698,255], 646:[699,255], 648:[700,48], 649:[701,48],
+  665:[702,31], 666:[703,31], 652:[704,31], 654:[705,63],
+  655:[706,63], 656:[707,63], 658:[708,63], 659:[709,63], 660:[710,127]
+};
+
 function decodeUbxaPatch(bytes, firmware = [], desktop = true) {
   if (bytes.length < 108) throw new Error('El volcado no contiene un preset completo.');
   const word = offset => bytes[offset] | (bytes[offset + 1] << 8);
   const values = Object.fromEntries(Object.entries(PATCH_WORDS).map(([id, offset]) => [id, word(offset) >>> 2]));
   if (hasDesktopPatchLayout(bytes, firmware, desktop)) {
     for (const [id, offset] of Object.entries(PATCH_WORDS_03124)) values[id] = word(offset) >>> 2;
-    for (const [id, [offset, max, min = 0]] of Object.entries(PATCH_BYTES_03124)) {
+    const fields = usesPatchAtrophy(bytes, firmware, desktop)
+      ? {...PATCH_BYTES_03124, ...PATCH_ATROPHY_FIELDS_03124} : PATCH_BYTES_03124;
+    for (const [id, [offset, max, min = 0]] of Object.entries(fields)) {
       if (bytes[offset] >= min && bytes[offset] <= max) values[id] = bytes[offset];
     }
   }
@@ -89,11 +106,13 @@ function decodeUbxaPatch(bytes, firmware = [], desktop = true) {
 function editUbxaPatchCopy(bytes, firmware, entries) {
   if (!hasDesktopPatchLayout(bytes, firmware)) throw new Error('Formato de preset no compatible.');
   const copy = bytes.slice();
+  const fields = usesPatchAtrophy(bytes, firmware)
+    ? {...PATCH_BYTES_03124, ...PATCH_ATROPHY_FIELDS_03124} : PATCH_BYTES_03124;
   let changed = 0;
   for (const [id, value] of entries) {
     if (!Number.isInteger(value)) continue;
-    if (Object.hasOwn(PATCH_BYTES_03124, id)) {
-      const [offset, max, min = 0] = PATCH_BYTES_03124[id];
+    if (Object.hasOwn(fields, id)) {
+      const [offset, max, min = 0] = fields[id];
       if (value < min || value > max || copy[offset] === value) continue;
       copy[offset] = value;
     } else {
@@ -110,14 +129,17 @@ function editUbxaPatchCopy(bytes, firmware, entries) {
   return {bytes:copy, changed};
 }
 
-// Desktop 0.3.124 offsets. The panel only synchronizes controls verified by NRPN.
+// Desktop 0.3.124 offsets, including settings the panel exposes for reading only.
 const GLOBAL_FIELDS_03124 = {
   8:[1,127], 9:[2,2], 10:[3,2], 136:[4,96], 137:[5,96], 904:[6,1],
-  1166:[15,127], 1154:[16,240,40], 1155:[17,2], 1161:[23,255], 1165:[27,2],
+  911:[13,7], 912:[14,1], 1166:[15,127], 1154:[16,240,40], 1155:[17,2], 1156:[18,31], 1157:[19,17], 1158:[20,17],
+  1159:[21,16], 1160:[22,16], 1161:[23,255], 1162:[24,255], 1163:[25,15], 1164:[26,15], 1165:[27,2],
   1281:[28,2], 1282:[29,127], 1283:[30,1], 1284:[31,2],
   1408:[32,6], 1409:[33,2], 1410:[34,1], 1411:[35,6], 1412:[36,2], 1413:[37,1],
   1414:[38,6], 1415:[39,2], 1416:[40,1], 1417:[41,8], 1418:[42,2],
-  1419:[43,255], 1420:[44,255], 1421:[45,8], 1422:[46,2], 1423:[47,255], 1424:[48,255]
+  1419:[43,255], 1420:[44,255], 1421:[45,8], 1422:[46,2], 1423:[47,255], 1424:[48,255],
+  1536:[49,15], 1664:[50,255], 1665:[51,255],
+  1666:[52,255], 1667:[53,255], 1668:[54,255], 1669:[55,255]
 };
 
 function decodeUbxaGlobals(bytes, firmware) {

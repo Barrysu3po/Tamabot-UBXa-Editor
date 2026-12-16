@@ -158,3 +158,19 @@ En el UB-Xa D Desktop con firmware 0.3.124 se partió de dos lecturas idénticas
 - **Programa:** NRPN 129–135 y 1280 se reflejaron en los 14 bytes finales de Current Program, según la estructura Split and Double. Se comprobó el punto de split y la lectura de opciones de pitch bend, sensibilidad, transposición de interpretación y ajustes del LFO de interpretación. [Guía SysEx v1.1, p. 7](https://mediadl.musictribe.com/media/PLM/data/docs/0722-AAF/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09_06_Rev.1.1.pdf#page=7).
 
 **Leer controles del panel** solicita Upper, Current Program y Globals en ese orden. Actualiza los campos conocidos mediante los volcados devueltos. La importación de un archivo Current Program sigue disponible para consultar y comparar sus partes. El alcance global o combinado de los mandos sigue sujeto al permiso explícito de edición.
+
+## Ajustes extendidos y Atrophy del preset
+
+Con el Desktop 0.3.124, cada prueba partió del sonido activo en USB MIDI por el canal 1. Se modificó temporalmente un valor y se comprobó su restauración comparando Upper, Lower, Current Program y Globals byte por byte.
+
+| Área | Controles probados | Posiciones en el volcado |
+| --- | --- | --- |
+| Upper | 11 y 12 (separación y rango de portamento), 1031 y 1032 (Swing y Repetición), 1152 y 1153 (transposición y tempo del preset) | 98, 99, 149, 150, 152 y 153 |
+| Globals | 911 y 912 (opciones UI y modo Atrophy), 1156 (opciones Song), 1159 y 1160 (canales TX), 1161 (solo bit 6, Program Change Tx), 1163 y 1164 (solo bit 2, CC Tx en USB y DIN) | 13, 14, 18, 21, 22, 23, 25 y 26 |
+| Atrophy del preset | 25 NRPN del catálogo, incluidos trims PWM, deriva de osciladores, comportamiento LFO y ajustes del filtro | Upper 686–710 |
+
+Para comprobar Atrophy se probó primero su copia incrustada en el búfer Upper con el modo avanzado desactivado. El NRPN 521 no produjo cambios. Al activar el modo avanzado, cada uno de los 25 controles modificó solo su byte en Upper y Current Program. Las ocho posiciones de Atrophy guardadas (AtrophyX 1–8) se compararon al inicio y al final. También se verificó el perfil seleccionado durante cada cambio. Al terminar, se restauraron el modo y el búfer Upper originales, y los cuatro volcados completos coincidieron con la referencia. La prueba se limitó al búfer de edición y a ajustes temporales, sin escribir en los bancos.
+
+El editor permite consultar los campos del perfil incrustado cuando el preset lo utiliza. Para transmitir cambios a esos campos también exige una lectura que confirme el modo avanzado y Program Change Tx en el canal del editor. Si recibe un cambio de programa, vuelve a exigir una lectura. Las copias SysEx locales conservan esos campos al editar otros ajustes.
+
+Los canales RX 1157–1158, el reenvío 1162, el ID 1536 y las máscaras 1664–1669 se leen de Globals. En el editor quedan en solo lectura hasta verificar cambios reversibles sin perder la conexión ni alterar la configuración de voces.

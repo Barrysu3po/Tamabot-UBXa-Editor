@@ -53,6 +53,7 @@ const checkedRestore = new Function(validateSource + changesSource + `
     [1165, {value:0, min:0, max:2, scope:'global', type:'enum', options:[[2, 'Zonas']]}]
   ]);
   const patches = [{name:'Ruta', values:validateValues({780:17,781:42,1165:2})}];
+  const parameterWriteBlocked = control => ['global','patch+global'].includes(control.scope) && !allowGlobal.checked;
   const allowGlobal = {checked:false}, undoStack = [], redoStack = [];
   const button = {};
   const $ = id => id === 'load' ? button : {value:'0'};

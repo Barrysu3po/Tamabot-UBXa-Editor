@@ -63,16 +63,16 @@ Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior 
 
 ## Validación por control
 
-Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. Una segunda sesión verificó el envío y la restauración de 39 controles adicionales en el sonido activo. El envío MIDI de destinos de matriz se limita a 0–33 en el editor para el firmware comprobado. **Leer ajustes globales** actualiza 30 controles cuya lectura, envío y restauración se probaron en el Desktop con firmware 0.3.124. Los efectos de Atrophy se indican junto a cada campo. [Catálogo y evidencias](catalogo-nrpn.md).
+Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. Una segunda sesión verificó el envío y la restauración de 39 controles adicionales en el sonido activo. El envío MIDI de destinos de matriz se limita a 0–33 en el editor para el firmware comprobado. **Leer ajustes globales** muestra los ajustes validados y diez campos adicionales de solo lectura. En el Desktop con firmware 0.3.124 se verificaron la lectura, el envío y la restauración de 39 controles nuevos. [Catálogo y evidencias](catalogo-nrpn.md).
 
-**Leer controles del panel** solicita Upper, Current Program y Globals en una sola operación. Los tres rangos del filtro, el punto de split y siete controles de interpretación se verificaron con cambios temporales y restauración en el UB-Xa D Desktop. Los parámetros que requieren otro mapa de bytes siguen mostrando `—` hasta contar con una lectura.
+**Leer controles del panel** solicita Upper, Current Program y Globals en una sola operación. Los tres rangos del filtro, el punto de split y siete controles de interpretación se verificaron con cambios temporales y restauración en el UB-Xa D Desktop. Para editar los 25 mandos de Atrophy desde el panel, el sonido debe usar Atrophy del preset, el sintetizador debe estar en modo avanzado y debe devolver Program Change Tx por el canal del editor. Activa **Habilitar ajustes globales y de sistema** y pulsa **Leer controles del panel** para comprobar ese estado.
 
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.
 - Validar el retorno físico de los otros 43 parámetros entre los 46 comprobados por envío NRPN y lectura de Upper. El resto del catálogo y los rangos que aún requieren validación se documentan en [parámetros Upper](docs/parametros-upper.md) y [catálogo NRPN](catalogo-nrpn.md).
 - Comprobar los efectos acústicos pendientes de Atrophy y revisar la traducción de las demás opciones enumeradas del Panel. Los nombres de presets se conservan al cambiar de idioma.
-- Verificar los parámetros extendidos cuyo valor inicial y restauración aún no se pueden comprobar con fiabilidad.
+- Validar por separado el envío de los diez ajustes de sistema de solo lectura, los valores restantes de las máscaras probadas y el retorno físico que indica el catálogo.
 
 La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
 
