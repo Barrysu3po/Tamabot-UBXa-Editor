@@ -14,7 +14,8 @@ function sameSoundGeneratorSession(connection) {
 
 function readSoundGeneratorArea(part) {
   return new Promise((resolve,reject) => {
-    void readPatch(part, {capture:(result,message) => result ? resolve(result) : reject(new Error(message))});
+    void readPatch(part, {profile:typeof part === 'object',
+      capture:(result,message) => result ? resolve(result) : reject(new Error(message))});
   });
 }
 
@@ -36,6 +37,42 @@ async function sendSoundGeneratorValues(entries, connection, revision) {
     await pauseSoundGenerator(28);
   }
   await pauseSoundGenerator(140);
+}
+
+async function sendAtrophyGeneratorUpper(template, bytes, connection, revision) {
+  for (const frame of atrophyUpperFrames(template,bytes)) {
+    requireSoundGeneratorConnection(connection,revision);
+    output.send(frame);
+    await pauseSoundGenerator(45);
+  }
+  await pauseSoundGenerator(250);
+}
+
+function checkAtrophyGeneratorUpper(program, upper) {
+  if (!program.program || !sameDump(program.bytes.slice(0,739),upper.bytes)) {
+    throw new Error('Upper y el programa activo no coinciden. Vuelve a leer el sonido.');
+  }
+}
+
+async function prepareAtrophyGeneratorVariation(before, globals, preset, mode) {
+  const upper = await readSoundGeneratorArea('Upper');
+  checkAtrophyGeneratorUpper(before,upper);
+  let profile;
+  if (!usesPatchAtrophy(upper.bytes,upper.firmware)) {
+    const index = globals.globals?.atrophy;
+    if (!Number.isInteger(index) || index < 0 || index > 7) throw new Error('No se pudo identificar el perfil Atrophy global.');
+    const stored = await readSoundGeneratorArea({profile:index + 1});
+    if (stored.firmware.join('.') !== upper.firmware.join('.')) throw new Error('El firmware no es compatible con este generador.');
+    profile = Array.from(stored.bytes);
+  }
+  const base = isolatedAtrophyUpper(upper,profile);
+  const values = decodeUbxaPatch(base,upper.firmware).values;
+  const candidate = preset || {name:before.program.upper.name || 'Variación C', mode,
+    entries:createAtrophyVariation(values,mode)};
+  if (!candidate.entries.length) throw new Error('No hay cambios compatibles para este sonido.');
+  const afterUpper = prepareAtrophyGeneratorUpper(upper,base,candidate);
+  if (sameDump(upper.bytes,afterUpper)) throw new Error('No hay cambios compatibles para este sonido.');
+  return {upper,afterUpper,candidate};
 }
 
 function showSoundGeneratorValues(entries) {
@@ -98,7 +135,14 @@ function setupSoundGenerator(kind, prefix) {
 
   function readSoundGeneratorBackup(backup) {
     validateSoundGeneratorPreset(backup.preset,kind);
-    decodeUbxaCurrentProgramFile(Uint8Array.from(backup.dump));
+    const original = decodeUbxaCurrentProgramFile(Uint8Array.from(backup.dump));
+    if (kind === 'C') {
+      const upper = decodeUbxaSnapshotFile(Uint8Array.from(backup.upperDump),'Upper','Respaldo de Atrophy no válido.');
+      checkAtrophyGeneratorUpper(original,upper);
+      if (!Array.isArray(backup.afterUpper) || backup.afterUpper.length !== 739 ||
+          !backup.afterUpper.every(value => Number.isInteger(value) && value >= 0 && value <= 255) ||
+          backup.afterUpper[151] !== 1) throw new Error('Respaldo de Atrophy no válido.');
+    }
     return backup;
   }
 
@@ -147,10 +191,10 @@ function setupSoundGenerator(kind, prefix) {
   function assertSoundGeneratorMode(globals, connection) {
     const values = globals.globals?.values;
     if (!element('single').checked) throw new Error('Confirma que Split y Double están apagados.');
-    if (!values || !(values[1163] & 2) || ![16, connection.channel].includes(values[1157])) {
+    if (kind !== 'C' && (!values || !(values[1163] & 2) || ![16, connection.channel].includes(values[1157]))) {
       throw new Error('Comprueba el canal Upper RX y la recepción NRPN por USB.');
     }
-    const upperTx = values[1159] === 16 ? values[1157] : values[1159];
+    const upperTx = values?.[1159] === 16 ? values[1157] : values?.[1159];
     if (upperTx !== connection.channel || !(values[1161] & 64)) {
       throw new Error('Activa Program Change Tx en el canal del editor para detectar cambios de sonido.');
     }
@@ -165,24 +209,48 @@ function setupSoundGenerator(kind, prefix) {
       requireSoundGeneratorConnection(connection,revision);
       if (!before.program) throw new Error('El firmware no es compatible con este generador.');
       const mode = element('mode').value;
-      const candidate = preset || {name:before.program.upper.name || 'Variación ' + kind, mode,
-        entries:kind === 'B' ? createExtendedVariation(before.program.upper.values,mode)
-          : createSoundVariation(before.program.upper.values,mode)};
-      if (!candidate.entries.length) throw new Error('No hay cambios compatibles para este sonido.');
-      const plan = prepareSoundGeneratorChange(before,candidate,kind);
-      if (!plan.changes.length) throw new Error('No hay cambios compatibles para este sonido.');
+      let candidate, expected, changes, atrophy;
+      if (kind === 'C') {
+        atrophy = await prepareAtrophyGeneratorVariation(before,globals,preset,mode);
+        const guard = await readSoundGeneratorArea('Current Program');
+        const guardGlobals = await readSoundGeneratorArea('Globals');
+        requireSoundGeneratorConnection(connection,revision);
+        if (!sameDump(guard.bytes,before.bytes) || !sameDump(guardGlobals.bytes,globals.bytes)) {
+          throw new Error('El sonido activo cambió desde la copia de seguridad.');
+        }
+        candidate = atrophy.candidate;
+        expected = before.bytes.slice();
+        expected.set(atrophy.afterUpper,0);
+      } else {
+        candidate = preset || {name:before.program.upper.name || 'Variación ' + kind, mode,
+          entries:kind === 'B' ? createExtendedVariation(before.program.upper.values,mode)
+            : createSoundVariation(before.program.upper.values,mode)};
+        if (!candidate.entries.length) throw new Error('No hay cambios compatibles para este sonido.');
+        ({changes,expected} = prepareSoundGeneratorChange(before,candidate,kind));
+        if (!changes.length) throw new Error('No hay cambios compatibles para este sonido.');
+      }
       const backup = {dump:Array.from(before.dump),globals:Array.from(globals.bytes),connection,preset:candidate};
+      if (atrophy) {
+        backup.upperDump = Array.from(atrophy.upper.dump);
+        backup.afterUpper = Array.from(atrophy.afterUpper);
+      }
       saveSoundGeneratorUndo([...soundUndoHistory,backup]);
       soundCandidate = undefined;
-      await sendSoundGeneratorValues(plan.changes,connection,revision);
+      if (atrophy) await sendAtrophyGeneratorUpper(atrophy.upper.dump,atrophy.afterUpper,connection,revision);
+      else await sendSoundGeneratorValues(changes,connection,revision);
       const after = await readSoundGeneratorArea('Current Program');
       const checkedGlobals = await readSoundGeneratorArea('Globals');
       requireSoundGeneratorConnection(connection,revision);
-      if (!sameDump(after.bytes,plan.expected) || !sameDump(globals.bytes,checkedGlobals.bytes)) {
+      if (!sameDump(after.bytes,expected) || !sameDump(globals.bytes,checkedGlobals.bytes)) {
         throw new Error('La lectura no coincide con la variación. El respaldo está disponible.');
       }
+      if (atrophy) {
+        const upper = await readSoundGeneratorArea('Upper');
+        requireSoundGeneratorConnection(connection,revision);
+        checkAtrophyGeneratorUpper(after,upper);
+        showDump(upper);
+      } else showSoundGeneratorValues(changes);
       soundCandidate = candidate;
-      showSoundGeneratorValues(plan.changes);
       soundStatus('Variación aplicada y comprobada por SysEx. Deshacer está disponible.');
     });
   }
@@ -208,24 +276,39 @@ function setupSoundGenerator(kind, prefix) {
     if (!sameDump(globals.bytes,backup.globals)) throw new Error('Los ajustes globales cambiaron desde el respaldo.');
     const actual = await readSoundGeneratorArea('Current Program');
     requireSoundGeneratorConnection(connection,revision);
-    const plan = prepareSoundGeneratorChange(original,backup.preset,kind);
-    const restore = recoverableSoundGeneratorChanges(actual,{bytes:original.bytes,original:plan.original},plan.changes);
-    await sendSoundGeneratorValues(restore,connection,revision);
+    let restore;
+    if (kind === 'C') {
+      const expected = original.bytes.slice();
+      expected.set(backup.afterUpper,0);
+      if (!sameDump(actual.bytes,original.bytes)) {
+        if (!sameDump(actual.bytes,expected)) throw new Error('El sonido activo cambió desde la copia de seguridad.');
+        await sendAtrophyGeneratorUpper(Uint8Array.from(backup.upperDump),original.bytes.slice(0,739),connection,revision);
+      }
+    } else {
+      const plan = prepareSoundGeneratorChange(original,backup.preset,kind);
+      restore = recoverableSoundGeneratorChanges(actual,{bytes:original.bytes,original:plan.original},plan.changes);
+      await sendSoundGeneratorValues(restore,connection,revision);
+    }
     const restored = await readSoundGeneratorArea('Current Program');
     const checkedGlobals = await readSoundGeneratorArea('Globals');
     requireSoundGeneratorConnection(connection,revision);
     if (!sameDump(restored.bytes,original.bytes) || !sameDump(checkedGlobals.bytes,backup.globals)) {
       throw new Error('La restauración no coincide con el respaldo. El respaldo sigue disponible.');
     }
+    if (kind === 'C') {
+      const upper = await readSoundGeneratorArea('Upper');
+      requireSoundGeneratorConnection(connection,revision);
+      checkAtrophyGeneratorUpper(restored,upper);
+      showDump(upper);
+    } else showSoundGeneratorValues(restore);
     saveSoundGeneratorUndo(soundUndoHistory.slice(0,-1),backup);
     soundCandidate = undefined;
-    showSoundGeneratorValues(restore);
     soundStatus('Restauración comprobada por SysEx.');
   });
 
   element('backup').onclick = () => {
     const backup = soundUndoHistory.at(-1) || lastRestoredSound;
-    if (backup) downloadDump(Uint8Array.from(backup.dump),'Tamabot-Generador-' + kind + '-respaldo.syx');
+    if (backup) downloadDump(Uint8Array.from(backup.upperDump || backup.dump),'Tamabot-Generador-' + kind + '-respaldo.syx');
   };
 
   element('save').onclick = () => {
@@ -265,3 +348,4 @@ function setupSoundGenerator(kind, prefix) {
 
 setupSoundGenerator('A','sound-generator');
 setupSoundGenerator('B','extended-generator');
+setupSoundGenerator('C','atrophy-generator');

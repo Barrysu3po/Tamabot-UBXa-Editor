@@ -249,8 +249,34 @@
       <div class="section-heading"><h2>Perfil de voz Atrophy</h2><span id="atrophy-info" class="muted">Lee un preset o perfil para cargar todos los valores.</span></div>
       <div class="bar"><label>Perfil<select id="atrophy-profile"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><button id="read-atrophy" disabled>Leer perfil Atrophy</button><button id="download-dump" disabled>Descargar volcado original</button><button id="download-edited" disabled>Exportar copia editada</button></div>
       <p id="dump-edit-status" role="status">Los cambios de esta pestaña se aplican solo a la copia leída.</p>
-      <p class="hint danger-note">El editor no escribe volcados al sintetizador. Un archivo .syx editado conserva su destino; si lo envías con un bibliotecario externo, podrías sobrescribir esa ubicación.</p>
+      <p class="hint danger-note">Un archivo .syx editado conserva su destino. Si lo envías con un bibliotecario externo, podrías sobrescribir esa ubicación.</p>
     </div>
+    <details class="card toolbar" id="atrophy-generator">
+      <summary>Generador C · Atrophy</summary>
+      <div class="bar" style="margin-top:12px">
+        <label>Intensidad<select id="atrophy-generator-mode">
+          <option value="subtle">Sutil</option><option value="normal">Normal</option><option value="extreme">Extremo</option>
+        </select></label>
+        <button id="atrophy-generator-generate" disabled>Generar por MIDI</button>
+        <button id="atrophy-generator-undo" disabled>Deshacer variación</button>
+        <button id="atrophy-generator-backup" disabled>Descargar respaldo SysEx</button>
+        <span class="muted">Niveles para deshacer <output id="atrophy-generator-undo-levels">0</output></span>
+      </div>
+      <p class="hint"><label><span><input id="atrophy-generator-single" type="checkbox"> El UB-Xa D está en modo normal (Split y Double apagados)</span></label></p>
+      <p class="hint" id="atrophy-generator-status" role="status">Conecta el UB-Xa D para variar el perfil Atrophy del sonido activo.</p>
+      <details class="globals-compare">
+        <summary>Biblioteca del generador C</summary>
+        <div class="bar" style="margin-top:8px">
+          <label>Nombre del ajuste<input id="atrophy-generator-name" type="text" maxlength="80"></label>
+          <button id="atrophy-generator-save" disabled>Guardar variación</button>
+          <label>Ajuste guardado<select id="atrophy-generator-library"></select></label>
+          <button id="atrophy-generator-load" disabled>Cargar por MIDI</button>
+          <button id="atrophy-generator-export" disabled>Exportar biblioteca C</button>
+          <label>Importar biblioteca C<input id="atrophy-generator-import" type="file" accept=".json,application/json"></label>
+        </div>
+      </details>
+    </details>
+
     <section class="card" aria-labelledby="atrophy-association-title">
       <div class="section-heading"><h2 id="atrophy-association-title">Atrophy por sonido</h2></div>
       <div class="bar">
@@ -414,8 +440,9 @@
 <script src="sysex.js?v=remaining-controls-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=sound-generators-ab-1"></script>
-<script src="sound-generator.js?v=2"></script>
+<script src="i18n.js?v=sound-generators-abc-1"></script>
+<script src="sound-generator.js?v=3"></script>
+<script src="atrophy-generator.js?v=1"></script>
 <script src="editor.js?v=sound-generator-a-1"></script>
-<script src="sound-generator-ui.js?v=3"></script>
+<script src="sound-generator-ui.js?v=4"></script>
 </html>

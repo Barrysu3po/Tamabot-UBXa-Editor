@@ -79,3 +79,7 @@ En **Biblioteca**, abre una copia SysEx de un preset Desktop 0.3.124. En **Atrop
 Al volver a abrir ese sonido en la biblioteca, se recuperan sus 32 parámetros, el panorama de las 16 voces y el nombre del perfil en la copia del editor. **Descargar volcado original** conserva los bytes recibidos del sintetizador. **Exportar copia editada** incluye la asociación. **Quitar asociación** recupera los datos Atrophy del volcado original sin modificar los demás campos de la copia que está abierta.
 
 La exportación JSON de la biblioteca incluye las asociaciones. Las copias anteriores siguen siendo compatibles y restaurarlas conserva las asociaciones locales existentes. Si se restaura el mismo volcado con un perfil diferente, se conservan ambos en registros separados. En Chrome se comprobaron dos sonidos con asociaciones independientes, la recuperación al reabrir, la restauración JSON y la desvinculación, todo con MIDI desactivado.
+
+## Generador C en el búfer Upper
+
+La prueba del generador en el UB-Xa D Desktop 0.3.124 partió de un sonido que usaba un perfil Atrophy global. El perfil seleccionado se leyó y se incrustó en el búfer Upper temporal. Sutil cambió 4 parámetros en la prueba, Normal 9 y Extremo 13. En cada caso el programa devuelto coincidió con los datos esperados del búfer. Después de restaurar Upper, los cuatro volcados del instrumento y los ocho perfiles Atrophy guardados coincidieron byte por byte con las referencias. La prueba MIDI verificó valores y restauración. Los efectos acústicos de las combinaciones generadas se evalúan al tocar.

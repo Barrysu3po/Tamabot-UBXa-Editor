@@ -85,6 +85,12 @@ Para aplicar por MIDI, comprueba que Split y Double están apagados y marca **El
 
 B tiene su propia biblioteca JSON y hasta 16 niveles de deshacer con respaldo SysEx. Ambos generadores verifican el estado de Upper, Lower, el programa y Globals antes de restaurar. Si alternas entre A y B, deshaz primero el cambio más reciente para que el programa coincida con el respaldo correspondiente.
 
+## Generador C · Atrophy
+
+En la pestaña **Atrophy**, **Generar por MIDI** aplica Sutil, Normal o Extremo mediante un volcado SysEx dirigido al búfer **Upper Patch** del Desktop 0.3.124. C usa un conjunto de campos de Atrophy con evidencia MIDI y acústica. Los tres modos amplían progresivamente el margen de variación del ancho de pulso, deriva y respuesta del filtro. Las máscaras de calibración, los sesgos del VCA y los perfiles almacenados quedan fuera de ese conjunto.
+
+Si el sonido usa un perfil global, C lee ese perfil y lo incorpora temporalmente en el búfer del sonido activo. La biblioteca C y sus 16 niveles de deshacer son independientes. El respaldo conserva el Upper original, incluida su preferencia de perfil. Deshacer restaura ese búfer, verifica Upper, Current Program y Globals, y se bloquea si el sonido activo cambió. C usa un tipo de volcado sin dirección de banco y los perfiles globales solo se solicitan por lectura.
+
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.

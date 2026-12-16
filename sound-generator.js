@@ -21,23 +21,28 @@ const EXTENDED_GENERATOR_RULES = new Map([
 ]);
 
 function soundGeneratorParameter(id, kind = 'A') {
+  if (kind === 'C') return ATROPHY_GENERATOR_RULES.has(id);
   if (kind === 'B') return EXTENDED_GENERATOR_RULES.has(id);
   return SOUND_GENERATOR_RULES.has(id) || (Number.isInteger(id) && id >= 768 && id <= 791);
 }
 
 function soundGeneratorValue(id, value, kind = 'A') {
   if (!Number.isInteger(value) || !soundGeneratorParameter(id,kind)) return false;
-  const range = (kind === 'B' ? EXTENDED_GENERATOR_RULES : SOUND_GENERATOR_RULES).get(id);
+  const rules = kind === 'C' ? ATROPHY_GENERATOR_RULES : kind === 'B' ? EXTENDED_GENERATOR_RULES : SOUND_GENERATOR_RULES;
+  const range = rules.get(id);
   if (range) return value >= range[0] && value <= range[1];
   if (id < 776) return value >= 4200 && value <= 12184;
   return (id % 2 ? SOUND_GENERATOR_MATRIX_DESTINATIONS : SOUND_GENERATOR_MATRIX_SOURCES).has(value);
 }
 
 function validateSoundGeneratorPreset(record, kind = 'A') {
-  const invalidMessage = kind === 'B' ? 'Ajustes del generador B no válidos.' : 'Ajustes del generador A no válidos.';
+  const invalidMessage = kind === 'C' ? 'Ajustes del generador C no válidos.'
+    : kind === 'B' ? 'Ajustes del generador B no válidos.' : 'Ajustes del generador A no válidos.';
+  const maxEntries = kind === 'C' ? ATROPHY_GENERATOR_RULES.size
+    : kind === 'B' ? EXTENDED_GENERATOR_RULES.size : SOUND_GENERATOR_RULES.size + 24;
   if (!record || typeof record.name !== 'string' || !record.name.trim() || record.name.length > 80 ||
       !SOUND_GENERATOR_MODES.includes(record.mode) || !Array.isArray(record.entries) ||
-      !record.entries.length || record.entries.length > (kind === 'B' ? EXTENDED_GENERATOR_RULES.size : SOUND_GENERATOR_RULES.size + 24)) {
+      !record.entries.length || record.entries.length > maxEntries) {
     throw new Error(invalidMessage);
   }
   const ids = new Set();

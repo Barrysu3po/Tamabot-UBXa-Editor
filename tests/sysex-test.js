@@ -322,4 +322,37 @@ let badProgram = false;
 currentFrames[2][13] ^= 1;
 try { decodeUbxaCurrentProgramFile(Uint8Array.from(currentFrames.flat())); } catch (_) { badProgram = true; }
 check(badProgram, 'rechaza un programa con un checksum incorrecto');
+load('editor-parameters.js');
+load('sound-generator.js');
+load('atrophy-generator.js');
+const upperTemplate = original.dump.slice();
+upperTemplate.set(Array.from('Upper Patch'.padEnd(16),char=>char.charCodeAt(0)),20);
+const upperExample = decodeUbxaSnapshotFile(upperTemplate,'Upper','Upper fixture');
+const baseAtrophy = isolatedAtrophyUpper({...upperExample,bytes:upperExample.bytes.map((value,i)=>i===151?0:value)},
+  Array(54).fill(128));
+check(baseAtrophy[151] === 1 && baseAtrophy.slice(-54).every(value=>value === 128),'C incrusta una copia del perfil en Upper');
+for (const mode of SOUND_GENERATOR_MODES) {
+  const values = decodeUbxaPatch(baseAtrophy,upperExample.firmware).values;
+  let high = false;
+  const entries = createAtrophyVariation(values,mode,()=> (high = !high) ? .8 : .25);
+  check(entries.length > 0 && entries.every(([id,value])=>PATCH_ATROPHY_NRPN_TESTED.has(id) && soundGeneratorValue(id,value,'C')),
+    'C usa parámetros verificados en los tres modos');
+  const bytes = prepareAtrophyGeneratorUpper(upperExample,baseAtrophy,{name:'C',mode,entries});
+  const result = decodeUbxaSnapshotFile(Uint8Array.from(atrophyUpperFrames(upperTemplate,bytes).flatMap(frame=>[...frame])),
+    'Upper','Upper output fixture');
+  check(result.bytes.every((byte,i)=>byte===bytes[i] && (i>=685||byte===baseAtrophy[i])),
+    'C conserva los demás datos del búfer');
+}
+for (const invalid of [original.dump,currentBytes,Uint8Array.from(globalsFrames.flat())]) {
+  let rejected=false;
+  try { atrophyUpperFrames(invalid,baseAtrophy); } catch (_) { rejected=true; }
+  check(rejected,'C rechaza destinos de banco, programa o Globals');
+}
+let rejectedProfile = false;
+try {
+  const file=upperTemplate.slice();
+  file.set(Array.from('AtrophyX 1'.padEnd(16),char=>char.charCodeAt(0)),20);
+  atrophyUpperFrames(file,baseAtrophy);
+} catch (_) { rejectedProfile=true; }
+check(rejectedProfile,'C rechaza un nombre de destino de perfil global');
 print('Pruebas SysEx OK');
