@@ -68,7 +68,8 @@ async function prepareAtrophyGeneratorVariation(before, globals, preset, mode) {
   const base = isolatedAtrophyUpper(upper,profile);
   const values = decodeUbxaPatch(base,upper.firmware).values;
   const candidate = preset || {name:before.program.upper.name || 'Variación C', mode,
-    entries:createAtrophyVariation(values,mode)};
+    entries:[...createAtrophyVariation(values,mode),
+      ...createAtrophyPanning(inspectUbxaAtrophy(base,upper.firmware).panning,mode)]};
   if (!candidate.entries.length) throw new Error('No hay cambios compatibles para este sonido.');
   const afterUpper = prepareAtrophyGeneratorUpper(upper,base,candidate);
   if (sameDump(upper.bytes,afterUpper)) throw new Error('No hay cambios compatibles para este sonido.');

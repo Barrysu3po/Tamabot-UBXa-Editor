@@ -343,6 +343,19 @@ for (const mode of SOUND_GENERATOR_MODES) {
   check(result.bytes.every((byte,i)=>byte===bytes[i] && (i>=685||byte===baseAtrophy[i])),
     'C conserva los demás datos del búfer');
 }
+for (const mode of SOUND_GENERATOR_MODES) {
+  const entries = createAtrophyPanning(Array(16).fill(128),mode,()=>.5);
+  check(entries.length===16 && new Set(entries.map(([id])=>id)).size===16 &&
+    entries.every(([id,value])=>soundGeneratorValue(id,value,'C')&&!soundGeneratorValue(id,value,'A')),
+    'solo C acepta el panorama de las 16 voces');
+  const bytes = prepareAtrophyGeneratorUpper(upperExample,baseAtrophy,{name:'Pan',mode,entries});
+  const panning = inspectUbxaAtrophy(bytes,upperExample.firmware).panning;
+  check(entries.every(([id,value])=>panning[id-ATROPHY_PAN_FIRST]===value) &&
+    bytes.every((value,i)=>value===baseAtrophy[i] || (i>=717 && i<733)), 'el panorama solo cambia los 16 bytes previstos');
+  const spread = Math.max(...panning)-Math.min(...panning);
+  check(mode==='subtle' ? spread<=24 : mode==='normal' ? spread>=35&&spread<=75 : spread>=150,
+    'Sutil, Normal y Extremo tienen aperturas estéreo diferentes');
+}
 for (const invalid of [original.dump,currentBytes,Uint8Array.from(globalsFrames.flat())]) {
   let rejected=false;
   try { atrophyUpperFrames(invalid,baseAtrophy); } catch (_) { rejected=true; }

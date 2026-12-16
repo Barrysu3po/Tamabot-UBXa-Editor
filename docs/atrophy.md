@@ -83,3 +83,5 @@ La exportación JSON de la biblioteca incluye las asociaciones. Las copias anter
 ## Generador C en el búfer Upper
 
 La prueba del generador en el UB-Xa D Desktop 0.3.124 partió de un sonido que usaba un perfil Atrophy global. El perfil seleccionado se leyó y se incrustó en el búfer Upper temporal. Sutil cambió 4 parámetros en la prueba, Normal 9 y Extremo 13. En cada caso el programa devuelto coincidió con los datos esperados del búfer. Después de restaurar Upper, los cuatro volcados del instrumento y los ocho perfiles Atrophy guardados coincidieron byte por byte con las referencias. La prueba MIDI verificó valores y restauración. Los efectos acústicos de las combinaciones generadas se evalúan al tocar.
+
+La prueba posterior del panorama aplicó valores a las 16 voces en Normal. El UB-Xa D devolvió los valores enviados. Después de deshacer, las cuatro áreas y los ocho perfiles globales volvieron a coincidir byte por byte con la referencia.
