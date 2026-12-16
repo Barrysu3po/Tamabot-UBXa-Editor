@@ -54,7 +54,7 @@ const PATCH_BYTES_03124 = {
   397:[106,31], 398:[107,31],
   516:[108,3], 533:[109,63,1], 517:[110,7], 518:[111,2], 535:[112,5],
   519:[113,2], 520:[114,2], 536:[115,5], 525:[116,63,6], 534:[117,63,6],
-  526:[118,255], 537:[119,255], 644:[120,3], 664:[121,64], 657:[125,96],
+  526:[118,255], 537:[119,255], 644:[120,3], 664:[121,64], 650:[122,127], 647:[123,127], 653:[124,127], 657:[125,96],
   1024:[142,1], 1025:[143,11], 1026:[144,1], 1027:[145,6],
   1028:[146,99], 1029:[147,1], 1030:[148,6,1]
 };
@@ -130,14 +130,26 @@ function decodeUbxaGlobals(bytes, firmware) {
   return settings;
 }
 
+// Program bytes verified by isolated NRPN changes on the Desktop (0.3.124).
+const PROGRAM_FIELDS_03124 = {
+  135:[1478,15], 1280:[1479,127], 129:[1480,63,0], 130:[1482,16383,2],
+  131:[1484,16383,2], 132:[1486,16383,2], 133:[1488,7,0], 134:[1490,16383,2]
+};
+
 function decodeUbxaCurrentProgram(bytes, firmware) {
   // Desktop 0.3.124: two complete patches followed by 14 program bytes.
   if (bytes.length !== 1492 || firmware.join('.') !== '0.3.124') return null;
   const upper = bytes.slice(0, 739);
   const lower = bytes.slice(739, 1478);
+  const values = {};
+  for (const [id, [offset, max, shift]] of Object.entries(PROGRAM_FIELDS_03124)) {
+    const value = shift === undefined ? bytes[offset] : (bytes[offset] | (bytes[offset + 1] << 8)) >>> shift;
+    if (value <= max) values[id] = value;
+  }
   return {
     upper: decodeUbxaPatch(upper, firmware),
-    lower: decodeUbxaPatch(lower, firmware)
+    lower: decodeUbxaPatch(lower, firmware),
+    values
   };
 }
 

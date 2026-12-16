@@ -257,7 +257,10 @@ function currentProgramFixture(firmware = [0,3,124]) {
   upper[55] = 0;
   lower[54] = 8;
   lower[55] = 0;
-  const bytes = [...upper, ...lower, ...Array(14).fill(99)];
+  upper[122] = 72;
+  upper[123] = 34;
+  upper[124] = 40;
+  const bytes = [...upper, ...lower, 3, 60, 53, 0, 0, 24, 0, 128, 48, 117, 5, 0, 12, 0];
   const file = 'Current Program'.padEnd(16);
   const frames = [[...UBXA_D_FILE,1,127,...UBXA_BIN,84,11,0,0,
     ...Array.from(file, char => char.charCodeAt(0)),...firmware,247]];
@@ -279,6 +282,13 @@ const currentBytes = Uint8Array.from(currentFrames.flat());
 const programDump = decodeUbxaCurrentProgramFile(currentBytes);
 check(programDump.program.upper.values[640] === 1 && programDump.program.lower.values[640] === 2,
   'lee los dos cutoff de partes distintas desde una sola captura');
+check(JSON.stringify(programDump.program.values) === '{"129":53,"130":1536,"131":8192,"132":7500,"133":5,"134":3,"135":3,"1280":60}',
+  'lee los controles de interpretación y split desde los 14 bytes finales');
+check(programDump.program.upper.values[647] === 34 && programDump.program.upper.values[650] === 72 &&
+  programDump.program.upper.values[653] === 40, 'lee los tres rangos del filtro desde Upper');
+const invalidProgram = programDump.bytes.slice();
+invalidProgram[1479] = 255;
+check(decodeUbxaCurrentProgram(invalidProgram,[0,3,124]).values[1280] === undefined, 'omite split fuera de rango');
 check(programDump.values === undefined && programDump.dump.every((value,i) => value === currentBytes[i]),
   'el programa conserva el SysEx original y queda separado de los controles NRPN');
 check(decodeUbxaCurrentProgramFile(Uint8Array.from(currentProgramFixture([0,3,125]).flat())).program === null,

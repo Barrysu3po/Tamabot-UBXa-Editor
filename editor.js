@@ -52,7 +52,7 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 
 function updateReadButtons(disabled = !input || !output || !!transfer) {
   disabled ||= readPending || !!bankScan;
-  for (const id of ['read-upper','read-lower','read-bank','read-atrophy','read-globals','read-program']) $(id).disabled = disabled;
+  for (const id of ['read-panel','read-upper','read-lower','read-bank','read-atrophy','read-globals','read-program']) $(id).disabled = disabled;
   $('scan-bank').disabled = disabled || !!bankScan || !bankLibraryReady;
   $('cancel-bank-scan').disabled = !bankScan;
   $('audition-play').disabled = disabled || !!audition || !activeSequence;
@@ -890,6 +890,11 @@ async function receivePreset(data) {
   if (!transfer) return;
   const pending = transfer;
   if (pending.done || pending.requestTimer !== undefined) return;
+  function finishRead(message) {
+    const [next, ...followup] = pending.followup || [];
+    endPresetRead(pending.panelRead && !next ? 'Lectura del panel completada.' : message);
+    if (next) void readPatch(next, {panelRead:true, followup});
+  }
   try {
     const patch = pending.read(data);
     if (!patch) return;
@@ -910,14 +915,18 @@ async function receivePreset(data) {
     }
     if (pending.label === 'Current Program') {
       showProgramDump(patch);
+      for (const id of PROGRAM_NRPN_TESTED) {
+        const value = patch.program?.values?.[id] ?? null;
+        show(id, value, value === null ? '' : 'HW');
+      }
       log('RX SysEx · Current Program · ' + patch.byteLength + ' bytes');
-      endPresetRead('Lectura del programa actual completada.');
+      finishRead('Lectura del programa actual completada.');
       return;
     }
     if (pending.label === 'Globals') {
       showGlobalsDump(patch, pending.expectedMpe);
       log('RX SysEx · Globals · ' + patch.byteLength + ' bytes');
-      endPresetRead('Lectura de ajustes globales completada.');
+      finishRead('Lectura de ajustes globales completada.');
       return;
     }
     if (patch.values) {
@@ -951,7 +960,7 @@ async function receivePreset(data) {
     const label = patch.name || pending.label;
     if (pending.stored) log('El volcado completo se guardó en la biblioteca local.');
     log('RX SysEx · ' + label + ' · ' + patch.byteLength + ' bytes');
-    endPresetRead((pending.profile ? 'Perfil Atrophy leído: ' : pending.stored ? 'Preset guardado en la biblioteca: ' : 'Preset leído: ') + label);
+    finishRead((pending.profile ? 'Perfil Atrophy leído: ' : pending.stored ? 'Preset guardado en la biblioteca: ' : 'Preset leído: ') + label);
   } catch (error) {
     if (transfer !== pending) return;
     endPresetRead(error.message);
@@ -959,7 +968,7 @@ async function receivePreset(data) {
   }
 }
 
-async function readPatch(part, {stored = false, profile = false, scan = false, expectedMpe, recall} = {}) {
+async function readPatch(part, {stored = false, profile = false, scan = false, expectedMpe, recall, panelRead = false, followup = []} = {}) {
   if (!input || !output || audition || transfer || readPending) return;
   const source = input.id, target = output.id, ch = channel();
   const label = stored ? part.bank + String(part.slot).padStart(3, '0') : profile ? 'Atrophy ' + part.profile : part;
@@ -976,7 +985,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
     }
     if (!access.sysexEnabled || input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('Comprueba los puertos y el permiso SysEx.');
     if (scan && bankScan !== scan) return;
-    transfer = {label,stored,profile,expectedMpe,recall,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
+    transfer = {label,stored,profile,expectedMpe,recall,panelRead,followup,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
       read:createUbxaPatchReader(part),timer:setTimeout(() => {
         const timedOut = transfer;
         endPresetRead('El UB-Xa D no completó la respuesta SysEx.');
@@ -984,21 +993,24 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
       },5000)};
     readPending = false;
     $('preset-status').textContent = 'Leyendo ' + label + '…';
-    if (recall) {
+    const delay = recall ? 180 : panelRead && part !== 'Upper' ? 95 : 0;
+    if (delay) {
       const pending = transfer;
-      const position = bankPosition(recall.bank, recall.slot);
-      midi.configure(ch, output);
       pending.requestTimer = setTimeout(() => {
         if (transfer !== pending) return;
         pending.requestTimer = undefined;
         try { output.send(request); }
         catch (error) { endPresetRead('No se pudo leer: ' + error.message); }
-      }, 180);
+      }, delay);
+    } else output.send(request);
+    if (recall) {
+      const position = bankPosition(recall.bank, recall.slot);
+      midi.configure(ch, output);
       output.send(encodeUbxaProgramChange(ch, recall.bank, recall.slot));
       showPatchValues({}, '');
       setPanelReadout(position, 'Leyendo Upper…');
       log('TX · cambio de programa · ' + position + ' · canal ' + (ch + 1));
-    } else output.send(request);
+    }
   } catch (error) {
     if (scan && bankScan !== scan) return;
     if (expectedMpe !== undefined) $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
@@ -1006,6 +1018,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
     if (scan) finishBankScan('Lectura detenida: ' + error.message + '. Los sonidos anteriores se conservaron.');
   }
 }
+$('read-panel').onclick = () => readPatch('Upper', {panelRead:true, followup:['Current Program', 'Globals']});
 $('read-program').onclick = () => readPatch('Current Program');
 $('read-globals').onclick = () => readPatch('Globals');
 $('read-upper').onclick = () => readPatch('Upper');

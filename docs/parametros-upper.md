@@ -148,3 +148,13 @@ Se tomaron dos lecturas idénticas del sonido activo del Desktop (USB MIDI, cana
 Se envió un valor temporal por control. Las 30 pruebas cambiaron solo el byte esperado en Globals. Después de cada restauración se verificaron los cuatro volcados completos, que coincidieron con la referencia. Solo se usaron cambios NRPN y solicitudes SysEx de lectura. Las pruebas no incluyen el accionamiento de pedales ni medidas acústicas.
 
 **Panel → Leer ajustes globales** actualiza los 30 mandos comprobados con los valores devueltos por el sintetizador y mantiene la descarga del volcado original. Los ajustes de transporte MIDI como canales, máscaras RX/TX e ID SysEx quedaron fuera de los envíos.
+
+
+## Rangos del filtro y controles de programa
+
+En el UB-Xa D Desktop con firmware 0.3.124 se partió de dos lecturas idénticas del sonido activo. Se cambió un valor por vez y se restauró antes de pasar al siguiente. Los cuatro volcados completos volvieron a coincidir tras cada prueba.
+
+- **Filtro:** NRPN 650, 647 y 653 se reflejaron en los bytes 122, 123 y 124 de Upper y Current Program.
+- **Programa:** NRPN 129–135 y 1280 se reflejaron en los 14 bytes finales de Current Program, según la estructura Split and Double. Se comprobó el punto de split y la lectura de opciones de pitch bend, sensibilidad, transposición de interpretación y ajustes del LFO de interpretación. [Guía SysEx v1.1, p. 7](https://mediadl.musictribe.com/media/PLM/data/docs/0722-AAF/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09_06_Rev.1.1.pdf#page=7).
+
+**Leer controles del panel** solicita Upper, Current Program y Globals en ese orden. Actualiza los campos conocidos mediante los volcados devueltos. La importación de un archivo Current Program sigue disponible para consultar y comparar sus partes. El alcance global o combinado de los mandos sigue sujeto al permiso explícito de edición.

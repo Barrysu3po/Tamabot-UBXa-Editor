@@ -48,6 +48,9 @@ const GLOBAL_NRPN_TESTED = new Set([
   ...Array.from({length:17}, (_, index) => 1408 + index)
 ]);
 
+const FILTER_RANGE_TESTED = new Set([647, 650, 653]);
+const PROGRAM_NRPN_TESTED = new Set([129, 130, 131, 132, 133, 134, 135, 1280]);
+
 function isMatrixDestination(id) {
   return id >= 777 && id <= 791 && id % 2 === 1;
 }
@@ -67,6 +70,10 @@ function parameterValidation(id) {
     evidence = 'Envío y restauración en el sonido activo comprobados';
   } else if (id === 780 || id === 781) {
     evidence = 'Envío NRPN y restauración comprobados en el bus 3';
+  } else if (FILTER_RANGE_TESTED.has(id)) {
+    evidence = 'Envío y restauración en el sonido activo comprobados';
+  } else if (PROGRAM_NRPN_TESTED.has(id)) {
+    evidence = 'Envío NRPN y restauración en Current Program comprobados';
   } else if (GLOBAL_NRPN_TESTED.has(id)) {
     evidence = 'Envío NRPN y restauración en Globals comprobados';
   } else if (id === 1165) {
