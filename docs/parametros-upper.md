@@ -171,7 +171,7 @@ Con el Desktop 0.3.124, cada prueba partió del sonido activo en USB MIDI por el
 
 Para comprobar Atrophy se probó primero su copia incrustada en el búfer Upper con el modo avanzado desactivado. El NRPN 521 no produjo cambios. Al activar el modo avanzado, cada uno de los 25 controles modificó solo su byte en Upper y Current Program. Las ocho posiciones de Atrophy guardadas (AtrophyX 1–8) se compararon al inicio y al final. También se verificó el perfil seleccionado durante cada cambio. Al terminar, se restauraron el modo y el búfer Upper originales, y los cuatro volcados completos coincidieron con la referencia. La prueba se limitó al búfer de edición y a ajustes temporales, sin escribir en los bancos.
 
-El editor permite consultar los campos del perfil incrustado cuando el preset lo utiliza. Para transmitir cambios a esos campos también exige una lectura que confirme el modo avanzado y Program Change Tx en el canal del editor. Si recibe un cambio de programa, vuelve a exigir una lectura. Las copias SysEx locales conservan esos campos al editar otros ajustes.
+Los mandos dedicados al perfil se editan en la pestaña **Atrophy** sobre la copia SysEx. Las instantáneas NRPN antiguas conservan los valores de Atrophy al importar o exportar. Al aplicar una instantánea al sonido activo se omiten esos valores. Las copias SysEx locales conservan esos campos al editar otros ajustes.
 
 El canal Upper RX 1157, el reenvío 1162, el ID 1536 y las máscaras 1664–1669 se leen de Globals. En el editor quedan en solo lectura hasta verificar cambios reversibles sin perder la conexión ni alterar la configuración de voces.
 

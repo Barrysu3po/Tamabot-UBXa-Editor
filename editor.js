@@ -24,9 +24,6 @@ let activeAtrophy;
 let openedAtrophyPreset;
 let atrophyAssociationBusy = false;
 let readPending = false;
-let hardwarePatchAtrophy = false;
-let hardwareExpertAtrophy = false;
-let hardwareProgramFeedback = false;
 
 const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
 
@@ -455,12 +452,8 @@ $('apply-mpe').onclick = () => {
 };
 
 function showGlobalsDump(result, expectedMpe) {
-  const globals = result.globals?.values;
-  hardwareExpertAtrophy = globals?.[912] === 1;
-  hardwareProgramFeedback = Boolean((globals?.[1161] & 64) &&
-    (globals[1159] === channel() || (globals[1159] === 16 && globals[1157] === channel())));
-  updateParameterPermissions();
   confirmedMpe = result.globals?.values[1165];
+  updateMpeControls();
   $('mpe-profile').value = confirmedMpe === undefined ? '' : String(confirmedMpe);
   $('mpe-status').textContent = expectedMpe === undefined
     ? confirmedMpe === undefined ? 'Perfil MPE sin lectura compatible.' : 'Perfil MPE leído del sintetizador.'
@@ -923,12 +916,6 @@ async function receivePreset(data) {
     }
     if (pending.label === 'Current Program') {
       showProgramDump(patch);
-      if (patch.program) updateHardwarePatchAtrophy(patch.bytes.subarray(0, 739), patch.firmware);
-      else updateHardwarePatchAtrophy();
-      for (const id of PATCH_ATROPHY_NRPN_TESTED) {
-        const value = patch.program?.upper.values[id] ?? null;
-        show(id, value, value === null ? '' : 'HW');
-      }
       for (const id of PROGRAM_NRPN_TESTED) {
         const value = patch.program?.values?.[id] ?? null;
         show(id, value, value === null ? '' : 'HW');
@@ -943,8 +930,6 @@ async function receivePreset(data) {
       finishRead('Lectura de ajustes globales completada.');
       return;
     }
-    if (pending.label === 'Upper') updateHardwarePatchAtrophy(patch.bytes, patch.firmware);
-    if (pending.stored) updateHardwarePatchAtrophy();
     if (patch.values) {
       showPatchValues(patch.values, 'HW');
       if (patch.name) $('patch-name').value = patch.name;
@@ -1023,7 +1008,6 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
       const position = bankPosition(recall.bank, recall.slot);
       midi.configure(ch, output);
       output.send(encodeUbxaProgramChange(ch, recall.bank, recall.slot));
-      updateHardwarePatchAtrophy();
       showPatchValues({}, '');
       setPanelReadout(position, 'Leyendo Upper…');
       log('TX · cambio de programa · ' + position + ' · canal ' + (ch + 1));
@@ -1051,7 +1035,7 @@ function log(message) {
 function showPatchValues(values, source) {
   clearVariations();
   for (const [id, control] of controls) {
-    if (control.scope === 'patch' || control.scope === 'program' || control.scope === 'patch+global' || Object.hasOwn(values, id)) {
+    if (control.scope === 'patch' || control.scope === 'program' || Object.hasOwn(values, id)) {
       const value = values[id] ?? null;
       show(id, value, value === null ? '' : source);
     }
@@ -1088,14 +1072,6 @@ const midi = createEditorMidi({
   onReceive(id, value) {
     const control = controls.get(id);
     if (!control) return;
-    if (id === 912) {
-      hardwareExpertAtrophy = value === 1;
-      updateParameterPermissions();
-    }
-    if ([1157, 1159, 1161].includes(id)) {
-      hardwareProgramFeedback = false;
-      updateParameterPermissions();
-    }
     show(id, value, 'HW');
     setPanelReadout(control.label, String(value) + ' · HW');
     log('RX · ' + control.label + ' = ' + value + ' · canal ' + (channel() + 1));
@@ -1107,15 +1083,8 @@ const midi = createEditorMidi({
 });
 
 function applyValue(id, value) {
-  if (parameterWriteBlocked(controls.get(id))) return;
-  if (id === 912 && output) {
-    hardwareExpertAtrophy = false;
-    updateParameterPermissions();
-  }
-  if ([1157, 1159, 1161].includes(id) && output) {
-    hardwareProgramFeedback = false;
-    updateParameterPermissions();
-  }
+  const control = controls.get(id);
+  if (!control || parameterWriteBlocked(control)) return;
   if (value !== null && !canApplyLiveParameter(id, value)) {
     if (!output) show(id, value, 'LIB');
     return;
@@ -1123,7 +1092,7 @@ function applyValue(id, value) {
   if (bankScan) cancelBankScan();
   if (transfer) endPresetRead('Lectura cancelada al editar un parámetro.');
   show(id, value, 'WEB');
-  setPanelReadout(controls.get(id).label, value === null ? '—' : value + ' · WEB');
+  setPanelReadout(control.label, value === null ? '—' : value + ' · WEB');
   if (value === null) midi.discard(id);
   else midi.queue(id, value);
 }
@@ -1135,9 +1104,7 @@ function edit(id, value) {
 function resetConnection({disconnected = false} = {}) {
   setPanelReadout('UB-Xa D', 'Sin lectura de preset');
   confirmedMpe = undefined;
-  hardwareExpertAtrophy = false;
-  hardwareProgramFeedback = false;
-  updateHardwarePatchAtrophy();
+  updateMpeControls();
   $('mpe-profile').value = '';
   $('mpe-status').textContent = 'Lee los ajustes globales para ver el perfil actual.';
   if (bankScan) cancelBankScan({disconnected});
@@ -1281,7 +1248,7 @@ $('parameter-validation').addEventListener('toggle', event => {
 });
 for (const parameter of displayParameters) {
   const {group,id,name,min,max,scope,type,options} = parameter;
-  if (id === 1165) continue;
+  if (id === 1165 || scope === 'patch+global') continue;
   const root = document.createElement('div');
   const label = document.createElement('label');
   const isMatrixParameter = group.startsWith('Matriz de modulación');
@@ -1319,7 +1286,6 @@ for (const parameter of displayParameters) {
   range.setAttribute('aria-label', group + ' ' + name);
   range.disabled = parameterWriteBlocked(parameter);
   if (GLOBAL_READ_MAP_ONLY.has(id)) range.title = 'Disponible para lectura desde el editor.';
-  if (scope === 'patch+global') range.title = 'La edición MIDI de los mandos de Atrophy requiere Atrophy del preset, modo avanzado y Program Change Tx en el canal del editor.';
   if (isMatrixDestination(id)) range.title = 'Envío MIDI disponible para destinos 0–33.';
   label.append(range);
   const makeSwitch = (text, next, selected, requiresValue = false) => {
@@ -1405,20 +1371,12 @@ for (const parameter of displayParameters) {
   dial.onlostpointercapture = () => { drag = undefined; };
 }
 function parameterWriteBlocked(control) {
-  if (GLOBAL_READ_MAP_ONLY.has(control.id)) return true;
-  if (control.scope !== 'global' && control.scope !== 'patch+global') return false;
-  return !allowGlobal.checked || Boolean(output && control.scope === 'patch+global' &&
-    (!hardwarePatchAtrophy || !hardwareExpertAtrophy || !hardwareProgramFeedback));
-}
-
-function updateHardwarePatchAtrophy(bytes, firmware) {
-  hardwarePatchAtrophy = usesPatchAtrophy(bytes, firmware);
-  updateParameterPermissions();
+  return GLOBAL_READ_MAP_ONLY.has(control.id) || (control.scope === 'global' && !allowGlobal.checked);
 }
 
 function updateParameterPermissions() {
   for (const control of controls.values()) {
-    if (control.scope !== 'global' && control.scope !== 'patch+global') continue;
+    if (control.scope !== 'global') continue;
     control.range.disabled = parameterWriteBlocked(control);
     showPanelSwitches(control, control.value);
   }
@@ -1554,13 +1512,15 @@ $('morph').oninput = () => {
 
 const storageKey = 'tamabot-ubxa-patches-v1';
 let patches = [];
-function patchStatus(message) { $('patch-status').textContent = message; }
+function patchStatus(message, note = '') {
+  $('patch-status').replaceChildren(message, ...(note ? [' ', note] : []));
+}
 
 function validateValues(values) {
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error('Valores de sonido no válidos.');
   const entries = Object.entries(values);
   if (!entries.length || entries.some(([id, value]) => {
-    const control = controls.get(Number(id)) || (id === '1165' && PARAMS.find(field => field.id === 1165));
+    const control = PARAMS.find(field => field.id === Number(id));
     return String(Number(id)) !== id || !control || !Number.isInteger(value) || value < control.min || value > control.max ||
       (control.type === 'enum' && !control.options.some(([option]) => option === value));
   })) throw new Error('El sonido contiene parámetros o valores fuera de rango.');
@@ -1605,9 +1565,13 @@ $('load').onclick = () => {
   if (!patch) return;
   const entries = Object.entries(patch.values).map(([id, value]) => [Number(id), value]);
   applyChanges(entries, undefined, true);
-  patchStatus(entries.some(([id, value]) => !canApplyLiveParameter(id, value))
+  const atrophyNote = entries.some(([id]) => PATCH_ATROPHY_NRPN_TESTED.has(id))
+    ? 'Los valores de Atrophy se conservan en la instantánea. Para editarlos, usa un perfil SysEx en Atrophy.'
+    : '';
+  const message = entries.some(([id, value]) => !canApplyLiveParameter(id, value))
     ? 'Se omitieron los destinos de matriz superiores a 33 al aplicar el sonido.'
-    : 'Aplicado al editor: ' + patch.name);
+    : entries.some(([id]) => controls.has(id)) ? 'Aplicado al editor: ' + patch.name : atrophyNote;
+  patchStatus(message, message === atrophyNote ? '' : atrophyNote);
 };
 $('export').onclick = () => {
   const patch = patches[Number($('patches').value)];
@@ -1646,7 +1610,6 @@ $('rename-sysex').onclick = async () => {
   } catch (error) { $('sysex-library-status').textContent = error.message; }
 };
 function openLocalSysExPatch(patch) {
-  updateHardwarePatchAtrophy();
   // IndexedDB records can predate the current decoder.
   const values = patch.bytes
     ? decodeUbxaPatch(patch.bytes, patch.firmware, patch.dump?.[6] === UBXA_D_FILE[6]).values

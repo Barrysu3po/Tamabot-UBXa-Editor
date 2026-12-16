@@ -117,7 +117,7 @@ const UI_EN = new Map(Object.entries({
   'Invertir LFO frecuencia':'Invert frequency LFO','Invertir LFO PWM':'Invert PWM LFO',
   'Seguimiento filtro':'Filter tracking','4 polos':'4-pole',
   'Disponible para lectura desde el editor.':'Available for readback from the editor.',
-  'La edición MIDI de los mandos de Atrophy requiere Atrophy del preset, modo avanzado y Program Change Tx en el canal del editor.':'Editing Atrophy controls over MIDI requires the preset’s Atrophy profile, Advanced mode, and Program Change Tx on the editor channel.',
+  'Los valores de Atrophy se conservan en la instantánea. Para editarlos, usa un perfil SysEx en Atrophy.':'The snapshot retains its Atrophy values. To edit them, use a SysEx profile in Atrophy.',
   'Lectura según el mapa de Globals; envío pendiente':'Read using the Globals map. MIDI transmission remains unverified.',
   'Desactivar voces 1–8':'Disable voices 1–8','Desactivar voces 9–16':'Disable voices 9–16',
   'Envío y restauración en Atrophy del preset comprobados':'Transmission and restoration verified in the preset’s Atrophy settings',
