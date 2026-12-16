@@ -84,7 +84,7 @@ Referencias y capturas de protocolo: [retorno NRPN](docs/retorno-midi.md), [medi
 
 Los recursos del paquete aportado para el proyecto se integran en el panel continuo: cada potenciómetro usa un solo puntero de valor, los parámetros binarios tienen un pulsador con LED y la pantalla muestra el control tocado o el último sonido leído. En pantallas estrechas los módulos se apilan para mantener los controles utilizables. Los deslizadores mantienen su acceso por teclado y los selectores de más de dos estados conservan sus menús.
 
-Los modos de oscilador, filtro, portamento y las rutas de modulación tienen pulsadores etiquetados. Cada pulsador de un parámetro con varias opciones independientes modifica únicamente su bit. Sus estados se actualizan con los valores que devuelve el sintetizador. Las formas de onda de los osciladores se eligen con pulsadores y el pulsador de forma de onda del LFO recorre los estados disponibles. [Tabla MIDI y frontal del UB-Xa D](https://manualsfile.com/product/k5aobw4g40g.html).
+Los modos de oscilador, filtro, portamento y las rutas de modulación tienen pulsadores etiquetados. Cada pulsador de un parámetro con varias opciones independientes modifica únicamente su bit. Sus estados se actualizan con los valores que devuelve el sintetizador. Las formas de onda de los osciladores y de ambos LFO, así como el nivel de OSC 2, se eligen en listas desplegables. [Tabla MIDI y frontal del UB-Xa D](https://manualsfile.com/product/k5aobw4g40g.html).
 
 Se comprobó en Chrome a 420 y 1360 píxeles. Con MIDI simulado se verificó la actualización del puntero al recibir un valor, el cambio de LED sin eco y la protección de los ajustes globales.
 

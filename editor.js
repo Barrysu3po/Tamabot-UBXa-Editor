@@ -1254,8 +1254,6 @@ for (const parameter of displayParameters) {
   const isMatrixParameter = group.startsWith('Matriz de modulación');
   const isMatrixAmount = isMatrixParameter && id >= 768 && id <= 775;
   const switchBits = PANEL_SWITCH_BITS.get(id);
-  const waveformButtons = id === 518 || id === 520;
-  const cycle = id === 133 || id === 262 || id === 519;
   const binary = type === 'enum' && options.length === 2 && options[0][0] === 0 && options[1][0] === 1;
   const dial = type === 'enum' || isMatrixAmount || switchBits ? null : document.createElement('div');
   const switches = [];
@@ -1293,7 +1291,6 @@ for (const parameter of displayParameters) {
     button.type = 'button';
     button.className = 'panel-toggle';
     button.setAttribute('aria-label', text);
-    if (cycle) button.setAttribute('aria-describedby', readout.id);
     button.onclick = () => {
       const current = controls.get(id).value;
       if (button.disabled || (requiresValue && current === null)) return;
@@ -1302,39 +1299,23 @@ for (const parameter of displayParameters) {
     switches.push({button, selected, requiresValue});
     return button;
   };
-  if (switchBits || waveformButtons) {
+  if (switchBits) {
     root.classList.add('panel-switch-control');
     const strip = document.createElement('div');
     strip.className = 'panel-switches';
     strip.setAttribute('role', 'group');
     strip.setAttribute('aria-label', group + ' ' + name);
-    const addSwitch = (text, next, selected, requiresValue) => {
+    for (const [mask, text] of switchBits) {
       const cell = document.createElement('div');
       const caption = document.createElement('span');
       caption.textContent = text;
       caption.setAttribute('aria-hidden', 'true');
-      cell.append(makeSwitch(text, next, selected, requiresValue), caption);
+      cell.append(makeSwitch(text, value => value ^ mask, value => Boolean(value & mask), true), caption);
       strip.append(cell);
-    };
-    if (switchBits) {
-      for (const [mask, text] of switchBits) {
-        addSwitch(text, value => value ^ mask, value => Boolean(value & mask), true);
-      }
-    } else {
-      for (const value of [1, 0, 2]) {
-        const text = options.find(([option]) => option === value)[1];
-        addSwitch(text, () => value, current => current === value);
-      }
     }
     root.append(strip);
   } else if (binary) {
     root.append(makeSwitch(group + ' ' + name, value => value === 1 ? 0 : 1, value => value === 1));
-  } else if (cycle) {
-    readout.id = 'panel-value-' + id;
-    root.append(makeSwitch(group + ' ' + name, value => {
-      const index = options.findIndex(([option]) => option === value);
-      return options[(index + 1) % options.length][0];
-    }));
   }
   range.hidden = switches.length > 0;
   if (dial) root.append(dial);
