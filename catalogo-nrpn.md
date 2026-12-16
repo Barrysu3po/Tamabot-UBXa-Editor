@@ -16,6 +16,6 @@ El desplegable **Panel → Validación por control** muestra los 180 NRPN del ca
 - **Pruebas anteriores por separado.** Fuente y destino del bus 3 (780, 781), y cambio y restauración del perfil MPE (1165) mediante Globals.
 - **40 pruebas nuevas con el sonido activo.** Seis controles de preset, nueve ajustes globales y 25 mandos del perfil Atrophy asociado al preset. Se verificó la restauración en los cuatro volcados. Las pruebas de máscaras cubren los bits concretos que figuran en el registro.
 - **Dos ajustes de encaminamiento verificados.** Upper RX entre Canal 1 y Todos, y USB → DIN dentro de Reenvío MIDI. La edición manual conserva el resto de bits de reenvío.
-- **Siete ajustes de sistema de solo lectura.** ID SysEx y las seis máscaras de voz y calibración. Los mensajes de ID SysEx y de la primera máscara de voz cambiaron otros campos en este firmware.
+- **Siete ajustes de sistema de solo lectura.** ID SysEx y las seis máscaras de voz y calibración. Sus valores se conservan en el volcado y el comparador SysEx. Los mensajes de ID SysEx y de la primera máscara de voz cambiaron otros campos en este firmware.
 
 [Pruebas de Upper y Globals](docs/parametros-upper.md) · [Retorno MIDI](docs/retorno-midi.md) · [Mediciones Atrophy](docs/atrophy.md)

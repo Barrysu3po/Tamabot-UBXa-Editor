@@ -452,38 +452,24 @@ $('apply-mpe').onclick = () => {
 };
 
 function showGlobalsDump(result, expectedMpe) {
-  confirmedMpe = result.globals?.values[1165];
-  updateMpeControls();
+  const values = result.globals?.values;
+  confirmedMpe = values?.[1165];
   $('mpe-profile').value = confirmedMpe === undefined ? '' : String(confirmedMpe);
+  updateMpeControls();
   $('mpe-status').textContent = expectedMpe === undefined
     ? confirmedMpe === undefined ? 'Perfil MPE sin lectura compatible.' : 'Perfil MPE leído del sintetizador.'
     : confirmedMpe === expectedMpe ? 'Cambio de perfil MPE confirmado por SysEx.'
     : 'El sintetizador respondió con un perfil MPE distinto del solicitado.';
   lastGlobalsDump = result.dump;
   $('download-globals').disabled = false;
-  const list = $('globals-values');
-  const entries = [];
-  if (result.globals) {
-    for (const id of [...GLOBAL_NRPN_TESTED, ...GLOBAL_READ_MAP_ONLY]) {
-      const value = result.globals.values[id] ?? null;
-      show(id, value, value === null ? '' : 'HW');
-    }
-    if (result.globals.atrophy !== undefined) entries.push(['Perfil Atrophy global', result.globals.atrophy]);
-    for (const [id, value] of Object.entries(result.globals.values)) {
-      if (id === '1165') continue;
-      const field = PARAMS.find(item => item.id === Number(id));
-      const label = field.options.find(([number]) => number === value)?.[1];
-      entries.push([field.name, label ?? String(value)]);
-    }
+  for (const id of GLOBAL_NRPN_TESTED) {
+    const value = values?.[id] ?? null;
+    show(id, value, value === null ? '' : 'HW');
   }
-  list.replaceChildren(...entries.flatMap(([label, value]) => {
-    const term = document.createElement('dt'), description = document.createElement('dd');
-    term.textContent = label;
-    description.textContent = value;
-    return [term, description];
-  }));
-  list.hidden = !entries.length;
-  $('globals-status').textContent = entries.length
+  const atrophyProfile = result.globals?.atrophy;
+  $('global-atrophy-profile').textContent = atrophyProfile ?? '';
+  $('globals-values').hidden = atrophyProfile === undefined;
+  $('globals-status').textContent = values
     ? 'Ajustes globales leídos · firmware ' + result.firmware.join('.')
     : 'Volcado descargable. Mapa global sin confirmar para este firmware.';
 }
@@ -1258,7 +1244,7 @@ $('parameter-validation').addEventListener('toggle', event => {
 });
 for (const parameter of displayParameters) {
   const {group,id,name,min,max,scope,type,options} = parameter;
-  if (id === 1165 || scope === 'patch+global') continue;
+  if (id === 1165 || scope === 'patch+global' || GLOBAL_READ_MAP_ONLY.has(id)) continue;
   const root = document.createElement('div');
   const label = document.createElement('label');
   const isMatrixParameter = group.startsWith('Matriz de modulación');
@@ -1293,7 +1279,6 @@ for (const parameter of displayParameters) {
   }
   range.setAttribute('aria-label', group + ' ' + name);
   range.disabled = parameterWriteBlocked(parameter);
-  if (GLOBAL_READ_MAP_ONLY.has(id)) range.title = 'Disponible para lectura desde el editor.';
   if (MANUAL_MIDI_ROUTING.has(id)) {
     root.title = 'Lee los ajustes globales con el editor en el canal 1 para habilitar este control.';
   }
@@ -1365,7 +1350,7 @@ for (const parameter of displayParameters) {
   dial.onlostpointercapture = () => { drag = undefined; };
 }
 function parameterWriteBlocked(control) {
-  if (GLOBAL_READ_MAP_ONLY.has(control.id) || (control.scope === 'global' && !allowGlobal.checked)) return true;
+  if (control.scope === 'global' && !allowGlobal.checked) return true;
   if (!MANUAL_MIDI_ROUTING.has(control.id)) return false;
   return output?.state !== 'connected' || channel() !== 0 || !Number.isInteger(control.value) ||
     (control.id === 1157 && !UPPER_RX_EDIT_VALUES.has(control.value));

@@ -144,8 +144,10 @@
     <section class="card" aria-labelledby="globals-title">
       <div class="section-heading"><h2 id="globals-title">Copia de ajustes globales</h2></div>
       <div class="bar"><button id="read-globals" disabled>Leer ajustes globales</button><button id="download-globals" disabled>Descargar ajustes globales</button></div>
-      <p class="hint" id="globals-status" role="status">Lee los mandos globales comprobados y descarga una copia SysEx de los ajustes.</p>
-      <dl id="globals-values" class="globals-values" hidden></dl>
+      <p class="hint" id="globals-status" role="status">Actualiza los valores de Ajustes globales · extendido y descarga una copia SysEx.</p>
+      <dl id="globals-values" class="globals-values" hidden>
+        <dt>Perfil Atrophy global</dt><dd id="global-atrophy-profile"></dd>
+      </dl>
       <div class="bar mpe-settings">
         <label class="field-label">Perfil MPE<select id="mpe-profile" disabled>
           <option value="">—</option><option value="0">Desactivado</option><option value="1">Single</option><option value="2">Zonas</option>
@@ -360,6 +362,6 @@
 <script src="sysex.js?v=remaining-controls-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=verified-routing-1"></script>
-<script src="editor.js?v=verified-routing-1"></script>
+<script src="i18n.js?v=global-layout-1"></script>
+<script src="editor.js?v=global-layout-1"></script>
 </html>
