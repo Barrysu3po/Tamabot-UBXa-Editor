@@ -1,6 +1,9 @@
 'use strict';
 // Small, dependency-free translation layer. Spanish remains the canonical UI text.
 const UI_EN = new Map(Object.entries({
+  'Retorno MIDI de mandos maestros':'MIDI feedback for master controls',
+  'Volumen maestro':'Master volume','Volumen del preset':'Preset volume','Afinación maestra':'Master tune',
+
   "Nombre del preset":"Preset name",
   "Datos Atrophy listos para editar.":"Atrophy data ready to edit.",
   "El volcado no contiene datos Atrophy reconocidos.":"The dump contains no recognized Atrophy data.",

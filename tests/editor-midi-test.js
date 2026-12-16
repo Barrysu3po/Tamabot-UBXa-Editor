@@ -7,10 +7,11 @@ check(encodeUbxaProgramChange(15, 'D', 128).join() === '191,0,0,191,32,3,207,127
 let invalidLocation = false;
 try { encodeUbxaProgramChange(0, 'D', 129); } catch (error) { invalidLocation = error instanceof RangeError; }
 check(invalidLocation, 'rechaza ubicaciones fuera del banco');
-const received = [], sent = [], timers = new Map();
+const received = [], sent = [], manual = [], timers = new Map();
 let next = 0;
 const midi = createEditorMidi({
   onReceive: (id, value) => received.push([id, value]),
+  onManualControl: (cc, value) => manual.push([cc, value]),
   onSend: () => {},
   onError: error => { throw error; },
   schedule: callback => { timers.set(++next, callback); return next; },
@@ -27,6 +28,11 @@ check(sent.length === 0, 'la recepción no genera eco');
 [[0xb0,0x63,5],[0xb0,0x62,1],[0xb0,0x26,52],[0xb0,0x06,33]].forEach(midi.receive);
 check(JSON.stringify(received) === '[[640,6736],[641,4276],[641,4276]]', 'retorno con byte bajo primero');
 check(sent.length === 0, 'el retorno alternativo no genera eco');
+[[0xb0,39,12],[0xb0,7,90],[0xb0,8,64],[0xb0,39,12],[0xb0,3,32],[0xb0,35,5],
+  [0xb1,8,80],[0xb0,40,6],[0xb0,7,91]].forEach(midi.receive);
+check(JSON.stringify(manual) === '[[7,11520],[8,8192],[7,11532],[3,4096],[3,4101],[8,8198],[7,11648]]',
+  'lee los tres mandos maestros por separado, con precisión completa y en el canal seleccionado');
+check(received.length === 3 && sent.length === 0, 'los mandos maestros no modifican el preset ni generan eco');
 midi.queue(641, 500);
 midi.queue(641, 14643);
 midi.queue(640, 6736);
@@ -40,6 +46,8 @@ midi.configure(1, port);
 check(timers.size === 0, 'cancela el envío anterior al cambiar canal');
 cutoff.forEach(midi.receive);
 check(received.length === 3, 'filtra el canal anterior');
+midi.receive([0xb1,39,31]);
+check(manual.length === 7, 'un cambio de canal descarta la referencia anterior del CC');
 // Restoring a saved routing must transmit it even after preview populated the panel.
 const editorSource = readFile('editor.js');
 const validateSource = editorSource.slice(editorSource.indexOf('function validateValues('), editorSource.indexOf('function refreshPatches('));

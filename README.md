@@ -72,7 +72,7 @@ En Chrome se comprobó el cambio entre español e inglés con mensajes de Biblio
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.
-- Validar el retorno físico de los otros 43 parámetros entre los 46 comprobados por envío NRPN y lectura de Upper. El resto del catálogo y los rangos que aún requieren validación se documentan en [parámetros Upper](docs/parametros-upper.md) y [catálogo NRPN](catalogo-nrpn.md).
+- Confirmar qué mandos se probaron individualmente y comprobar el retorno de los tres mandos maestros. El usuario observó retorno en los demás mandos que probó. El resto del catálogo y los rangos que aún requieren validación se documentan en [parámetros Upper](docs/parametros-upper.md) y [catálogo NRPN](catalogo-nrpn.md).
 - Comprobar los efectos acústicos pendientes de Atrophy y revisar las opciones enumeradas del Panel que aún necesitan traducción.
 - Validar por separado el envío de los nueve ajustes de sistema de solo lectura, los valores restantes de las máscaras probadas y el retorno físico que indica el catálogo.
 

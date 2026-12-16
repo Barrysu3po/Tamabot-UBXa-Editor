@@ -13,3 +13,10 @@ La prueba de integración usa las capturas guardadas de cutoff y resonancia y a�
 ## Límites
 
 La aplicación UB-Xa VX se inspeccionó como referencia de protocolo y definición del panel, sin ejecutar operaciones MIDI. Chrome tiene abierto el editor desde file://, protocolo que el control de navegador disponible no permite inspeccionar o recargar. Por ello, esta corrección aún requiere una comprobación visual en el Chrome del usuario y una confirmación con el UB-Xa D; las pruebas automatizadas no se presentan como validación física.
+
+
+## Mandos físicos de la sección Manual
+
+El usuario observó retorno en los demás mandos que probó y señaló tres excepciones en su configuración: Volumen, Balance y Master Tune. La observación no identifica individualmente todos los demás NRPN.
+
+El volumen del preset es NRPN 128. El mando físico Volumen ajusta el volumen maestro y, con Shift, el del preset. El manual documenta los pares CC 7/39 para el volumen maestro, 8/40 para Balance y 3/35 para Master Tune. El editor muestra esas lecturas por separado cuando llegan por el canal seleccionado. Se comprobó con MIDI simulado que no se retransmiten ni modifican el volumen del preset. El retorno real de esos CC sigue pendiente. El manual especifica la transmisión CC con NRPN desactivado. [Manual oficial del UB-Xa D](https://cdn.mediavalet.com/aunsw/musictribe/ZjgFIKWo3E-ESIw1i_UI5Q/zxRH8pvLsk6wBC00ium7Ag/Original/M_BE_0718-AAL_UB-Xa%20D_EN.pdf#page=22).

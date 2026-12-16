@@ -1069,6 +1069,10 @@ function show(id, value, source) {
 }
 
 const midi = createEditorMidi({
+  onManualControl(cc, value) {
+    $('manual-cc-' + cc).textContent = String(value);
+    log('RX · ' + MANUAL_CC_CONTROLS.get(cc) + ' = ' + value + ' · CC · canal ' + (channel() + 1));
+  },
   onReceive(id, value) {
     const control = controls.get(id);
     if (!control) return;
@@ -1101,7 +1105,8 @@ function edit(id, value) {
   applyChanges([[id, value]], 'control:' + id);
 }
 
-function resetConnection({disconnected = false} = {}) {
+function resetConnection({disconnected = false, programChange = false} = {}) {
+  if (!programChange) for (const cc of MANUAL_CC_CONTROLS.keys()) $('manual-cc-' + cc).textContent = '—';
   setPanelReadout('UB-Xa D', 'Sin lectura de preset');
   confirmedMpe = undefined;
   updateMpeControls();
@@ -1147,7 +1152,7 @@ function bindPorts() {
       }
       if (data.length === 2 && data[0] === (0xc0 | channel())) {
         if (transfer?.recall && data[1] === transfer.recall.slot - 1) return;
-        resetConnection();
+        resetConnection({programChange:true});
         log('RX · cambio de programa · valores pendientes de lectura');
         return;
       }
