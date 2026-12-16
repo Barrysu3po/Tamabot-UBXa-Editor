@@ -1844,14 +1844,8 @@ const instrumentPanel = $('panel');
 const panelView = $('view-panel');
 const panelBrand = instrumentPanel.querySelector('.instrument-brand');
 const findPanelSection = name => instrumentPanel.querySelector(`[data-group="${name}"]`);
-const envelopeSection = findPanelSection('Envolventes');
-const keyboardSection = findPanelSection('MIDI y teclado · extendido');
-const extendedFilterSection = findPanelSection('Filtro · extendido');
 const matrixSection = findPanelSection('Matriz de modulación · extendido');
 
-if (envelopeSection && keyboardSection && extendedFilterSection) {
-  envelopeSection.after(keyboardSection, extendedFilterSection);
-}
 if (matrixSection) instrumentPanel.append(matrixSection);
 const panelSections = [...instrumentPanel.querySelectorAll('.control-section')];
 
@@ -1887,22 +1881,13 @@ function layoutInstrumentPanel() {
   const unit = (panel.clientWidth - leftPadding - rightPadding - gap * (columns - 1)) / columns;
   const bottoms = Array(columns).fill(topPadding + panelBrand.offsetHeight + gap);
 
-  const frontColumns = {
-    'Control': 0, 'Oscilador 1': 2, 'Oscilador 2': 4, 'Filtro': 6,
-    'Envolventes': 8, 'Modulación': 2
+  const sectionColumns = {
+    'Control': [0, 4], 'Oscilador 1': [4, 2], 'Oscilador 2': [6, 2],
+    'Filtro': [8, 4], 'Envolventes': [8, 4], 'Modulación': [4, 4],
+    'Oscilador 1 · extendido': [8, 2], 'Filtro · extendido': [10, 2],
+    'LFO y modulación · extendido': [4, 4], 'MIDI y teclado · extendido': [0, 4],
+    'Envolventes · extendido': [8, 4], 'Arpegiador · extendido': [0, 4]
   };
-  const extendedColumns = {
-    'LFO y modulación · extendido': 0,
-    'Oscilador 1 · extendido': 4,
-    'Oscilador 2 · extendido': 4,
-    'MIDI y teclado · extendido': 8
-  };
-  const closingColumns = new Map([
-    ['Envolventes · extendido', 0],
-    ['Arpegiador · extendido', 4],
-    ['Filtro · extendido', 8]
-  ]);
-  const closingSections = [];
   const fullWidth = [];
 
   function placeSection(section, column, span) {
@@ -1915,30 +1900,17 @@ function layoutInstrumentPanel() {
     section.style.minHeight = '0';
     section.style.margin = '0';
     bottoms.fill(top + section.offsetHeight + gap, column, column + span);
-    return top;
   }
 
   for (const section of panelSections) {
     const group = section.dataset.group;
-    if (section.dataset.frontPanel === 'true') {
-      placeSection(section, frontColumns[group], section === envelopeSection ? 4 : 2);
-    } else if (section === matrixSection || group === 'Ajustes globales · extendido') {
+    if (section === matrixSection || group === 'Ajustes globales · extendido') {
       fullWidth.push(section);
-    } else if (closingColumns.has(group)) {
-      closingSections.push(section);
     } else {
-      placeSection(section, extendedColumns[group] ?? 0, 4);
+      placeSection(section, ...(sectionColumns[group] || [0, 4]));
     }
   }
 
-  const closingPositions = closingSections.map(section => ({
-    section,
-    top: placeSection(section, closingColumns.get(section.dataset.group), 4)
-  }));
-  const commonBottom = Math.max(...bottoms) - gap;
-  for (const {section, top} of closingPositions) {
-    section.style.height = `${commonBottom - top}px`;
-  }
   for (const section of fullWidth) placeSection(section, 0, columns);
   panel.style.minHeight = `${Math.max(...bottoms) + bottomPadding}px`;
 }

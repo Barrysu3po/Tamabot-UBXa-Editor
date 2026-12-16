@@ -20,22 +20,6 @@
   grid-template-columns: repeat(auto-fit, minmax(51px, 1fr));
 }
 
-#panel:not(.panel-stacked) .control-section:is(
-  [data-group="Envolventes · extendido"],
-  [data-group="Filtro · extendido"]
-) {
-  display: flex;
-  flex-direction: column;
-}
-
-#panel:not(.panel-stacked) .control-section:is(
-  [data-group="Envolventes · extendido"],
-  [data-group="Filtro · extendido"]
-) > .knobs {
-  flex: 1;
-  align-content: space-evenly;
-}
-
 #panel [data-group="Ajustes globales · extendido"] .knobs {
   grid-auto-rows: 51px minmax(22px, auto) auto;
 }
