@@ -1063,6 +1063,7 @@ function show(id, value, source) {
     const angle = -135 + Math.max(0, Math.min(1, ratio)) * 270;
     control.dial.style.setProperty('--angle', angle + 'deg');
   }
+  if (MANUAL_MIDI_ROUTING.has(id)) control.range.disabled = parameterWriteBlocked(control);
   showPanelSwitches(control, value);
   const label = control.switches.length && control.options.find(([number]) => number === value)?.[1];
   control.readout.textContent = value === null ? '—' : (label || value) + ' · ' + source;
@@ -1089,6 +1090,8 @@ const midi = createEditorMidi({
 function applyValue(id, value) {
   const control = controls.get(id);
   if (!control || parameterWriteBlocked(control)) return;
+  if (id === 1157 && !UPPER_RX_EDIT_VALUES.has(value)) return;
+  if (id === 1162 && (!Number.isInteger(value) || ((control.value ^ value) & ~MIDI_FORWARD_USB_DIN))) return;
   if (value !== null && !canApplyLiveParameter(id, value)) {
     if (!output) show(id, value, 'LIB');
     return;
@@ -1260,7 +1263,7 @@ for (const parameter of displayParameters) {
   const label = document.createElement('label');
   const isMatrixParameter = group.startsWith('Matriz de modulación');
   const isMatrixAmount = isMatrixParameter && id >= 768 && id <= 775;
-  const switchBits = PANEL_SWITCH_BITS.get(id);
+  const switchBits = id === 1162 ? [[MIDI_FORWARD_USB_DIN, 'USB → DIN']] : PANEL_SWITCH_BITS.get(id);
   const binary = type === 'enum' && options.length === 2 && options[0][0] === 0 && options[1][0] === 1;
   const dial = type === 'enum' || isMatrixAmount || switchBits ? null : document.createElement('div');
   const switches = [];
@@ -1281,7 +1284,7 @@ for (const parameter of displayParameters) {
     range.add(new Option('—', ''));
     for (const [value,labelText] of options) {
       const option = new Option(labelText, String(value));
-      option.disabled = !canApplyLiveParameter(id, value);
+      option.disabled = !canApplyLiveParameter(id, value) || (id === 1157 && !UPPER_RX_EDIT_VALUES.has(value));
       range.add(option);
     }
     range.className = 'parameter-select';
@@ -1291,6 +1294,9 @@ for (const parameter of displayParameters) {
   range.setAttribute('aria-label', group + ' ' + name);
   range.disabled = parameterWriteBlocked(parameter);
   if (GLOBAL_READ_MAP_ONLY.has(id)) range.title = 'Disponible para lectura desde el editor.';
+  if (MANUAL_MIDI_ROUTING.has(id)) {
+    root.title = 'Lee los ajustes globales con el editor en el canal 1 para habilitar este control.';
+  }
   if (isMatrixDestination(id)) range.title = 'Envío MIDI disponible para destinos 0–33.';
   label.append(range);
   const makeSwitch = (text, next, selected, requiresValue = false) => {
@@ -1359,7 +1365,10 @@ for (const parameter of displayParameters) {
   dial.onlostpointercapture = () => { drag = undefined; };
 }
 function parameterWriteBlocked(control) {
-  return GLOBAL_READ_MAP_ONLY.has(control.id) || (control.scope === 'global' && !allowGlobal.checked);
+  if (GLOBAL_READ_MAP_ONLY.has(control.id) || (control.scope === 'global' && !allowGlobal.checked)) return true;
+  if (!MANUAL_MIDI_ROUTING.has(control.id)) return false;
+  return output?.state !== 'connected' || channel() !== 0 || !Number.isInteger(control.value) ||
+    (control.id === 1157 && !UPPER_RX_EDIT_VALUES.has(control.value));
 }
 
 function updateParameterPermissions() {
@@ -1396,6 +1405,7 @@ function applyChanges(entries, key, resend = false) {
   const changes = entries.flatMap(([id, next]) => {
     const control = controls.get(id);
     if (!control || parameterWriteBlocked(control) || (next !== null && !canApplyLiveParameter(id, next))) return [];
+    if (MANUAL_MIDI_ROUTING.has(id) && key !== 'control:' + id) return [];
     const previous = control.value;
     if (previous !== next) return [{id, previous, next}];
     if (resend) applyValue(id, next);
@@ -1431,7 +1441,7 @@ function replay(from, into, direction) {
 
 function knownValues() {
   return [...controls].flatMap(([id, control]) =>
-    control.value === null || parameterWriteBlocked(control)
+    control.value === null || MANUAL_MIDI_ROUTING.has(id) || parameterWriteBlocked(control)
       ? [] : [[id, control.value]]);
 }
 

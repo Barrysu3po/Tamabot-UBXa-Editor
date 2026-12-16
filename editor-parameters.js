@@ -59,14 +59,18 @@ const ACTIVE_PRESET_TESTED = new Set([
 ]);
 
 const GLOBAL_NRPN_TESTED = new Set([
-  8, 9, 10, 136, 137, 904, 911, 912, 1154, 1155, 1156, 1158, 1159, 1160, 1161, 1163, 1164, 1166, 1281, 1282, 1283, 1284,
+  8, 9, 10, 136, 137, 904, 911, 912, 1154, 1155, 1156, 1157, 1158, 1159, 1160, 1161, 1162, 1163, 1164, 1166, 1281, 1282, 1283, 1284,
   ...Array.from({length:17}, (_, index) => 1408 + index)
 ]);
 
 const FILTER_RANGE_TESTED = new Set([647, 650, 653]);
 const PROGRAM_NRPN_TESTED = new Set([129, 130, 131, 132, 133, 134, 135, 1280]);
 
-const GLOBAL_READ_MAP_ONLY = new Set([1157, 1162, 1536, 1664, 1665, 1666, 1667, 1668, 1669]);
+const GLOBAL_READ_MAP_ONLY = new Set([1536, 1664, 1665, 1666, 1667, 1668, 1669]);
+
+const MANUAL_MIDI_ROUTING = new Set([1157, 1162]);
+const UPPER_RX_EDIT_VALUES = new Set([0, 16]);
+const MIDI_FORWARD_USB_DIN = 2;
 
 const PATCH_ATROPHY_NRPN_TESTED = new Set([
   267, 268, 521, 522, 523, 524, 527, 528, 529, 530, 531, 532,
@@ -101,13 +105,17 @@ function parameterValidation(id) {
   } else if (GLOBAL_NRPN_TESTED.has(id)) {
     evidence = 'Envío NRPN y restauración en Globals comprobados';
   } else if (GLOBAL_READ_MAP_ONLY.has(id)) {
-    evidence = 'Lectura según el mapa de Globals; envío pendiente';
+    evidence = id === 1536 || id === 1664
+      ? 'Solo lectura: el NRPN cambió otro campo de Globals'
+      : 'Lectura según el mapa de Globals; envío pendiente';
   } else if (id === 1165) {
     evidence = 'Cambio y restauración del perfil comprobados en Globals';
   }
   return {
     evidence,
     feedback: PHYSICAL_RETURN_TESTED.has(id) ? 'Confirmado' : id === 1165 ? 'Menú físico comprobado por lectura SysEx' : 'Pendiente',
-    rangeNote: isMatrixDestination(id) ? 'En firmware 0.3.124, los destinos 34–42 se convierten en 33 al enviarlos por MIDI.' : ''
+    rangeNote: id === 1157 ? 'Edición verificada entre Canal 1 y Todos.'
+      : id === 1162 ? 'Edición verificada para USB → DIN.'
+      : isMatrixDestination(id) ? 'En firmware 0.3.124, los destinos 34–42 se convierten en 33 al enviarlos por MIDI.' : ''
   };
 }

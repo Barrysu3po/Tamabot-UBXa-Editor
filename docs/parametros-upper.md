@@ -173,6 +173,12 @@ Para comprobar Atrophy se probó primero su copia incrustada en el búfer Upper 
 
 Los mandos dedicados al perfil se editan en la pestaña **Atrophy** sobre la copia SysEx. Las instantáneas NRPN antiguas conservan los valores de Atrophy al importar o exportar. Al aplicar una instantánea al sonido activo se omiten esos valores. Las copias SysEx locales conservan esos campos al editar otros ajustes.
 
-El canal Upper RX 1157, el reenvío 1162, el ID 1536 y las máscaras 1664–1669 se leen de Globals. En el editor quedan en solo lectura hasta verificar cambios reversibles sin perder la conexión ni alterar la configuración de voces.
+El canal Upper RX 1157, el reenvío 1162, el ID 1536 y las máscaras 1664–1669 también se leen de Globals.
 
 La prueba posterior del canal **Lower RX** (NRPN 1158) mantuvo Upper en el canal 1. Se cambió Lower del canal 1 al 16 y se restauró al canal 1. Solo cambió el byte 20 de Globals durante la prueba. Al final los cuatro volcados coincidieron byte por byte y el canal Lower RX quedó habilitado en el editor.
+
+### Encaminamiento MIDI y direcciones que difieren del manual
+
+En el UB-Xa D Desktop con firmware 0.3.124, el NRPN 1157 cambió Upper RX de Canal 1 a Todos y volvió a Canal 1. Solo cambió el byte 19 de Globals. El NRPN 1162 desactivó y restauró el bit 1 (máscara 2, USB → DIN) sin alterar otros bits ni otros bytes. En ambos casos las cuatro áreas volvieron a coincidir byte por byte. La edición se limita a estas opciones confirmadas y se habilita tras leer Globals con el editor en canal 1. Las variaciones y las instantáneas de sonido omiten ambos ajustes de encaminamiento.
+
+El NRPN 1536 dejó el ID SysEx intacto y cambió el byte 51, asociado a la máscara de voces 9–16. El NRPN 1664 cambió el byte 52, asociado a la máscara PWM de las voces 1–8. Se devolvieron ambos bytes a los valores originales y se verificó la restauración de las cuatro áreas. Los NRPN del resto de máscaras se dejaron sin enviar por la discrepancia observada. Los siete campos se leen de Globals y siguen bloqueados para edición. [Tabla NRPN del manual UB-Xa D](https://www.bhphotovideo.com/lit_files/1168251.pdf#page=31).

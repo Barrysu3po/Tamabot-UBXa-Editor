@@ -63,20 +63,20 @@ Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior 
 
 ## Validación por control
 
-Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. El envío MIDI de destinos de matriz se limita a 0–33 en el editor para el firmware comprobado. **Leer ajustes globales** muestra los ajustes validados y nueve campos adicionales de solo lectura. La última ampliación de pruebas en el Desktop con firmware 0.3.124 incluye 40 controles, entre ellos el canal Lower RX. [Catálogo y evidencias](catalogo-nrpn.md).
+Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. El envío MIDI de destinos de matriz se limita a 0–33 en el editor para el firmware comprobado. **Leer ajustes globales** muestra los ajustes validados y siete campos adicionales de solo lectura. La última ampliación de pruebas en el Desktop con firmware 0.3.124 incluye 40 controles, entre ellos el canal Lower RX. [Catálogo y evidencias](catalogo-nrpn.md).
 
 **Leer controles del panel** solicita Upper, Current Program y Globals en una sola operación. Los tres rangos del filtro, el punto de split y siete controles de interpretación se verificaron con cambios temporales y restauración en el UB-Xa D Desktop. Los ajustes de perfil, incluidos los trims de resonancia, se editan en la pestaña **Atrophy** sobre una copia SysEx. La tabla de validación conserva la evidencia de sus pruebas MIDI.
 
 En Chrome se comprobó el cambio entre español e inglés con mensajes de Biblioteca y Atrophy generados durante el uso. Los nombres de presets se conservan en ambos idiomas.
 
-Para editar los ajustes globales a mano, marca **Habilitar ajustes globales y de sistema** al principio del módulo **Ajustes globales · extendido**. La tabla **Copia de ajustes globales** muestra la lectura SysEx. Los nueve campos de solo lectura siguen bloqueados aunque la casilla esté marcada.
+Para editar los ajustes globales a mano, marca **Habilitar ajustes globales y de sistema** al principio del módulo **Ajustes globales · extendido**. La tabla **Copia de ajustes globales** muestra la lectura SysEx. Upper RX admite Canal 1 y Todos, y Reenvío MIDI permite alternar USB → DIN tras leer Globals desde el canal 1. Los siete campos de solo lectura siguen bloqueados aunque la casilla esté marcada.
 
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.
 - Confirmar qué mandos se probaron individualmente y comprobar el retorno de los tres mandos maestros. El usuario observó retorno en los demás mandos que probó. El resto del catálogo y los rangos que aún requieren validación se documentan en [parámetros Upper](docs/parametros-upper.md) y [catálogo NRPN](catalogo-nrpn.md).
 - Comprobar los efectos acústicos pendientes de Atrophy y revisar las opciones enumeradas del Panel que aún necesitan traducción.
-- Validar por separado el envío de los nueve ajustes de sistema de solo lectura, los valores restantes de las máscaras probadas y el retorno físico que indica el catálogo.
+- Validar por separado el envío de los siete ajustes de sistema de solo lectura, los valores restantes de las máscaras probadas y el retorno físico que indica el catálogo.
 
 La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
 

@@ -1,6 +1,11 @@
 'use strict';
 // Small, dependency-free translation layer. Spanish remains the canonical UI text.
 const UI_EN = new Map(Object.entries({
+  'Edición verificada entre Canal 1 y Todos.':'Editing verified between Channel 1 and All.',
+  'Edición verificada para USB → DIN.':'Editing verified for USB → DIN.',
+  'Solo lectura: el NRPN cambió otro campo de Globals':'Read only: the NRPN changed a different Globals field',
+  'Lee los ajustes globales con el editor en el canal 1 para habilitar este control.':'Read global settings with the editor on channel 1 to enable this control.',
+
   'Retorno MIDI de mandos maestros':'MIDI feedback for master controls',
   'Volumen maestro':'Master volume','Volumen del preset':'Preset volume','Afinación maestra':'Master tune',
 

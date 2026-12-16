@@ -15,7 +15,7 @@ for (const id of [0,128,257,384,512,640,768,776,777,790,791,1024,1154,1163,1417,
 }
 check(PARAMS.filter(({id}) => parameterValidation(id).evidence.includes('restauración en Upper')).length === 46, '46 parámetros de Upper');
 check(PARAMS.filter(({id}) => parameterValidation(id).feedback === 'Confirmado').map(({id}) => id).join() === '0,2,3,640,641', 'cinco retornos documentados');
-check(PARAMS.filter(({id}) => parameterValidation(id).rangeNote).length === 8, 'aviso para los destinos de los ocho buses');
+check(PARAMS.filter(({id}) => parameterValidation(id).rangeNote && isMatrixDestination(id)).length === 8, 'aviso para los destinos de los ocho buses');
 check(parameterValidation(781).evidence.includes('bus 3') && parameterValidation(781).feedback === 'Pendiente', 'evidencia y retorno se distinguen en el bus 3');
 check(PARAMS.filter(({id}) => parameterValidation(id).evidence.includes('en el sonido activo')).length === 48, 'controles adicionales del preset comprobados');
 for (const id of [777,779,781,783,785,787,789,791]) {
@@ -24,10 +24,11 @@ for (const id of [777,779,781,783,785,787,789,791]) {
     'límite MIDI con preservación de copias para el destino ' + id);
 }
 check(canApplyLiveParameter(780,44), 'la fuente del bus conserva su rango');
-check(GLOBAL_NRPN_TESTED.size === 39 && [...GLOBAL_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'global')),
-  'los 39 ajustes comprobados son controles globales');
-check(!GLOBAL_NRPN_TESTED.has(1157) && GLOBAL_READ_MAP_ONLY.has(1157) && !GLOBAL_READ_MAP_ONLY.has(1158) && parameterValidation(1419).feedback === 'Pendiente',
-  'la lectura Globals no confirma el retorno físico ni los ajustes de conexión');
+check(GLOBAL_NRPN_TESTED.size === 41 && [...GLOBAL_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'global')),
+  'los 41 ajustes comprobados son controles globales');
+check(GLOBAL_NRPN_TESTED.has(1157) && GLOBAL_NRPN_TESTED.has(1162) && !GLOBAL_READ_MAP_ONLY.has(1157) &&
+  GLOBAL_READ_MAP_ONLY.has(1536) && GLOBAL_READ_MAP_ONLY.has(1664) && parameterValidation(1419).feedback === 'Pendiente',
+  'la lectura Globals no confirma el retorno físico ni habilita parámetros con efectos inesperados');
 check(PROGRAM_NRPN_TESTED.size === 8 && [...PROGRAM_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'program')),
   'los ocho controles comprobados de Current Program tienen alcance de programa');
 for (const [id, bits] of PANEL_SWITCH_BITS) {
