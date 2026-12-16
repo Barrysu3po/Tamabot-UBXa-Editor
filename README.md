@@ -71,6 +71,14 @@ En Chrome se comprobó el cambio entre español e inglés con mensajes de Biblio
 
 Para editar los ajustes globales a mano, marca **Habilitar ajustes globales y de sistema** al principio del módulo **Ajustes globales · extendido**. La sección **Copia de ajustes globales** permite leer, descargar y comparar volcados SysEx. Upper RX admite Canal 1 y Todos, y Reenvío MIDI permite alternar USB → DIN tras leer Globals desde el canal 1. El perfil MPE tiene su selector junto a la copia de Globals.
 
+## Generador A · Sonidos
+
+Abre **Generador A · Sonidos** encima del Panel. Selecciona Sutil, Normal o Extremo y pulsa **Previsualizar variación**. La vista previa muestra el cambio de cada parámetro. Sutil utiliza movimientos pequeños y una ruta de modulación ligera. Normal varía más el timbre, las envolventes y las rutas. Extremo usa fuentes y destinos experimentales y mayor profundidad. Los tres se limitan a un conjunto explícito de parámetros de Upper y la matriz. Los controles de volumen, calibración, Atrophy y ajustes globales quedan fuera de ese conjunto.
+
+Para aplicar por MIDI, comprueba que Split y Double están apagados y marca **El UB-Xa D está en modo normal**. El generador requiere el formato de volcado Desktop 0.3.124 y un canal compatible con Upper RX. Program Change Tx debe estar activo en el canal del editor para detectar cambios de sonido. Lee el programa y Globals, guarda un respaldo SysEx en este navegador antes de enviar cambios y verifica el resultado con una segunda lectura. **Deshacer variación** recupera los valores del último envío si el programa activo conserva el estado esperado. El respaldo también se puede descargar. Esta edición utiliza solo NRPN del sonido activo y solicitudes SysEx de lectura.
+
+**Biblioteca del generador A** permite guardar variaciones, cargarlas en la vista previa y exportar o importar los ajustes en JSON. La biblioteca y el respaldo de recuperación se guardan por separado.
+
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.

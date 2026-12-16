@@ -55,6 +55,7 @@ const changesSource = editorSource.slice(editorSource.indexOf('function applyCha
 const restoreSource = editorSource.slice(editorSource.indexOf("$('load').onclick"), editorSource.indexOf("$('export').onclick"));
 const checkedRestore = new Function(validateSource + changesSource + `
   const calls = [];
+  const soundGeneratorBusy = false;
   const controls = new Map([
     [780, {value:17, min:0, max:44, scope:'patch', type:'enum', options:[[17, 'LFO']]}],
     [781, {value:0, min:0, max:42, scope:'patch', type:'enum', options:[[0, 'Vacío'], [42, 'Destino antiguo']]}],

@@ -12,13 +12,13 @@
 
 | Generador | Alcance |
 | --- | --- |
-| A · Sonidos | Controles del panel principal y matriz de modulación del sonido activo. |
+| A · Sonidos | Implementado con vista previa, biblioteca independiente, respaldo persistente y deshacer verificado. |
 | B · Ajustes extendidos | Controles extendidos cuya escritura MIDI se haya validado. |
 | C · Atrophy | Parámetros de Atrophy mediante MIDI cuando esté verificada la edición segura del perfil del sonido activo. |
 
 Cada generador tendrá tres intensidades. **Sutil** y **Normal** deben producir resultados musicalmente utilizables. **Extremo** permite resultados extraños y experimentales dentro de los rangos que admite el instrumento. Cada generador tendrá su propia biblioteca de valores para guardar, cargar, exportar e importar ajustes. El envío MIDI actuará sobre el sonido activo o el perfil confirmado y la generación nunca guardará el resultado en los bancos de presets.
 
-La implementación comienza después de validar los controles. Para Atrophy queda pendiente diseñar y verificar el flujo de edición MIDI que aísle el perfil del sonido activo de los perfiles compartidos.
+La implementación de B y C comienza después de validar sus controles y las operaciones de restauración correspondientes. Para Atrophy queda pendiente diseñar y verificar el flujo de edición MIDI que aísle el perfil del sonido activo de los perfiles compartidos.
 
 ## Criterios de finalización
 

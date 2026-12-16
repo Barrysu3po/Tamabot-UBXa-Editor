@@ -24,6 +24,8 @@ let activeAtrophy;
 let openedAtrophyPreset;
 let atrophyAssociationBusy = false;
 let readPending = false;
+let soundGeneratorBusy = false;
+let soundGeneratorConnection = 0;
 
 const divisions = ['1/4', '1/8', '1/16', '1/32', '1/4 tresillo', '1/8 tresillo', '1/16 tresillo'];
 
@@ -51,7 +53,7 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 }
 
 function updateReadButtons(disabled = !input || !output || !!transfer) {
-  disabled ||= readPending || !!bankScan;
+  disabled ||= readPending || !!bankScan || soundGeneratorBusy;
   for (const id of ['read-panel','read-upper','read-lower','read-bank','read-atrophy','read-globals','read-program']) $(id).disabled = disabled;
   $('scan-bank').disabled = disabled || !!bankScan || !bankLibraryReady;
   $('cancel-bank-scan').disabled = !bankScan;
@@ -427,7 +429,7 @@ $('import-program').onchange = async () => {
 
 function updateMpeControls(busy = readPending || !!transfer || !!bankScan || !!audition) {
   const select = $('mpe-profile');
-  select.disabled = busy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
+  select.disabled = busy || soundGeneratorBusy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
     channel() !== 0 || !$('allow-global').checked || ![0,1,2].includes(confirmedMpe);
   $('apply-mpe').disabled = select.disabled || !['0','1','2'].includes(select.value) ||
     Number(select.value) === confirmedMpe;
@@ -519,7 +521,8 @@ async function compareGlobalsCopies() {
 }
 $('globals-previous').onchange = $('globals-next').onchange = compareGlobalsCopies;
 
-function endPresetRead(message) {
+function endPresetRead(message, result) {
+  const capture = transfer?.capture;
   if (transfer?.expectedMpe !== undefined && confirmedMpe === undefined) $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
   if (transfer) {
     clearTimeout(transfer.timer);
@@ -530,6 +533,7 @@ function endPresetRead(message) {
   $('audition-play').disabled = !!audition || !activeSequence;
   updateReadButtons();
   $('preset-status').textContent = message;
+  capture?.(result, message);
 }
 
 function setBankProgress(completed, bank) {
@@ -886,6 +890,10 @@ async function receivePreset(data) {
     const patch = pending.read(data);
     if (!patch) return;
     pending.done = true;
+    if (pending.capture) {
+      endPresetRead('Lectura del generador completada.', patch);
+      return;
+    }
     if (pending.scan) {
       await storeBankPatch(patch, pending.bank, pending.slot);
       const scan = pending.scanState;
@@ -955,8 +963,11 @@ async function receivePreset(data) {
   }
 }
 
-async function readPatch(part, {stored = false, profile = false, scan = false, expectedMpe, recall, panelRead = false, followup = []} = {}) {
-  if (!input || !output || audition || transfer || readPending) return;
+async function readPatch(part, {stored = false, profile = false, scan = false, expectedMpe, recall, panelRead = false, followup = [], capture} = {}) {
+  if (!input || !output || audition || transfer || readPending || (soundGeneratorBusy && !capture)) {
+    capture?.(null, 'El MIDI está ocupado o desconectado.');
+    return;
+  }
   const source = input.id, target = output.id, ch = channel();
   const label = stored ? part.bank + String(part.slot).padStart(3, '0') : profile ? 'Atrophy ' + part.profile : part;
   readPending = true;
@@ -972,7 +983,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
     }
     if (!access.sysexEnabled || input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('Comprueba los puertos y el permiso SysEx.');
     if (scan && bankScan !== scan) return;
-    transfer = {label,stored,profile,expectedMpe,recall,panelRead,followup,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
+    transfer = {label,stored,profile,expectedMpe,recall,panelRead,followup,capture,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
       read:createUbxaPatchReader(part),timer:setTimeout(() => {
         const timedOut = transfer;
         endPresetRead('El UB-Xa D no completó la respuesta SysEx.');
@@ -1001,6 +1012,7 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
   } catch (error) {
     if (scan && bankScan !== scan) return;
     if (expectedMpe !== undefined) $('mpe-status').textContent = 'No se pudo confirmar el perfil MPE. Vuelve a leer los ajustes globales.';
+    if (capture && transfer?.capture !== capture) capture(null, error.message);
     endPresetRead('No se pudo leer: ' + error.message);
     if (scan) finishBankScan('Lectura detenida: ' + error.message + '. Los sonidos anteriores se conservaron.');
   }
@@ -1074,6 +1086,7 @@ const midi = createEditorMidi({
 });
 
 function applyValue(id, value) {
+  if (soundGeneratorBusy) return;
   const control = controls.get(id);
   if (!control || parameterWriteBlocked(control)) return;
   if (id === 1157 && !UPPER_RX_EDIT_VALUES.has(value)) return;
@@ -1095,6 +1108,7 @@ function edit(id, value) {
 }
 
 function resetConnection({disconnected = false, programChange = false} = {}) {
+  soundGeneratorConnection++;
   if (!programChange) for (const cc of MANUAL_CC_CONTROLS.keys()) $('manual-cc-' + cc).textContent = '—';
   setPanelReadout('UB-Xa D', 'Sin lectura de preset');
   confirmedMpe = undefined;
@@ -1387,6 +1401,7 @@ function updateHistory() {
 }
 
 function applyChanges(entries, key, resend = false) {
+  if (soundGeneratorBusy) return;
   const changes = entries.flatMap(([id, next]) => {
     const control = controls.get(id);
     if (!control || parameterWriteBlocked(control) || (next !== null && !canApplyLiveParameter(id, next))) return [];

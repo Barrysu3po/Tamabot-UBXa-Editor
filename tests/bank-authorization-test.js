@@ -3,6 +3,7 @@ const source = readFile('editor.js');
 const start = source.indexOf('async function readPatch(');
 const end = source.indexOf("\n$('read-upper').onclick", start);
 if (start < 0 || end < 0) throw new Error('No se encontró la solicitud de lectura');
+var soundGeneratorBusy = false;
 var transfer, bankScan, audition, readPending, resolveAccess, rejectAccess;
 var input = {id:'in'}, output = {id:'out', send:() => { throw new Error('Una solicitud cancelada envió MIDI'); }};
 var access = {sysexEnabled:false};
