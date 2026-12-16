@@ -1319,7 +1319,7 @@ for (const parameter of displayParameters) {
   range.setAttribute('aria-label', group + ' ' + name);
   range.disabled = parameterWriteBlocked(parameter);
   if (GLOBAL_READ_MAP_ONLY.has(id)) range.title = 'Disponible para lectura desde el editor.';
-  if (scope === 'patch+global') range.title = 'La edición MIDI requiere Atrophy del preset, modo avanzado y Program Change Tx en el canal del editor.';
+  if (scope === 'patch+global') range.title = 'La edición MIDI de los mandos de Atrophy requiere Atrophy del preset, modo avanzado y Program Change Tx en el canal del editor.';
   if (isMatrixDestination(id)) range.title = 'Envío MIDI disponible para destinos 0–33.';
   label.append(range);
   const makeSwitch = (text, next, selected, requiresValue = false) => {
@@ -1568,7 +1568,12 @@ function validateValues(values) {
 }
 
 function refreshPatches() {
-  $('patches').replaceChildren(...patches.map((patch, i) => new Option(patch.name, String(i))));
+  const options = patches.map((patch, i) => {
+    const option = new Option(patch.name, String(i));
+    option.translate = false;
+    return option;
+  });
+  $('patches').replaceChildren(...options);
   $('load').disabled = $('export').disabled = patches.length === 0;
 }
 

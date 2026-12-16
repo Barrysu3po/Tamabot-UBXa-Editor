@@ -24,9 +24,9 @@ for (const id of [777,779,781,783,785,787,789,791]) {
     'límite MIDI con preservación de copias para el destino ' + id);
 }
 check(canApplyLiveParameter(780,44), 'la fuente del bus conserva su rango');
-check(GLOBAL_NRPN_TESTED.size === 38 && [...GLOBAL_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'global')),
-  'los 38 ajustes comprobados son controles globales');
-check(!GLOBAL_NRPN_TESTED.has(1157) && GLOBAL_READ_MAP_ONLY.has(1157) && parameterValidation(1419).feedback === 'Pendiente',
+check(GLOBAL_NRPN_TESTED.size === 39 && [...GLOBAL_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'global')),
+  'los 39 ajustes comprobados son controles globales');
+check(!GLOBAL_NRPN_TESTED.has(1157) && GLOBAL_READ_MAP_ONLY.has(1157) && !GLOBAL_READ_MAP_ONLY.has(1158) && parameterValidation(1419).feedback === 'Pendiente',
   'la lectura Globals no confirma el retorno físico ni los ajustes de conexión');
 check(PROGRAM_NRPN_TESTED.size === 8 && [...PROGRAM_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'program')),
   'los ocho controles comprobados de Current Program tienen alcance de programa');

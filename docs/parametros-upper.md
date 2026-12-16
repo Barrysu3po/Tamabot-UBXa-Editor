@@ -173,4 +173,6 @@ Para comprobar Atrophy se probó primero su copia incrustada en el búfer Upper 
 
 El editor permite consultar los campos del perfil incrustado cuando el preset lo utiliza. Para transmitir cambios a esos campos también exige una lectura que confirme el modo avanzado y Program Change Tx en el canal del editor. Si recibe un cambio de programa, vuelve a exigir una lectura. Las copias SysEx locales conservan esos campos al editar otros ajustes.
 
-Los canales RX 1157–1158, el reenvío 1162, el ID 1536 y las máscaras 1664–1669 se leen de Globals. En el editor quedan en solo lectura hasta verificar cambios reversibles sin perder la conexión ni alterar la configuración de voces.
+El canal Upper RX 1157, el reenvío 1162, el ID 1536 y las máscaras 1664–1669 se leen de Globals. En el editor quedan en solo lectura hasta verificar cambios reversibles sin perder la conexión ni alterar la configuración de voces.
+
+La prueba posterior del canal **Lower RX** (NRPN 1158) mantuvo Upper en el canal 1. Se cambió Lower del canal 1 al 16 y se restauró al canal 1. Solo cambió el byte 20 de Globals durante la prueba. Al final los cuatro volcados coincidieron byte por byte y el canal Lower RX quedó habilitado en el editor.

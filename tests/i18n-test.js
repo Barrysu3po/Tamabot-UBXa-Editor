@@ -24,4 +24,13 @@ check(englishText('Se desconectó el MIDI durante la lectura del banco B (41 / 1
   'MIDI disconnected while reading bank B (41 / 128). Reconnect, then choose Read full bank to continue.', 'bank reconnect');
 check(englishText('No se restauró la copia: Formato de biblioteca no compatible.'),
   'Could not restore the backup: Unsupported library backup format.', 'nested backup error');
+check(englishText('42 / 128 · Banco D'), '42 / 128 · Bank D', 'live scan progress');
+check(englishText('Leído A035 · Filtro y ruido'), 'Read A035 · Filtro y ruido', 'scan status preserves preset name');
+check(englishText('No se importó el archivo: El archivo termina con una trama SysEx incompleta.'),
+  'Could not import the file: The file ends with an incomplete SysEx frame.', 'nested SysEx import error');
+check(englishText('Lectura detenida en B096: Paquete SysEx dañado.. Los sonidos anteriores se conservaron.'),
+  'Read stopped at B096: Corrupt SysEx packet. Previously read sounds were kept.', 'scan protocol error');
+check(englishText('Oscilador 1 · ancho de pulso mínimo, Atrophy'), 'Oscillator 1 · minimum pulse width, Atrophy', 'Atrophy accessible label');
+check(englishText('Panorama voz 16'), 'Voice 16 panning', 'panning accessible label');
+check(englishText('Valor de Atrophy fuera de rango.'), 'Atrophy value out of range.', 'Atrophy edit error');
 print('Pruebas de idioma OK');
