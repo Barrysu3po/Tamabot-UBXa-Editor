@@ -24,4 +24,8 @@ for (const id of [777,779,781,783,785,787,789,791]) {
     'límite MIDI con preservación de copias para el destino ' + id);
 }
 check(canApplyLiveParameter(780,44), 'la fuente del bus conserva su rango');
+check(GLOBAL_NRPN_TESTED.size === 30 && [...GLOBAL_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'global')),
+  'los 30 ajustes comprobados son controles globales');
+check(!GLOBAL_NRPN_TESTED.has(1161) && parameterValidation(1419).feedback === 'Pendiente',
+  'la lectura Globals no confirma el retorno físico ni los ajustes de conexión');
 print('Pruebas del catálogo NRPN OK (' + PARAMS.length + ' parámetros)');

@@ -165,6 +165,19 @@ check(JSON.stringify(received) === JSON.stringify(matrix), 'los valores del bus 
 function globalsFixture(profile = 0) {
   const name = 'Globals'.padEnd(16);
   const bytes = Array(70).fill(0);
+  bytes[1] = 64;
+  bytes[4] = 12;
+  bytes[6] = 1;
+  bytes[15] = 64;
+  bytes[16] = 67;
+  bytes[28] = 1;
+  bytes[29] = 127;
+  bytes[30] = 1;
+  bytes[33] = 2;
+  bytes[34] = 1;
+  bytes[43] = 11;
+  bytes[44] = 233;
+  bytes[46] = 9; // Invalid polarity stays unknown.
   bytes[11] = 4;
   bytes[17] = 2;
   bytes[23] = 249;
@@ -188,9 +201,19 @@ function globalsFixture(profile = 0) {
 const globalsFrames = globalsFixture();
 const globalReader = createUbxaPatchReader('Globals');
 const globalResult = globalsFrames.map(globalReader).at(-1);
+const globals = globalResult.globals.values;
 check(globalResult.byteLength === 65 && globalResult.globals.atrophy === 4 &&
-  JSON.stringify(globalResult.globals.values) === '{"1155":2,"1161":249,"1165":0,"1408":4,"1411":2,"1414":5,"1417":1,"1421":8}',
-  'lee los campos globales de Names Fix en Desktop 0.3.124');
+  globals[1155] === 2 && globals[1161] === 249 && globals[1165] === 0 &&
+  globals[1408] === 4 && globals[1411] === 2 && globals[1414] === 5 && globals[1417] === 1 && globals[1421] === 8,
+  'conserva los campos globales de Desktop 0.3.124');
+check(globals[8] === 64 && globals[136] === 12 && globals[904] === 1 &&
+  globals[1154] === 67 && globals[1166] === 64 && globals[1281] === 1 &&
+  globals[1282] === 127 && globals[1283] === 1, 'lee teclado, transposición y reloj reales');
+check(globals[1409] === 2 && globals[1410] === 1 && globals[1419] === 11 &&
+  globals[1420] === 233 && globals[1422] === undefined, 'lee pedales y omite valores fuera de rango');
+const invalidTempo = globalResult.bytes.slice();
+invalidTempo[16] = 39;
+check(decodeUbxaGlobals(invalidTempo, [0,3,124]).values[1154] === undefined, 'omite tempos globales por debajo de 40');
 check(globalResult.values === undefined && globalResult.dump.every((value,i) => value === globalsFrames.flat()[i]),
   'la copia global queda separada de NRPN y conserva las tramas originales');
 check(requestUbxaPatch('Globals')[10] === 3 &&

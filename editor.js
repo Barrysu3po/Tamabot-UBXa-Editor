@@ -463,6 +463,10 @@ function showGlobalsDump(result, expectedMpe) {
   const list = $('globals-values');
   const entries = [];
   if (result.globals) {
+    for (const id of GLOBAL_NRPN_TESTED) {
+      const value = result.globals.values[id] ?? null;
+      show(id, value, value === null ? '' : 'HW');
+    }
     if (result.globals.atrophy !== undefined) entries.push(['Perfil Atrophy global', result.globals.atrophy]);
     for (const [id, value] of Object.entries(result.globals.values)) {
       if (id === '1165') continue;

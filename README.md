@@ -63,7 +63,7 @@ Se verificó en Chrome con MIDI simulado el cambio a D128, la lectura posterior 
 
 ## Validación por control
 
-Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. Una segunda sesión verificó el envío y la restauración de 39 controles adicionales en el sonido activo. El envío MIDI de destinos de matriz se limita a 0–33 en el editor para el firmware comprobado. Los efectos de Atrophy se indican junto a cada campo. [Catálogo y evidencias](catalogo-nrpn.md).
+Abre **Panel → Validación por control** para consultar los 180 NRPN, su evidencia y el estado del retorno físico. La tabla distingue las pruebas de Upper, la fuente y el destino del bus 3, la lectura de la forma de onda y el ajuste MPE. Una segunda sesión verificó el envío y la restauración de 39 controles adicionales en el sonido activo. El envío MIDI de destinos de matriz se limita a 0–33 en el editor para el firmware comprobado. **Leer ajustes globales** actualiza 30 controles cuya lectura, envío y restauración se probaron en el Desktop con firmware 0.3.124. Los efectos de Atrophy se indican junto a cada campo. [Catálogo y evidencias](catalogo-nrpn.md).
 
 ## Pendiente
 

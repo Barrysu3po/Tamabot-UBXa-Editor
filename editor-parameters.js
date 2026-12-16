@@ -43,6 +43,11 @@ const ACTIVE_PRESET_TESTED = new Set([
   789, 790, 791, 1024, 1025, 1026, 1027, 1028, 1029, 1030
 ]);
 
+const GLOBAL_NRPN_TESTED = new Set([
+  8, 9, 10, 136, 137, 904, 1154, 1155, 1166, 1281, 1282, 1283, 1284,
+  ...Array.from({length:17}, (_, index) => 1408 + index)
+]);
+
 function isMatrixDestination(id) {
   return id >= 777 && id <= 791 && id % 2 === 1;
 }
@@ -62,6 +67,8 @@ function parameterValidation(id) {
     evidence = 'Envío y restauración en el sonido activo comprobados';
   } else if (id === 780 || id === 781) {
     evidence = 'Envío NRPN y restauración comprobados en el bus 3';
+  } else if (GLOBAL_NRPN_TESTED.has(id)) {
+    evidence = 'Envío NRPN y restauración en Globals comprobados';
   } else if (id === 1165) {
     evidence = 'Cambio y restauración del perfil comprobados en Globals';
   }

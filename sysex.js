@@ -110,19 +110,22 @@ function editUbxaPatchCopy(bytes, firmware, entries) {
   return {bytes:copy, changed};
 }
 
-// Cross-checked with Names Fix's Globals reader. Keep this map separate from
-// editable NRPN state: a global snapshot is read and exported only.
+// Desktop 0.3.124 offsets. The panel only synchronizes controls verified by NRPN.
 const GLOBAL_FIELDS_03124 = {
-  1155:[17,2], 1161:[23,255], 1165:[27,2],
-  1408:[32,6], 1411:[35,6], 1414:[38,6], 1417:[41,8], 1421:[45,8]
+  8:[1,127], 9:[2,2], 10:[3,2], 136:[4,96], 137:[5,96], 904:[6,1],
+  1166:[15,127], 1154:[16,240,40], 1155:[17,2], 1161:[23,255], 1165:[27,2],
+  1281:[28,2], 1282:[29,127], 1283:[30,1], 1284:[31,2],
+  1408:[32,6], 1409:[33,2], 1410:[34,1], 1411:[35,6], 1412:[36,2], 1413:[37,1],
+  1414:[38,6], 1415:[39,2], 1416:[40,1], 1417:[41,8], 1418:[42,2],
+  1419:[43,255], 1420:[44,255], 1421:[45,8], 1422:[46,2], 1423:[47,255], 1424:[48,255]
 };
 
 function decodeUbxaGlobals(bytes, firmware) {
   if (bytes.length !== 65 || firmware.join('.') !== '0.3.124') return null;
   const settings = {values:{}};
   if (bytes[11] <= 7) settings.atrophy = bytes[11];
-  for (const [id, [offset, max]] of Object.entries(GLOBAL_FIELDS_03124)) {
-    if (bytes[offset] <= max) settings.values[id] = bytes[offset];
+  for (const [id, [offset, max, min = 0]] of Object.entries(GLOBAL_FIELDS_03124)) {
+    if (bytes[offset] >= min && bytes[offset] <= max) settings.values[id] = bytes[offset];
   }
   return settings;
 }

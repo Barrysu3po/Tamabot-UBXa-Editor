@@ -133,3 +133,18 @@ Los 39 controles aceptaron los valores probados. En particular, ambos osciladore
 En el bus 3 se enviaron por separado los valores 34 a 42. El firmware devolvió 33 en cada caso. En los otros siete buses se comprobó que 33 se aceptaba y que 34 y 42 devolvían 33. Se restauró el destino inicial tras cada prueba. El editor limita las nuevas selecciones y el envío MIDI al rango 0–33. Conserva los valores 34–42 al leer y exportar archivos existentes.
 
 Los parámetros sin lectura inicial fiable y los ajustes de alcance global que aún requieren confirmación quedaron fuera de los envíos.
+
+
+## Ajustes globales extendidos (16 de diciembre de 2026)
+
+Se tomaron dos lecturas idénticas del sonido activo del Desktop (USB MIDI, canal 1, firmware 0.3.124). Los puntos de partida proceden de su volcado Globals y se contrastaron con el mapa de Names Fix y con la [guía SysEx v1.1, pp. 5–6](https://cdn.mediavalet.com/aunsw/musictribe/M_ZolFT2MEm5CiTQvZCxzA/YkqPSXM0I0uSlIHtGIsNkg/Original/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09_06_Rev.1.1.pdf#page=5).
+
+| Grupo | NRPN comprobados | Bytes en Globals |
+| --- | --- | --- |
+| Pedales: asignaciones, polaridades, retención y límites | 1408–1424 | 32–48 |
+| Teclado, aftertouch y estilo de mandos | 8–10, 136–137, 904, 1281–1284 | 1–6, 28–31 |
+| Tempo, sincronía y transposición global | 1154, 1155, 1166 | 16, 17, 15 |
+
+Se envió un valor temporal por control. Las 30 pruebas cambiaron solo el byte esperado en Globals. Después de cada restauración se verificaron los cuatro volcados completos, que coincidieron con la referencia. Solo se usaron cambios NRPN y solicitudes SysEx de lectura. Las pruebas no incluyen el accionamiento de pedales ni medidas acústicas.
+
+**Panel → Leer ajustes globales** actualiza los 30 mandos comprobados con los valores devueltos por el sintetizador y mantiene la descarga del volcado original. Los ajustes de transporte MIDI como canales, máscaras RX/TX e ID SysEx quedaron fuera de los envíos.

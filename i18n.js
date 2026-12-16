@@ -67,6 +67,8 @@ const UI_EN = new Map(Object.entries({
   'Con la envolvente del VCA activa, 31 produjo un ataque inicial más suave que 0.':'With the VCA envelope active, 31 produced a softer initial attack than 0.',
   'Con la envolvente del VCA activa, 31 mantuvo más nivel al final de la caída que 0.':'With the VCA envelope active, 31 retained a higher level at the end of the decay than 0.',
   'En dos series de 16 notas repetidas, 31 elevó la variación de nivel y el RMS mediano frente a 0; al volver a 0, ambas medidas regresaron cerca de sus controles.':'In two runs of 16 repeated notes, 31 increased level variation and median RMS compared with 0. Returning to 0 brought both measurements close to their starting values.',
+  'Envío NRPN y restauración en Globals comprobados':'NRPN transmission and restoration verified in Globals',
+  'Lee los mandos globales comprobados y descarga una copia SysEx de los ajustes.':'Read the verified global controls and download a SysEx settings backup.',
   'Validación por control':'Validation by control',
   'Pruebas realizadas con el UB-Xa D Desktop, firmware 0.3.124. La cobertura corresponde a los valores probados.':'Tests used a UB-Xa D Desktop running firmware 0.3.124. Results cover the values tested.',
   'Prueba':'Test','Retorno físico':'Hardware feedback','Confirmado':'Confirmed','Pendiente':'Pending',
