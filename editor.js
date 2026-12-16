@@ -1041,6 +1041,15 @@ function showPatchValues(values, source) {
   }
 }
 
+function showPanelSwitches(control, value) {
+  for (const {button, selected, requiresValue} of control.switches) {
+    button.disabled = control.range.disabled || (requiresValue && value === null);
+    if (selected) {
+      button.setAttribute('aria-pressed', value === null ? 'mixed' : String(selected(value)));
+    }
+  }
+}
+
 function show(id, value, source) {
   const control = controls.get(id);
   if (!control) return;
@@ -1053,8 +1062,8 @@ function show(id, value, source) {
     const angle = -135 + Math.max(0, Math.min(1, ratio)) * 270;
     control.dial.style.setProperty('--angle', angle + 'deg');
   }
-  if (control.toggle) control.toggle.setAttribute('aria-pressed', value === null ? 'mixed' : String(value === 1));
-  const label = control.toggle && control.options.find(([number]) => number === value)?.[1];
+  showPanelSwitches(control, value);
+  const label = control.switches.length && control.options.find(([number]) => number === value)?.[1];
   control.readout.textContent = value === null ? '—' : (label || value) + ' · ' + source;
 }
 
@@ -1240,9 +1249,12 @@ for (const parameter of displayParameters) {
   const label = document.createElement('label');
   const isMatrixParameter = group.startsWith('Matriz de modulación');
   const isMatrixAmount = isMatrixParameter && id >= 768 && id <= 775;
-  const dial = type === 'enum' || isMatrixAmount ? null : document.createElement('div');
+  const switchBits = PANEL_SWITCH_BITS.get(id);
+  const waveformButtons = id === 518 || id === 520;
+  const cycle = id === 133 || id === 262 || id === 519;
   const binary = type === 'enum' && options.length === 2 && options[0][0] === 0 && options[1][0] === 1;
-  const toggle = binary ? document.createElement('button') : null;
+  const dial = type === 'enum' || isMatrixAmount || switchBits ? null : document.createElement('div');
+  const switches = [];
   const range = document.createElement(type === 'enum' ? 'select' : 'input');
   const readout = document.createElement('output');
   root.className = 'control';
@@ -1272,15 +1284,55 @@ for (const parameter of displayParameters) {
   if (scope === 'patch+global') range.title = 'El manual indica alcance global y de preset; requiere habilitar ajustes globales.';
   if (isMatrixDestination(id)) range.title = 'Envío MIDI disponible para destinos 0–33.';
   label.append(range);
-  if (toggle) {
-    range.hidden = true;
-    toggle.type = 'button';
-    toggle.className = 'panel-toggle';
-    toggle.setAttribute('aria-label', group + ' ' + name);
-    toggle.disabled = range.disabled;
-    toggle.onclick = () => edit(id, range.value === '1' ? 0 : 1);
-    root.append(toggle);
+  const makeSwitch = (text, next, selected, requiresValue = false) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'panel-toggle';
+    button.setAttribute('aria-label', text);
+    if (cycle) button.setAttribute('aria-describedby', readout.id);
+    button.onclick = () => {
+      const current = controls.get(id).value;
+      if (button.disabled || (requiresValue && current === null)) return;
+      edit(id, next(current));
+    };
+    switches.push({button, selected, requiresValue});
+    return button;
+  };
+  if (switchBits || waveformButtons) {
+    root.classList.add('panel-switch-control');
+    const strip = document.createElement('div');
+    strip.className = 'panel-switches';
+    strip.setAttribute('role', 'group');
+    strip.setAttribute('aria-label', group + ' ' + name);
+    const addSwitch = (text, next, selected, requiresValue) => {
+      const cell = document.createElement('div');
+      const caption = document.createElement('span');
+      caption.textContent = text;
+      caption.setAttribute('aria-hidden', 'true');
+      cell.append(makeSwitch(text, next, selected, requiresValue), caption);
+      strip.append(cell);
+    };
+    if (switchBits) {
+      for (const [mask, text] of switchBits) {
+        addSwitch(text, value => value ^ mask, value => Boolean(value & mask), true);
+      }
+    } else {
+      for (const value of [1, 0, 2]) {
+        const text = options.find(([option]) => option === value)[1];
+        addSwitch(text, () => value, current => current === value);
+      }
+    }
+    root.append(strip);
+  } else if (binary) {
+    root.append(makeSwitch(group + ' ' + name, value => value === 1 ? 0 : 1, value => value === 1));
+  } else if (cycle) {
+    readout.id = 'panel-value-' + id;
+    root.append(makeSwitch(group + ' ' + name, value => {
+      const index = options.findIndex(([option]) => option === value);
+      return options[(index + 1) % options.length][0];
+    }));
   }
+  range.hidden = switches.length > 0;
   if (dial) root.append(dial);
   root.append(label, readout);
   if (isMatrixParameter) {
@@ -1294,7 +1346,7 @@ for (const parameter of displayParameters) {
     root.classList.add(isMatrixAmount ? 'matrix-intensity' : id % 2 === 0 ? 'matrix-source' : 'matrix-destination');
     slot.append(root);
   } else groupPanel(group).append(root);
-  controls.set(id, {root, dial, toggle, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
+  controls.set(id, {root, dial, switches, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
   show(id, null, '');
   range.oninput = () => { if (range.value !== '') edit(id, Number(range.value)); };
   range.onchange = () => { if (range.value !== '') edit(id, Number(range.value)); };
@@ -1318,7 +1370,7 @@ allowGlobal.onchange = () => {
   for (const control of controls.values()) {
     if (control.scope !== 'global' && control.scope !== 'patch+global') continue;
     control.range.disabled = !allowGlobal.checked;
-    if (control.toggle) control.toggle.disabled = control.range.disabled;
+    showPanelSwitches(control, control.value);
   }
   updateMpeControls();
 };

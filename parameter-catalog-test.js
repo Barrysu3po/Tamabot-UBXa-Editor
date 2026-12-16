@@ -30,4 +30,11 @@ check(!GLOBAL_NRPN_TESTED.has(1161) && parameterValidation(1419).feedback === 'P
   'la lectura Globals no confirma el retorno físico ni los ajustes de conexión');
 check(PROGRAM_NRPN_TESTED.size === 8 && [...PROGRAM_NRPN_TESTED].every(id => PARAMS.some(field => field.id === id && field.scope === 'program')),
   'los ocho controles comprobados de Current Program tienen alcance de programa');
+for (const [id, bits] of PANEL_SWITCH_BITS) {
+  const field = PARAMS.find(parameter => parameter.id === id);
+  const masks = bits.map(([mask]) => mask);
+  check(field?.type === 'bitmask' && masks.every((mask, index) => mask === 2 ** index) &&
+    masks.reduce((total, mask) => total | mask, 0) === field.max,
+    'pulsadores cubren exactamente los bits del parámetro ' + id);
+}
 print('Pruebas del catálogo NRPN OK (' + PARAMS.length + ' parámetros)');
