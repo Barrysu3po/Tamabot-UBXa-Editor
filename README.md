@@ -79,6 +79,12 @@ Para aplicar por MIDI, comprueba que Split y Double están apagados y marca **El
 
 **Biblioteca del generador A** permite guardar variaciones, cargarlas directamente por MIDI y exportar o importar los ajustes en JSON. La biblioteca y el respaldo de recuperación se guardan por separado.
 
+## Generador B · Ajustes extendidos
+
+**Generar por MIDI** actúa sobre los ajustes extendidos de Upper cuya escritura y restauración están verificadas. Sutil introduce cambios pequeños en las envolventes extendidas y los rangos de filtro. Normal amplía el recorrido y varía el ritmo si el arpegiador está activo. Extremo añade cambios de rutas del LFO y suele producir ritmos más irregulares con el arpegiador activo. Los parámetros seleccionados por B son independientes de los de A. La calibración, los ajustes globales, Atrophy y el tempo quedan fuera de B. El tempo del preset puede acoplarse al tempo global en el firmware probado.
+
+B tiene su propia biblioteca JSON y hasta 16 niveles de deshacer con respaldo SysEx. Ambos generadores verifican el estado de Upper, Lower, el programa y Globals antes de restaurar. Si alternas entre A y B, deshaz primero el cambio más reciente para que el programa coincida con el respaldo correspondiente.
+
 ## Pendiente
 
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.

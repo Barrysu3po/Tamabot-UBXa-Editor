@@ -42,4 +42,37 @@ const foreign = attempts[0].expected.slice();
 foreign[740] ^= 1;
 check(rejects(()=>recoverableSoundGeneratorChanges(program(foreign),{bytes:reference,original:attempts[0].original},attempts[0].changes)),
   'deshacer se bloquea si el programa cambió');
-print('Pruebas del generador A OK');
+for (const id of EXTENDED_GENERATOR_RULES.keys()) {
+  const field = PARAMS.find(item => item.id === id);
+  check(field?.scope === 'patch' &&
+    (ACTIVE_PRESET_TESTED.has(id) || FILTER_RANGE_TESTED.has(id) || UPPER_TEST_RANGES.some(([first,last]) => id >= first && id <= last)),
+    'B solo puede usar ajustes de Upper probados por envío y restauración');
+  check(!soundGeneratorParameter(id), 'A y B tienen alcances independientes');
+}
+const extendedStarting = [...EXTENDED_GENERATOR_RULES].map(([id,[min,max]]) => [id,Math.round((min + max) / 2)]);
+extendedStarting.push([1024,1]);
+const extendedReference = expectedSoundGeneratorProgram(reference,firmware,extendedStarting);
+const initialExtended = program(extendedReference);
+for (const mode of SOUND_GENERATOR_MODES) {
+  for (let run = 0; run < 40; run++) {
+    const entries = createExtendedVariation(initialExtended.program.upper.values,mode,random);
+    const preset = {name:'Extended',mode,entries};
+    const plan = prepareSoundGeneratorChange(initialExtended,preset,'B');
+    check(plan.changes.length > 0 && entries.every(([id,value]) => soundGeneratorValue(id,value,'B')), 'los tres modos de B generan valores válidos');
+    check(plan.expected.slice(739).every((byte,index) => byte === extendedReference[index + 739]), 'B solo escribe Upper');
+    check(!entries.some(([id]) => id <= 266) || mode === 'extreme', 'las rutas de LFO solo varían en Extremo');
+    const after = program(plan.expected);
+    const undo = recoverableSoundGeneratorChanges(after,{bytes:extendedReference,original:plan.original},plan.changes);
+    const restored = expectedSoundGeneratorProgram(after.bytes,firmware,undo);
+    check(restored.every((byte,index) => byte === extendedReference[index]), 'deshacer B restaura el programa completo');
+    check(rejects(()=>validateSoundGeneratorPreset(preset,'A')), 'A rechaza bibliotecas de B');
+  }
+}
+const inactiveArpeggio = {...initialExtended.program.upper.values,1024:0};
+check(createExtendedVariation(inactiveArpeggio,'extreme',random).every(([id]) => id < 1024),
+  'B conserva apagado el arpegiador y no modifica sus ajustes mientras esté apagado');
+check(rejects(()=>validateSoundGeneratorPreset({name:'Test',mode:'extreme',entries:[[1153,160]]},'B')),
+  'B nunca genera ajustes que acoplan el tempo a Globals');
+check(rejects(()=>validateSoundGeneratorPreset({name:'Test',mode:'normal',entries:[[640,8000]]},'B')),
+  'B rechaza bibliotecas de A');
+print('Pruebas de los generadores A y B OK');

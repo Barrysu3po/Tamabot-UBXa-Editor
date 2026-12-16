@@ -117,6 +117,32 @@
       </details>
     </details>
 
+    <details class="card toolbar" id="extended-generator">
+      <summary>Generador B · Ajustes extendidos</summary>
+      <div class="bar" style="margin-top:12px">
+        <label>Intensidad<select id="extended-generator-mode">
+          <option value="subtle">Sutil</option><option value="normal">Normal</option><option value="extreme">Extremo</option>
+        </select></label>
+        <button id="extended-generator-generate" disabled>Generar por MIDI</button>
+        <button id="extended-generator-undo" disabled>Deshacer variación</button>
+        <button id="extended-generator-backup" disabled>Descargar respaldo SysEx</button>
+        <span class="muted">Niveles para deshacer <output id="extended-generator-undo-levels">0</output></span>
+      </div>
+      <p class="hint"><label><span><input id="extended-generator-single" type="checkbox"> El UB-Xa D está en modo normal (Split y Double apagados)</span></label></p>
+      <p class="hint" id="extended-generator-status" role="status">Conecta el UB-Xa D para variar los ajustes extendidos del sonido activo.</p>
+      <details class="globals-compare">
+        <summary>Biblioteca del generador B</summary>
+        <div class="bar" style="margin-top:8px">
+          <label>Nombre del ajuste<input id="extended-generator-name" type="text" maxlength="80"></label>
+          <button id="extended-generator-save" disabled>Guardar variación</button>
+          <label>Ajuste guardado<select id="extended-generator-library"></select></label>
+          <button id="extended-generator-load" disabled>Cargar por MIDI</button>
+          <button id="extended-generator-export" disabled>Exportar biblioteca B</button>
+          <label>Importar biblioteca B<input id="extended-generator-import" type="file" accept=".json,application/json"></label>
+        </div>
+      </details>
+    </details>
+
     <div class="panel-caption"><span>PANEL DEL INSTRUMENTO</span><span>Disposición por secciones · controles directos y extendidos</span></div>
     <div id="panel" class="instrument-panel" aria-label="Panel de control con controles del sintetizador">
       <div class="instrument-brand">
@@ -388,8 +414,8 @@
 <script src="sysex.js?v=remaining-controls-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=sound-generator-undo-2"></script>
-<script src="sound-generator.js?v=1"></script>
+<script src="i18n.js?v=sound-generators-ab-1"></script>
+<script src="sound-generator.js?v=2"></script>
 <script src="editor.js?v=sound-generator-a-1"></script>
-<script src="sound-generator-ui.js?v=2"></script>
+<script src="sound-generator-ui.js?v=3"></script>
 </html>

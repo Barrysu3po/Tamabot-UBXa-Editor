@@ -1,6 +1,5 @@
 'use strict';
 
-const SOUND_GENERATOR_FORMAT = 'Tamabot UB-Xa D Sound Generator A';
 const SOUND_GENERATOR_MODES = ['subtle', 'normal', 'extreme'];
 const SOUND_GENERATOR_RULES = new Map([
   [0, [0, 3400]], [2, [7800, 8584]], [3, [0, 2300]],
@@ -13,28 +12,38 @@ const SOUND_GENERATOR_RULES = new Map([
 const SOUND_GENERATOR_MATRIX_SOURCES = new Set([0, 1, 2, 10, 13, 14, 15, 16, 17, 18, 19, 28, 29, 39, 40, 41]);
 const SOUND_GENERATOR_MATRIX_DESTINATIONS = new Set([0, 4, 5, 6, 8, 16, 17, 19, 20, 21, 22, 23, 30, 31, 33]);
 
-function soundGeneratorParameter(id) {
+const EXTENDED_GENERATOR_RULES = new Map([
+  [263, [0,7]], [264, [0,3]], [266, [0,3]],
+  [392, [0,10240]], [393, [0,7900]], [394, [0,10240]], [395, [0,7900]], [396, [0,10500]],
+  [533, [8,48]], [647, [8,104]], [657, [0,48]],
+  [1025, [0,11]], [1027, [0,6]], [1028, [16,95]], [1029, [0,1]],
+  [1030, [1,5]], [1031, [0,10]], [1032, [0,10]]
+]);
+
+function soundGeneratorParameter(id, kind = 'A') {
+  if (kind === 'B') return EXTENDED_GENERATOR_RULES.has(id);
   return SOUND_GENERATOR_RULES.has(id) || (Number.isInteger(id) && id >= 768 && id <= 791);
 }
 
-function soundGeneratorValue(id, value) {
-  if (!Number.isInteger(value) || !soundGeneratorParameter(id)) return false;
-  const range = SOUND_GENERATOR_RULES.get(id);
+function soundGeneratorValue(id, value, kind = 'A') {
+  if (!Number.isInteger(value) || !soundGeneratorParameter(id,kind)) return false;
+  const range = (kind === 'B' ? EXTENDED_GENERATOR_RULES : SOUND_GENERATOR_RULES).get(id);
   if (range) return value >= range[0] && value <= range[1];
   if (id < 776) return value >= 4200 && value <= 12184;
   return (id % 2 ? SOUND_GENERATOR_MATRIX_DESTINATIONS : SOUND_GENERATOR_MATRIX_SOURCES).has(value);
 }
 
-function validateSoundGeneratorPreset(record) {
+function validateSoundGeneratorPreset(record, kind = 'A') {
+  const invalidMessage = kind === 'B' ? 'Ajustes del generador B no válidos.' : 'Ajustes del generador A no válidos.';
   if (!record || typeof record.name !== 'string' || !record.name.trim() || record.name.length > 80 ||
       !SOUND_GENERATOR_MODES.includes(record.mode) || !Array.isArray(record.entries) ||
-      !record.entries.length || record.entries.length > SOUND_GENERATOR_RULES.size + 24) {
-    throw new Error('Ajustes del generador A no válidos.');
+      !record.entries.length || record.entries.length > (kind === 'B' ? EXTENDED_GENERATOR_RULES.size : SOUND_GENERATOR_RULES.size + 24)) {
+    throw new Error(invalidMessage);
   }
   const ids = new Set();
   for (const entry of record.entries) {
-    if (!Array.isArray(entry) || entry.length !== 2 || !soundGeneratorValue(...entry) || ids.has(entry[0])) {
-      throw new Error('Ajustes del generador A no válidos.');
+    if (!Array.isArray(entry) || entry.length !== 2 || !soundGeneratorValue(entry[0],entry[1],kind) || ids.has(entry[0])) {
+      throw new Error(invalidMessage);
     }
     ids.add(entry[0]);
   }
@@ -100,11 +109,58 @@ function createSoundVariation(values, mode, random = Math.random) {
   return entries;
 }
 
-function prepareSoundGeneratorChange(program, preset) {
+function createExtendedVariation(values, mode, random = Math.random) {
+  const intensity = SOUND_GENERATOR_MODES.indexOf(mode);
+  if (intensity < 0) throw new Error('Elige una intensidad válida.');
+  const entries = [];
+  const choose = options => options[Math.floor(random() * options.length)];
+  const change = (id,value) => {
+    if (Number.isInteger(values[id]) && value !== values[id] && soundGeneratorValue(id,value,'B')) entries.push([id,value]);
+  };
+  const nudge = (id, radius) => {
+    const current = values[id];
+    if (!soundGeneratorValue(id,current,'B')) return;
+    const [min,max] = EXTENDED_GENERATOR_RULES.get(id);
+    change(id, Math.max(min, Math.min(max, current + Math.round((random() - random()) * radius))));
+  };
+
+  for (const id of [392,393,394,395,396]) nudge(id,[420,1600,6100][intensity]);
+  for (const id of [533,647,657]) nudge(id,[4,13,35][intensity]);
+  if (intensity === 2) {
+    // Change oscillator/filter LFO routes without introducing volume modulation.
+    change(263, choose([1,2,4,5,6,7]));
+    change(264, choose([0,1,2,3]));
+    change(266, choose([0,1,2,3]));
+  }
+
+  if (values[1024] === 1) {
+    if (intensity === 2) {
+      change(1025, choose([3,4,5,8,11]));
+      change(1027, choose([0,2,4,5,6]));
+      change(1028, choose([16,29,53,88,95]));
+      change(1029, choose([0,1]));
+      change(1030, choose([2,3,4,5]));
+      change(1031, choose([0,3,7,10]));
+      change(1032, choose([2,5,8,10]));
+    } else {
+      nudge(1028,[8,24][intensity]);
+      nudge(1031,[2,4][intensity]);
+      nudge(1032,[1,2][intensity]);
+      if (intensity === 1) {
+        change(1025,choose([0,1,2,3,6,7]));
+        change(1027,choose([0,1,2,4,5]));
+        nudge(1030,1);
+      }
+    }
+  }
+  return entries;
+}
+
+function prepareSoundGeneratorChange(program, preset, kind = 'A') {
   const values = program.program?.upper.values;
-  if (!values) throw new Error('El firmware no es compatible con el generador A.');
-  const {entries} = validateSoundGeneratorPreset(preset);
-  const safeEntries = entries.filter(([id]) => {
+  if (!values) throw new Error('El firmware no es compatible con este generador.');
+  const {entries} = validateSoundGeneratorPreset(preset,kind);
+  const safeEntries = kind === 'B' ? entries : entries.filter(([id]) => {
     if (id < 768) return true;
     const bus = id < 776 ? id - 768 : Math.floor((id - 776) / 2);
     return SOUND_GENERATOR_MATRIX_DESTINATIONS.has(values[777 + 2 * bus]);
@@ -128,7 +184,7 @@ function expectedSoundGeneratorProgram(bytes, firmware, entries) {
 
 function recoverableSoundGeneratorChanges(program, previous, changes) {
   const values = program.program?.upper.values;
-  if (!values) throw new Error('El firmware no es compatible con el generador A.');
+  if (!values) throw new Error('El firmware no es compatible con este generador.');
   const initial = new Map(previous.original);
   const applied = changes.filter(([id,value]) => {
     if (values[id] === value) return true;

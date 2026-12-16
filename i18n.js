@@ -1,6 +1,19 @@
 'use strict';
 // Small, dependency-free translation layer. Spanish remains the canonical UI text.
 const UI_EN = new Map(Object.entries({
+  "Generador B · Ajustes extendidos":"Generator B · Extended settings",
+  "Biblioteca del generador B":"Generator B library",
+  "Exportar biblioteca B":"Export library B",
+  "Importar biblioteca B":"Import library B",
+  "Conecta el UB-Xa D para variar los ajustes extendidos del sonido activo.":"Connect the UB-Xa D to vary the active sound’s extended settings.",
+  "Ajustes del generador B no válidos.":"Invalid Generator B settings.",
+  "El firmware no es compatible con este generador.":"This firmware is not supported by this generator.",
+  "Variación guardada en la biblioteca del generador.":"Variation saved to the generator library.",
+  "El archivo de biblioteca del generador es demasiado grande.":"The generator library file is too large.",
+  "Formato de biblioteca no compatible con este generador.":"Unsupported library format for this generator.",
+  "La biblioteca del generador admite 128 ajustes.":"The generator library stores up to 128 variations.",
+  "Biblioteca del generador importada.":"Generator library imported.",
+
   'Generar por MIDI':'Generate over MIDI','Niveles para deshacer':'Undo levels',
 
   "Generador A · Sonidos":"Generator A · Sounds",
