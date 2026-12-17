@@ -299,6 +299,20 @@ const UI_WORDS = new Map(Object.entries({
 }));
 
 let uiLanguage = localStorage.getItem('ubxa-language') === 'en' ? 'en' : 'es';
+for (const [source, translation] of [
+  ['Modelo', 'Model'],
+  ['El sintetizador no completó la respuesta SysEx.', 'The synth did not complete the SysEx response.'],
+  ['El sintetizador rechazó la solicitud de lectura.', 'The synth rejected the read request.'],
+  ['El archivo incluye un mensaje que no pertenece a un volcado UB-Xa.', 'The file contains a message that does not belong to a UB-Xa dump.'],
+  ['UB-Xa (teclado)', 'UB-Xa (keyboard)'],
+  ['Conecta el sintetizador para leer Upper, Lower o una posición de banco.', 'Connect the synth to read Upper, Lower or a bank slot.'],
+  ['Activa la posición guardada en el sintetizador y lee Upper.', 'Select the stored slot on the synth and read Upper.'],
+  ['En modo teclado, los generadores MIDI y la escritura de ajustes globales permanecen reservados al UB-Xa D.', 'In keyboard mode, MIDI generators and editing global settings are reserved for the UB-Xa D.'],
+  ['Edición MPE validada en UB-Xa D.', 'MPE editing verified on the UB-Xa D.'],
+  ['Generadores MIDI validados en UB-Xa D.', 'MIDI generators verified on the UB-Xa D.'],
+  ['Las dos copias deben pertenecer al mismo modelo.', 'Both backups must be from the same model.']
+]) UI_EN.set(source, translation);
+
 const originalText = new WeakMap();
 const originalAttrs = new WeakMap();
 function englishText(spanish) {

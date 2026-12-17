@@ -1,6 +1,6 @@
-# Tamabot UB-Xa D Web Editor
+# Tamabot · Editor UB-Xa / UB-Xa D
 
-Editor web estático para controlar y leer el Behringer UB-Xa D desde un navegador de escritorio con Web MIDI. El repositorio es [Barrysu3po/Tamabot-UBXa-Editor](https://github.com/Barrysu3po/Tamabot-UBXa-Editor), con publicación en GitHub Pages.
+Editor web estático para controlar y leer el Behringer UB-Xa de teclado y el UB-Xa D desde un navegador de escritorio con Web MIDI. El repositorio es [Barrysu3po/Tamabot-UBXa-Editor](https://github.com/Barrysu3po/Tamabot-UBXa-Editor), con publicación en GitHub Pages.
 
 ## Estado actual
 
@@ -17,6 +17,11 @@ Para el UB-Xa D con firmware 0.3.124, el lector Upper/Lower interpreta campos ad
 ## Abrir el editor
 
 Chrome se usó para las pruebas del proyecto y Edge es otra opción de escritorio. El usuario confirmó que el editor funciona en Firefox de escritorio con su UB-Xa D conectado.
+
+En **Modelo**, elige **UB-Xa (teclado)** o **UB-Xa D**. El modo teclado utiliza el identificador SysEx 0x21 para leer Upper, Lower, posiciones y bancos A–D. Los nombres y parámetros del mapa común se muestran en el editor. Los volcados de Current Program y Globals del teclado se pueden guardar íntegros. La biblioteca conserva copias de ambos modelos en una misma posición. El teclado dispone de control MIDI manual para los parámetros de sonido y programa, así como del selector de presets de la LCD. El protocolo del teclado se verificó con MIDI simulado. [Manual del UB-Xa](https://mediadl.musictribe.com/media/PLM/data/docs/0722-AAF/M_BE_0722-AAF_UB-Xa_EN.pdf#page=24) · [Guía SysEx de ambos modelos](https://mediadl.musictribe.com/media/PLM/data/docs/0722-AAF/Sysex%20Guide_BE_0722-AAF_UB-Xa_UB-Xa%20D_2024_09-06_Rev.1.1.pdf#page=1).
+
+La interpretación ampliada de Current Program y Globals, la edición MIDI de ajustes globales y los generadores A–C mantienen el alcance comprobado del **UB-Xa D Desktop 0.3.124**. El formato de las copias JSON existentes conserva sus identificadores para seguir abriendo las bibliotecas guardadas.
+
 
 Para probar Web MIDI desde este ordenador, inicia un servidor local en la carpeta del proyecto:
 
@@ -108,7 +113,7 @@ Referencias y capturas de protocolo: [retorno NRPN](docs/retorno-midi.md), [medi
 
 ## Panel visual V2
 
-Los módulos se redistribuyen según el ancho disponible. Las etiquetas y las opciones seleccionadas pueden ocupar varias líneas. En los desplegables de parámetros, el LED indica una opción activa y se apaga en estados como Apagado, Vacío o valor desconocido. En Atrophy, cada fader se sincroniza con el campo numérico y sus flechas. La edición manual se aplica a la copia local.
+En pantallas anchas, los osciladores se apilan en la columna central y la derecha reúne filtro, envolventes y modulación. Los módulos se redistribuyen según el ancho disponible. Las etiquetas y las opciones seleccionadas pueden ocupar varias líneas. En los desplegables de parámetros, el LED indica una opción activa y se apaga en estados como Apagado, Vacío o valor desconocido. En Atrophy, cada fader se sincroniza con el campo numérico y sus flechas. La edición manual se aplica a la copia local.
 
 Los recursos del paquete aportado para el proyecto se integran en el panel continuo: cada potenciómetro usa un solo puntero de valor, los parámetros binarios tienen un pulsador con LED y la pantalla muestra el control tocado o el último sonido leído. En pantallas estrechas los módulos se apilan para mantener los controles utilizables. Los deslizadores mantienen su acceso por teclado y los selectores de más de dos estados conservan sus menús.
 

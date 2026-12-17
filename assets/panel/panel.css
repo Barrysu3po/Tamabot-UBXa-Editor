@@ -250,7 +250,7 @@
 #panel .control-section {
   --module-accent: #80aabb;
   grid-column: span 1;
-  align-self: stretch;
+  align-self: start;
   min-width: 0;
   padding: 11px 12px 13px;
   border: 1px solid #536674;
@@ -388,10 +388,32 @@
 .section-heading, .panel-caption { flex-wrap: wrap; }
 .section-heading > *, .panel-caption > * { min-width: 0; overflow-wrap: anywhere; }
 
+/* Each front-panel column stacks its own modules, independently of its neighbours. */
+#panel .front-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+}
+#panel .front-panel-column {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+#panel .front-panel-column .control-section { width: 100%; }
+#panel .front-panel-column [data-group="Envolventes"] > .knobs:empty { display: none; }
+
+@media (min-width: 721px) {
+  .connection { grid-template-columns: auto repeat(2, minmax(100px, 1fr)) auto auto auto; }
+}
 @media (max-width: 1100px) {
-  #panel.instrument-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #panel.instrument-panel,
+  #panel .front-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #panel .front-panel-column:last-child { display: contents; }
 }
 @media (max-width: 690px) {
+  #panel .front-panel { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   #panel.instrument-panel {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;

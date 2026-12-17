@@ -2,7 +2,7 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tamabot · Editor UB-Xa D</title>
+<title>Tamabot · Editor UB-Xa / UB-Xa D</title>
 <link rel="stylesheet" href="assets/library.css?v=1">
 <style>
 :root{color-scheme:dark;--bg:#10151d;--panel:#1a222e;--well:#111923;--line:#35475d;--blue:#6da4dc;--text:#e0e9f4;--muted:#a1adbf;--mint:#72d7c2;--amber:#e5b46d}
@@ -48,11 +48,11 @@
 .mpe-settings{margin-top:14px}
 #program-details label{display:block;margin-top:8px}#program-table th[scope=row]{font-weight:500}
 </style>
-<link rel="stylesheet" href="assets/panel/panel.css?v=responsive-controls-1">
+<link rel="stylesheet" href="assets/panel/panel.css?v=dual-model-1">
 <main>
   <header>
-    <div><div class="eyebrow">TAMABOT / EDITOR MIDI</div><h1>UB-Xa D</h1><div class="subtitle">Panel de control · MIDI bidireccional · NRPN de 14 bits</div></div>
-    <div class="muted"><span>Desktop · USB / DIN MIDI</span> <button id="language-toggle" type="button" aria-label="Cambiar idioma">English</button></div>
+    <div><div class="eyebrow">TAMABOT / EDITOR MIDI</div><h1>UB-Xa / UB-Xa D</h1><div class="subtitle">Panel de control · MIDI bidireccional · NRPN de 14 bits</div></div>
+    <div class="muted"><span>USB / DIN MIDI</span> <button id="language-toggle" type="button" aria-label="Cambiar idioma">English</button></div>
   </header>
 
   <div class="connection" aria-label="Conexión MIDI">
@@ -60,9 +60,15 @@
     <label>Entrada MIDI<select id="in" disabled></select></label>
     <label>Salida MIDI<select id="out" disabled></select></label>
     <label>Canal<select id="channel"></select></label>
+    <label>Modelo<select id="instrument-model" autocomplete="off">
+      <option value="desktop" selected>UB-Xa D</option>
+      <option value="keyboard">UB-Xa (teclado)</option>
+    </select></label>
     <button id="demo">Simular filtro</button>
   </div>
   <div id="status" role="status"><span class="midi-led" id="midi-led" aria-hidden="true"></span>Sin conexión. No se envían valores al abrir. Los controles desconocidos aparecen atenuados.</div>
+
+  <p id="keyboard-model-note" class="hint" hidden>En modo teclado, los generadores MIDI y la escritura de ajustes globales permanecen reservados al UB-Xa D.</p>
 
   <nav class="tabs" role="tablist" aria-label="Secciones del editor">
     <button class="tab" id="tab-panel" role="tab" aria-selected="true" aria-controls="view-panel">Panel</button>
@@ -81,7 +87,7 @@
         <button id="copy-panel-sysex" disabled>Copiar panel al SysEx local</button>
         <span class="bank-actions muted">Lectura SysEx · no cambia ni guarda programas</span>
       </div>
-      <p class="read-status" id="preset-status" role="status">Conecta el UB-Xa D para leer Upper, Lower o una posición de banco.</p>
+      <p class="read-status" id="preset-status" role="status">Conecta el sintetizador para leer Upper, Lower o una posición de banco.</p>
       <div class="bar hint" role="group" aria-label="Retorno MIDI de mandos maestros">
         <span>Volumen maestro <output id="manual-cc-7">—</output></span>
         <span>Balance <output id="manual-cc-8">—</output></span>
@@ -144,7 +150,7 @@
     <div class="panel-caption"><span>PANEL DEL INSTRUMENTO</span><span>Disposición por secciones · controles directos y extendidos</span></div>
     <div id="panel" class="instrument-panel" aria-label="Panel de control con controles del sintetizador">
       <div class="instrument-brand">
-        <div class="instrument-identity"><span class="brand-mark">BEHRINGER</span><strong>UB-Xa D</strong><span class="brand-spec">16 VOICES · BI-TIMBRAL · ANALOGUE DESKTOP</span><span class="brand-led" aria-hidden="true"></span></div>
+        <div class="instrument-identity"><span class="brand-mark">BEHRINGER</span><strong>UB-Xa / UB-Xa D</strong><span class="brand-spec">16 VOICES · BI-TIMBRAL · ANALOGUE</span><span class="brand-led" aria-hidden="true"></span></div>
         <details id="lcd-preset-picker" class="lcd-preset-picker">
           <summary class="instrument-readout" aria-label="Elegir sonido"><span id="panel-readout-title">UB-Xa D</span><span id="panel-readout-detail">Sin lectura de preset</span></summary>
           <div class="lcd-preset-menu">
@@ -418,12 +424,12 @@
 <script src="midi.js?v=lcd-presets-1"></script>
 <script src="editor-parameters.js?v=verified-routing-1"></script>
 <script src="editor-midi.js?v=manual-cc-1"></script>
-<script src="sysex.js?v=remaining-controls-1"></script>
+<script src="sysex.js?v=dual-model-1"></script>
 <script src="library.js?v=atrophy-per-patch-1"></script>
 <script src="audition.js"></script>
-<script src="i18n.js?v=sound-generators-abc-1"></script>
+<script src="i18n.js?v=dual-model-1"></script>
 <script src="sound-generator.js?v=intensity-2"></script>
 <script src="atrophy-generator.js?v=intensity-2"></script>
-<script src="editor.js?v=responsive-controls-1"></script>
-<script src="sound-generator-ui.js?v=5"></script>
+<script src="editor.js?v=dual-model-1"></script>
+<script src="sound-generator-ui.js?v=dual-model-1"></script>
 </html>

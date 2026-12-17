@@ -9,6 +9,7 @@ var input = {id:'in'}, output = {id:'out', send:() => { throw new Error('Una sol
 var access = {sysexEnabled:false};
 var channel = () => 0;
 var updateReadButtons = () => {};
+var liveFilePrefix = () => [];
 var requestUbxaPatch = () => [0xf0,0xf7];
 var endPresetRead = () => { throw new Error('Una solicitud antigua cerró la nueva lectura'); };
 var finishBankScan = () => { throw new Error('Una solicitud antigua detuvo el nuevo banco'); };

@@ -1,6 +1,7 @@
 'use strict';
 
 function soundGeneratorSession() {
+  if (keyboardSelected()) throw new Error('Generadores MIDI validados en UB-Xa D.');
   if (input?.state !== 'connected' || output?.state !== 'connected') {
     throw new Error('Selecciona la entrada y la salida MIDI del UB-Xa D.');
   }
@@ -99,13 +100,13 @@ function setupSoundGenerator(kind, prefix) {
   }
 
   function updateSoundGeneratorUi() {
-    const writeDisabled = soundGeneratorBusy || !element('single').checked;
+    const writeDisabled = keyboardSelected() || soundGeneratorBusy || !element('single').checked;
     element('generate').disabled = writeDisabled;
     element('mode').disabled = soundGeneratorBusy;
     element('undo').disabled = writeDisabled || !soundUndoHistory.length;
     element('undo-levels').textContent = String(soundUndoHistory.length);
     element('backup').disabled = !soundUndoHistory.length && !lastRestoredSound;
-    element('single').disabled = soundGeneratorBusy;
+    element('single').disabled = keyboardSelected() || soundGeneratorBusy;
     element('save').disabled = soundGeneratorBusy || !soundCandidate || soundLibrary.length >= 128;
     element('load').disabled = writeDisabled || !soundLibrary.length;
     element('export').disabled = !soundLibrary.length;

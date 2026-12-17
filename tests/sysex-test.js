@@ -67,7 +67,7 @@ function vxBankPreset(index) {
     bytes[79 + i] = pair >> 8;
   }
   const file = 'PatchX C' + String(index).padStart(3, '0');
-  const header = [...UBXA_VX_FILE, 1, 127, ...UBXA_BIN, 99, 5, 0, 0,
+  const header = [...UBXA_KEYBOARD_FILE, 1, 127, ...UBXA_BIN, 99, 5, 0, 0,
     ...Array.from(file.padEnd(16), char => char.charCodeAt(0)), 0, 3, 124, 247];
   const packets = [];
   for (let offset = 0; offset < bytes.length; offset += 112) {
@@ -78,7 +78,7 @@ function vxBankPreset(index) {
       payload.push(...group.map(value => value & 127));
     }
     const body = [packets.length, payload.length - 1, ...payload];
-    packets.push([...UBXA_VX_FILE, 2, ...body, body.reduce((a,b) => a ^ b, 0), 247]);
+    packets.push([...UBXA_KEYBOARD_FILE, 2, ...body, body.reduce((a,b) => a ^ b, 0), 247]);
   }
   return [header, ...packets, [240,126,0,123,0,247]];
 }
@@ -322,6 +322,30 @@ let badProgram = false;
 currentFrames[2][13] ^= 1;
 try { decodeUbxaCurrentProgramFile(Uint8Array.from(currentFrames.flat())); } catch (_) { badProgram = true; }
 check(badProgram, 'rechaza un programa con un checksum incorrecto');
+// A keyboard transfer uses the documented model byte in both directions.
+const keyboardFrames = fileFrames => fileFrames.map(frame => frame[1] === 0x7e ? frame
+  : frame.map((byte, index) => index === 6 ? UBXA_KEYBOARD_FILE[6] : byte));
+for (const part of ['Upper', 'Lower', 'Globals', 'Current Program', {bank:'D', slot:128}, {profile:8}]) {
+  const request = requestUbxaPatch(part, UBXA_KEYBOARD_FILE);
+  const desktopRequest = requestUbxaPatch(part);
+  check(request[6] === 0x21 && desktopRequest[6] === 0x3a &&
+    request.every((byte, index) => index === 6 || byte === desktopRequest[index]),
+    'el modelo cambia únicamente el identificador de la solicitud de lectura');
+}
+const keyboardUpper = keyboardFrames(fixture('Upper Patch'));
+const keyboardRead = createUbxaPatchReader('Upper', UBXA_KEYBOARD_FILE);
+check(keyboardRead(fixture('Upper Patch')[0]) === undefined, 'ignora el modelo incorrecto');
+const keyboardPatch = keyboardUpper.map(keyboardRead).at(-1);
+check(keyboardPatch.dump[6] === 0x21 && keyboardPatch.values[640] !== undefined &&
+  keyboardPatch.values[11] === undefined, 'lee el mapa común sin aplicar los campos verificados solo en Desktop');
+const keyboardGlobals = Uint8Array.from(keyboardFrames(globalsFrames).flat());
+check(decodeUbxaGlobalsFile(keyboardGlobals).globals === null &&
+  decodeUbxaGlobalsFile(keyboardGlobals).dump[6] === 0x21, 'conserva Globals del teclado en bruto');
+const keyboardProgram = Uint8Array.from(keyboardFrames(currentProgramFixture()).flat());
+check(decodeUbxaCurrentProgramFile(keyboardProgram).program === null, 'conserva Current Program del teclado en bruto');
+let rejectedModelComparison = false;
+try { compareUbxaGlobalsFiles(first, keyboardGlobals); } catch (_) { rejectedModelComparison = true; }
+check(rejectedModelComparison, 'evita comparar ajustes globales de modelos distintos');
 load('editor-parameters.js');
 load('sound-generator.js');
 load('atrophy-generator.js');

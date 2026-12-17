@@ -1,8 +1,8 @@
 'use strict';
 
 const UBXA_D_FILE = [0xf0, 0, 0x20, 0x32, 0, 1, 0x3a, 0x7f, 0x74, 7];
-// Ctrlr's UB-Xa VX can save bank files with the keyboard model identifier.
-const UBXA_VX_FILE = UBXA_D_FILE.map((byte, index) => index === 6 ? 0x21 : byte);
+// The keyboard model identifier is also used in files exported by UB-Xa VX.
+const UBXA_KEYBOARD_FILE = UBXA_D_FILE.map((byte, index) => index === 6 ? 0x21 : byte);
 const UBXA_BIN = [0x42, 0x49, 0x4e, 0x20];
 const PATCH_WORDS = {
   0:0, 2:4, 3:6, 128:8,
@@ -38,8 +38,8 @@ function inspectUbxaSections(bytes, firmware) {
   return {sequence, ...inspectUbxaAtrophy(bytes, firmware)};
 }
 
-function requestUbxaPatch(part) {
-  return [...UBXA_D_FILE, 3, 0x7f, ...UBXA_BIN,
+function requestUbxaPatch(part, filePrefix = UBXA_D_FILE) {
+  return [...filePrefix, 3, 0x7f, ...UBXA_BIN,
     ...Array.from(patchFileName(part), char => char.charCodeAt(0)), 0xf7];
 }
 
@@ -180,6 +180,7 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
   const globals = part === 'Globals';
   const program = part === 'Current Program';
   const profile = typeof part === 'object' && Object.hasOwn(part, 'profile');
+  const desktop = filePrefix === UBXA_D_FILE;
   let length;
   let previous;
   let next = 0;
@@ -194,15 +195,15 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
       frames.push(...message);
       const result = {firmware, byteLength:length, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
-      if (globals) return {...result, globals:decodeUbxaGlobals(data, firmware)};
-      if (program) return {...result, program:decodeUbxaCurrentProgram(data, firmware)};
+      if (globals) return {...result, globals:desktop ? decodeUbxaGlobals(data, firmware) : null};
+      if (program) return {...result, program:desktop ? decodeUbxaCurrentProgram(data, firmware) : null};
       const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
-      const fields = profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware, filePrefix === UBXA_D_FILE);
+      const fields = profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware, desktop);
       return {...result, ...fields, sections};
     }
     if (message.length === 6 && message[0] === 0xf0 && message[1] === 0x7e &&
         message[3] === 0x7e && message[5] === 0xf7) {
-      throw new Error('El UB-Xa D rechazó la solicitud de lectura.');
+      throw new Error('El sintetizador rechazó la solicitud de lectura.');
     }
     if (!filePrefix.every((byte, index) => byte === message[index])) return;
     if (message.at(-1) !== 0xf7 || message.slice(1, -1).some(value => value > 127)) {
@@ -294,13 +295,14 @@ function splitUbxaSysexFrames(input) {
 function decodeUbxaSnapshotFile(input, type, invalidMessage) {
   const frames = splitUbxaSysexFrames(input);
   const last = frames.at(-1);
-  if (frames.length < 3 || frames[0][10] !== 1 ||
+  const prefix = [UBXA_D_FILE, UBXA_KEYBOARD_FILE].find(header => header.every((byte, offset) => frames[0]?.[offset] === byte));
+  if (!prefix || frames.length < 3 || frames[0][10] !== 1 ||
       !frames.slice(0, -1).every((frame, i) =>
-        UBXA_D_FILE.every((byte, offset) => frame[offset] === byte) && frame[10] === (i === 0 ? 1 : 2)) ||
+        prefix.every((byte, offset) => frame[offset] === byte) && frame[10] === (i === 0 ? 1 : 2)) ||
       last.length !== 6 || last[1] !== 0x7e || last[3] !== 0x7b) {
     throw new Error(invalidMessage);
   }
-  const receive = createUbxaPatchReader(type);
+  const receive = createUbxaPatchReader(type, prefix);
   let result;
   for (const frame of frames) result = receive(frame);
   if (!result) throw new Error(invalidMessage);
@@ -318,6 +320,7 @@ function decodeUbxaCurrentProgramFile(input) {
 function compareUbxaGlobalsFiles(before, after) {
   const baseline = decodeUbxaGlobalsFile(before);
   const current = decodeUbxaGlobalsFile(after);
+  if (baseline.dump[6] !== current.dump[6]) throw new Error('Las dos copias deben pertenecer al mismo modelo.');
   if (baseline.firmware.join('.') !== current.firmware.join('.')) {
     throw new Error('Las dos copias deben tener el mismo firmware.');
   }
@@ -342,10 +345,10 @@ function decodeUbxaSysexFile(input) {
   let transferPrefix;
   for (const frame of frames) {
     const eof = frame.length === 6 && frame[0] === 0xf0 && frame[1] === 0x7e && frame[3] === 0x7b && frame[5] === 0xf7;
-    const filePrefix = eof ? undefined : [UBXA_D_FILE, UBXA_VX_FILE]
+    const filePrefix = eof ? undefined : [UBXA_D_FILE, UBXA_KEYBOARD_FILE]
       .find(prefix => prefix.every((byte, index) => byte === frame[index]));
     if (!eof && !filePrefix) {
-      throw new Error('El archivo incluye un mensaje que no pertenece a un volcado UB-Xa D.');
+      throw new Error('El archivo incluye un mensaje que no pertenece a un volcado UB-Xa.');
     }
     if (!eof && frame[10] !== 1 && frame[10] !== 2) throw new Error('El archivo incluye un tipo de mensaje SysEx no compatible.');
     if (frame[10] === 1) {

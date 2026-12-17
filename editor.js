@@ -1,6 +1,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const channel = () => Number($('channel').value);
+const modelSelector = $('instrument-model');
+const keyboardSelected = () => modelSelector.value === 'keyboard';
+const liveFilePrefix = () => keyboardSelected() ? UBXA_KEYBOARD_FILE : UBXA_D_FILE;
+const instrumentName = () => keyboardSelected() ? 'UB-Xa' : 'UB-Xa D';
 const controls = new Map();
 const groups = new Map();
 const matrixSlots = new Map();
@@ -53,6 +57,7 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 
 function updateReadButtons(disabled = !input || !output || !!transfer) {
   disabled ||= readPending || !!bankScan || soundGeneratorBusy;
+  modelSelector.disabled = readPending || !!transfer || !!bankScan || soundGeneratorBusy;
   for (const id of ['read-panel','read-upper','read-lower','read-bank','read-atrophy','read-globals','read-program']) $(id).disabled = disabled;
   $('scan-bank').disabled = disabled || !!bankScan || !bankLibraryReady;
   $('cancel-bank-scan').disabled = !bankScan;
@@ -125,7 +130,7 @@ function setPanelReadout(title, detail, {presetName = false} = {}) {
 }
 
 function showDump(patch) {
-  if (patch.bytes?.length === 739) {
+  if (patch.values || patch.bytes?.length === 739) {
     const location = patch.bank ? patch.bank + String(patch.slot).padStart(3, '0') : 'SysEx';
     setPanelReadout(patch.name || 'Sonido activo', location, {presetName:!!patch.name});
   }
@@ -371,14 +376,18 @@ $('copy-panel-sysex').onclick = () => {
   $('preset-status').textContent = 'Copia SysEx actualizada. Puedes exportarla desde Atrophy.';
 };
 
+function dumpFileModel(dump) {
+  return dump[6] === UBXA_KEYBOARD_FILE[6] ? 'UB-Xa' : 'UB-Xa-D';
+}
+
 function downloadDump(bytes, name) {
   const url = URL.createObjectURL(new Blob([bytes], {type:'application/octet-stream'}));
   const link = document.createElement('a'); link.href = url; link.download = name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-$('download-dump').onclick = () => { if (lastDump) downloadDump(lastDump, 'UB-Xa-D.syx'); };
+$('download-dump').onclick = () => { if (lastDump) downloadDump(lastDump, dumpFileModel(lastDump) + '.syx'); };
 $('download-edited').onclick = () => {
-  try { if (lastDump && editedBytes) downloadDump(encodeUbxaCopy(lastDump, editedBytes), 'UB-Xa-D-editado.syx'); }
+  try { if (lastDump && editedBytes) downloadDump(encodeUbxaCopy(lastDump, editedBytes), dumpFileModel(lastDump) + '-editado.syx'); }
   catch (error) { $('dump-edit-status').textContent = error.message; }
 };
 
@@ -428,7 +437,7 @@ function showProgramDump(result) {
 }
 $('program-differences-only').onchange = renderProgramComparison;
 $('download-program').onclick = () => {
-  if (currentProgramDump) downloadDump(currentProgramDump.dump, 'UB-Xa-D-Current-Program.syx');
+  if (currentProgramDump) downloadDump(currentProgramDump.dump, dumpFileModel(currentProgramDump.dump) + '-Current-Program.syx');
 };
 $('import-program').onchange = async () => {
   const field = $('import-program');
@@ -449,7 +458,7 @@ $('import-program').onchange = async () => {
 function updateMpeControls(busy = readPending || !!transfer || !!bankScan || !!audition) {
   const select = $('mpe-profile');
   select.closest('label').dataset.optionActive = String(confirmedMpe === 1 || confirmedMpe === 2);
-  select.disabled = busy || soundGeneratorBusy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
+  select.disabled = keyboardSelected() || busy || soundGeneratorBusy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
     channel() !== 0 || !$('allow-global').checked || ![0,1,2].includes(confirmedMpe);
   $('apply-mpe').disabled = select.disabled || !['0','1','2'].includes(select.value) ||
     Number(select.value) === confirmedMpe;
@@ -496,11 +505,11 @@ function showGlobalsDump(result, expectedMpe) {
     : 'Volcado descargable. Mapa global sin confirmar para este firmware.';
 }
 $('download-globals').onclick = () => {
-  if (lastGlobalsDump) downloadDump(lastGlobalsDump, 'UB-Xa-D-Globals.syx');
+  if (lastGlobalsDump) downloadDump(lastGlobalsDump, dumpFileModel(lastGlobalsDump) + '-Globals.syx');
 };
 
-function globalsDifferenceLabel(offset, firmware) {
-  if (firmware.join('.') !== '0.3.124') return '';
+function globalsDifferenceLabel(offset, firmware, desktop) {
+  if (!desktop || firmware.join('.') !== '0.3.124') return '';
   if (offset === 11) return 'Perfil Atrophy global';
   const id = Object.keys(GLOBAL_FIELDS_03124).find(id => GLOBAL_FIELDS_03124[id][0] === offset);
   return PARAMS.find(item => item.id === Number(id))?.name || '';
@@ -523,9 +532,10 @@ async function compareGlobalsCopies() {
     const [before, after] = await Promise.all([previous.arrayBuffer(), next.arrayBuffer()]);
     if (revision !== globalsComparison) return;
     const {firmware, differences} = compareUbxaGlobalsFiles(before, after);
+    const desktop = new Uint8Array(before)[6] === UBXA_D_FILE[6];
     const rows = differences.map(({offset, previous, next}) => {
       const row = document.createElement('tr');
-      for (const value of [offset, globalsDifferenceLabel(offset, firmware) || '—', previous, next]) {
+      for (const value of [offset, globalsDifferenceLabel(offset, firmware, desktop) || '—', previous, next]) {
         const cell = document.createElement('td');
         cell.textContent = value;
         row.append(cell);
@@ -571,7 +581,8 @@ async function storeBankPatch(patch, bank, slot, {preserveExisting = false} = {}
   let prior = await UbxaSoundLibrary.get(id);
   const differentProfile = prior?.atrophyProfile && patch.atrophyProfile &&
     !sameDump(prior.atrophyProfile, patch.atrophyProfile);
-  if (prior && ((preserveExisting && differentProfile) ||
+  const otherModel = prior?.dump && patch.dump && prior.dump[6] !== patch.dump[6];
+  if (prior && (otherModel || (preserveExisting && differentProfile) ||
       ((preserveExisting || prior.atrophyProfile) && !sameDump(prior.dump, patch.dump)))) {
     const existing = (await UbxaSoundLibrary.getAll()).find(record => record.bank === bank && record.slot === slot &&
       sameDump(record.dump, patch.dump) &&
@@ -698,7 +709,13 @@ function renderBankLibraryRecords(selectId = bankCopySelect.value) {
 }
 
 function showBankCopies(copies, selectId) {
-  bankCopySelect.replaceChildren(...copies.map(patch => new Option(patch.name, patch.id)));
+  const mixedModels = new Set(copies.map(patch => patch.dump?.[6])).size > 1;
+  bankCopySelect.replaceChildren(...copies.map(patch => {
+    const model = patch.dump?.[6] === UBXA_KEYBOARD_FILE[6] ? 'UB-Xa' : 'UB-Xa D';
+    const option = new Option(mixedModels ? patch.name + ' · ' + model : patch.name, patch.id);
+    option.translate = false;
+    return option;
+  }));
   if (copies.some(patch => patch.id === selectId)) bankCopySelect.value = selectId;
   $('bank-copy-field').hidden = copies.length < 2;
   updateBankLibraryButtons();
@@ -771,7 +788,14 @@ function renderLcdPresets() {
   const positions = new Map();
   for (const patch of bankLibraryRecords) {
     const position = bankPosition(patch.bank, patch.slot);
-    if (!positions.has(position) || patch.id === patch.bank + '-' + position.slice(1)) positions.set(position, patch);
+    const current = positions.get(position);
+    const model = liveFilePrefix()[6];
+    const currentMatches = current?.dump?.[6] === model;
+    const patchMatches = patch.dump?.[6] === model;
+    if (!current || (patchMatches && !currentMatches) ||
+        (patchMatches === currentMatches && patch.id === patch.bank + '-' + position.slice(1))) {
+      positions.set(position, patch);
+    }
   }
   const options = [];
   for (const [position, patch] of positions) {
@@ -789,7 +813,7 @@ function renderLcdPresets() {
     options.push(button);
   }
   $('lcd-preset-mode').textContent = input && output
-    ? 'Activa la posición guardada en el UB-Xa D y lee Upper.'
+    ? 'Activa la posición guardada en el sintetizador y lee Upper.'
     : input || output ? 'Selecciona la entrada y la salida MIDI del UB-Xa D.' : 'Sin conexión MIDI: abre una copia local.';
   $('lcd-preset-list').replaceChildren(...options);
   $('lcd-preset-empty').hidden = options.length > 0;
@@ -886,7 +910,8 @@ $('scan-bank').onclick = async () => {
     if (!access.sysexEnabled || input?.id !== source || output?.id !== target) throw new Error('Comprueba los puertos y el permiso SysEx.');
     const saved = await UbxaSoundLibrary.getAll();
     if (input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('La selección MIDI cambió antes de iniciar la lectura.');
-    const existing = new Set(saved.filter(patch => patch.bank === bank).map(patch => patch.slot));
+    const model = liveFilePrefix()[6];
+    const existing = new Set(saved.filter(patch => patch.bank === bank && patch.dump?.[6] === model).map(patch => patch.slot));
     bankScan = {bank, completed:0, received:0, skipped:0, slot:1, timer:undefined,
       existing,refreshSaved:$('refresh-saved-bank').checked};
     $('sysex-library-status').textContent = 'Preparando lectura del banco ' + bank + '…';
@@ -994,7 +1019,8 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
   $('audition-play').disabled = true;
   updateReadButtons(true);
   try {
-    const request = requestUbxaPatch(part);
+    const filePrefix = liveFilePrefix();
+    const request = requestUbxaPatch(part, filePrefix);
     if (!access.sysexEnabled) {
       const upgraded = await navigator.requestMIDIAccess({sysex:true});
       if (scan && bankScan !== scan) return;
@@ -1004,9 +1030,9 @@ async function readPatch(part, {stored = false, profile = false, scan = false, e
     if (!access.sysexEnabled || input?.id !== source || output?.id !== target || channel() !== ch) throw new Error('Comprueba los puertos y el permiso SysEx.');
     if (scan && bankScan !== scan) return;
     transfer = {label,stored,profile,expectedMpe,recall,panelRead,followup,capture,scan:!!scan,scanState:scan || undefined,bank:part.bank,slot:part.slot,
-      read:createUbxaPatchReader(part),timer:setTimeout(() => {
+      read:createUbxaPatchReader(part, filePrefix),timer:setTimeout(() => {
         const timedOut = transfer;
-        endPresetRead('El UB-Xa D no completó la respuesta SysEx.');
+        endPresetRead('El sintetizador no completó la respuesta SysEx.');
         if (timedOut?.scan) finishBankScan('Lectura detenida en ' + timedOut.bank + String(timedOut.slot).padStart(3, '0') + ': no llegó la respuesta SysEx. Los sonidos anteriores se conservaron.');
       },5000)};
     readPending = false;
@@ -1134,11 +1160,11 @@ function edit(id, value) {
 function resetConnection({disconnected = false, programChange = false} = {}) {
   soundGeneratorConnection++;
   if (!programChange) for (const cc of MANUAL_CC_CONTROLS.keys()) $('manual-cc-' + cc).textContent = '—';
-  setPanelReadout('UB-Xa D', 'Sin lectura de preset');
+  setPanelReadout(instrumentName(), 'Sin lectura de preset');
   confirmedMpe = undefined;
   updateMpeControls();
   $('mpe-profile').value = '';
-  $('mpe-status').textContent = 'Lee los ajustes globales para ver el perfil actual.';
+  $('mpe-status').textContent = keyboardSelected() ? 'Edición MPE validada en UB-Xa D.' : 'Lee los ajustes globales para ver el perfil actual.';
   if (bankScan) cancelBankScan({disconnected});
   if (audition) endAudition('Escucha detenida por un cambio de puerto o canal.', true);
   if (transfer) endPresetRead('Lectura cancelada por un cambio de puerto o canal.');
@@ -1395,7 +1421,7 @@ for (const parameter of displayParameters) {
   dial.onlostpointercapture = () => { drag = undefined; };
 }
 function parameterWriteBlocked(control) {
-  if (control.scope === 'global' && !allowGlobal.checked) return true;
+  if (control.scope === 'global' && (keyboardSelected() || !allowGlobal.checked)) return true;
   if (!MANUAL_MIDI_ROUTING.has(control.id)) return false;
   return output?.state !== 'connected' || channel() !== 0 || !Number.isInteger(control.value) ||
     (control.id === 1157 && !UPPER_RX_EDIT_VALUES.has(control.value));
@@ -1411,6 +1437,15 @@ function updateParameterPermissions() {
 }
 
 allowGlobal.onchange = updateParameterPermissions;
+modelSelector.onchange = () => {
+  $('keyboard-model-note').hidden = !keyboardSelected();
+  allowGlobal.disabled = keyboardSelected();
+  resetConnection();
+  updateParameterPermissions();
+  updateReadButtons();
+  soundGeneratorRefresh.forEach(update => update());
+  if (lcdPicker.open) renderLcdPresets();
+};
 
 $('demo').onclick = () => {
   for (const id of [640, 641]) {
@@ -1870,7 +1905,17 @@ for (const spec of ENVELOPE_SPECS) {
 
 
 const instrumentPanel = $('panel');
-for (const group of ['Ajustes globales · extendido', 'Matriz de modulación · extendido']) {
-  const section = instrumentPanel.querySelector(`[data-group="${group}"]`);
+const sectionByName = name => instrumentPanel.querySelector(`[data-group="${name}"]`);
+const frontPanel = document.createElement('div');
+frontPanel.className = 'front-panel';
+for (const names of [['Control'], ['Oscilador 1', 'Oscilador 2'], ['Filtro', 'Envolventes', 'Modulación']]) {
+  const column = document.createElement('div');
+  column.className = 'front-panel-column';
+  column.append(...names.map(sectionByName));
+  frontPanel.append(column);
+}
+instrumentPanel.querySelector('.instrument-brand').after(frontPanel);
+for (const name of ['Ajustes globales · extendido', 'Matriz de modulación · extendido']) {
+  const section = sectionByName(name);
   if (section) instrumentPanel.append(section);
 }
