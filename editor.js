@@ -37,7 +37,6 @@ function selectView(name, focus = false) {
     $('view-' + tab.id.slice(4)).hidden = !active;
     if (active && focus) tab.focus();
   }
-  if (name === 'panel') schedulePanelLayout();
 }
 for (const tab of document.querySelectorAll('[role="tab"]')) {
   tab.onclick = () => selectView(tab.id.slice(4));
@@ -197,11 +196,18 @@ function renderAtrophyFields() {
       const input = document.createElement('input'); input.id = 'atrophy-' + id; input.type = 'number';
       input.min = min; input.max = max; input.step = 1; input.inputMode = 'numeric';
       input.setAttribute('aria-label', name + ', Atrophy');
-      input.onchange = () => applyAtrophyField(id, input.valueAsNumber);
+      input.onchange = () => { applyAtrophyField(id, input.valueAsNumber); input.value = activeAtrophy.atrophyValues[id]; };
+      const fader = document.createElement('input');
+      fader.id = 'atrophy-fader-' + id;
+      fader.type = 'range'; fader.min = min; fader.max = max; fader.step = 1;
+      fader.setAttribute('aria-labelledby', label.id = 'atrophy-label-' + id);
+      fader.oninput = () => applyAtrophyField(id, fader.valueAsNumber);
+      const adjustment = document.createElement('div'); adjustment.className = 'atrophy-adjustment';
+      adjustment.append(fader, input);
       const status = document.createElement('span'); status.className = 'field-status';
       status.textContent = effect ? 'Efecto medido' : 'Efecto pendiente';
       const hint = document.createElement('p'); hint.textContent = effect || 'Parámetro identificado; efecto acústico aún no confirmado.';
-      card.append(label, input, status, hint); grid.append(card);
+      card.append(label, adjustment, status, hint); grid.append(card);
     }
     section.append(heading, grid); return section;
   });
@@ -215,9 +221,18 @@ function renderPanning() {
     const label = document.createElement('label'); label.htmlFor = 'pan-' + voice; label.textContent = 'Voz ' + String(voice + 1).padStart(2, '0');
     const input = document.createElement('input'); input.id = 'pan-' + voice; input.type = 'range'; input.min = 0; input.max = 255; input.step = 1;
     input.setAttribute('aria-label', 'Panorama voz ' + (voice + 1));
-    const output = document.createElement('output'); output.id = 'pan-value-' + voice;
-    input.oninput = () => applyPan(voice, Number(input.value));
-    card.append(label, input, output); return card;
+    const number = document.createElement('input');
+    number.id = 'pan-value-' + voice;
+    number.type = 'number'; number.min = 0; number.max = 255; number.step = 1; number.inputMode = 'numeric';
+    number.setAttribute('aria-label', 'Panorama voz ' + (voice + 1));
+    number.onchange = () => {
+      if (number.validity.valid && number.value !== '') applyPan(voice, number.valueAsNumber);
+      number.value = activeAtrophy.panning[voice];
+    };
+    input.oninput = () => applyPan(voice, input.valueAsNumber);
+    const adjustment = document.createElement('div'); adjustment.className = 'atrophy-adjustment';
+    adjustment.append(input, number);
+    card.append(label, adjustment); return card;
   });
   $('pan-grid').replaceChildren(...voices);
 }
@@ -239,11 +254,15 @@ function refreshDumpFields() {
     activeAtrophy = atrophy;
     $('atrophy-info').textContent = atrophy.atrophyName
       ? 'Nombre detectado: ' + atrophy.atrophyName : 'Datos Atrophy listos para editar.';
-    atrophy.atrophyValues.forEach((value,id) => { const input = $('atrophy-' + id); if (input && document.activeElement !== input) input.value = value; });
+    atrophy.atrophyValues.forEach((value, id) => {
+      const input = $('atrophy-' + id), fader = $('atrophy-fader-' + id);
+      if (input && document.activeElement !== input) input.value = value;
+      if (fader) fader.value = value;
+    });
     atrophy.panning.forEach((value,voice) => {
       const input = $('pan-' + voice), readout = $('pan-value-' + voice);
       if (input) input.value = value;
-      if (readout) readout.value = readout.textContent = value;
+      if (readout && document.activeElement !== readout) readout.value = value;
     });
   }
 }
@@ -429,6 +448,7 @@ $('import-program').onchange = async () => {
 
 function updateMpeControls(busy = readPending || !!transfer || !!bankScan || !!audition) {
   const select = $('mpe-profile');
+  select.closest('label').dataset.optionActive = String(confirmedMpe === 1 || confirmedMpe === 2);
   select.disabled = busy || soundGeneratorBusy || !input || output?.state !== 'connected' || !access?.sysexEnabled ||
     channel() !== 0 || !$('allow-global').checked || ![0,1,2].includes(confirmedMpe);
   $('apply-mpe').disabled = select.disabled || !['0','1','2'].includes(select.value) ||
@@ -1063,8 +1083,12 @@ function show(id, value, source) {
   }
   if (MANUAL_MIDI_ROUTING.has(id)) control.range.disabled = parameterWriteBlocked(control);
   showPanelSwitches(control, value);
-  const label = control.switches.length && control.options.find(([number]) => number === value)?.[1];
-  control.readout.textContent = value === null ? '—' : (label || value) + ' · ' + source;
+  const option = control.options.find(([number]) => number === value)?.[1];
+  if (control.selectedOption) {
+    control.selectedOption.textContent = option ?? '—';
+    control.root.dataset.optionActive = String(!!option && !INACTIVE_PANEL_OPTIONS.has(option));
+  }
+  control.readout.textContent = value === null ? '—' : ((control.switches.length && option) || value) + ' · ' + source;
 }
 
 const midi = createEditorMidi({
@@ -1256,6 +1280,7 @@ $('parameter-validation').addEventListener('toggle', event => {
   });
   body.replaceChildren(...rows);
 });
+const INACTIVE_PANEL_OPTIONS = new Set(['Apagado', 'Desactivada', 'Desactivado', 'Ninguno', 'No', 'Solo lectura', 'Vacío']);
 for (const parameter of displayParameters) {
   const {group,id,name,min,max,scope,type,options} = parameter;
   if (id === 1165 || scope === 'patch+global' || GLOBAL_READ_MAP_ONLY.has(id)) continue;
@@ -1272,13 +1297,9 @@ for (const parameter of displayParameters) {
   root.className = 'control';
   root.title = parameterValidation(id).evidence;
   label.className = 'control-label';
-  if (group === 'Ajustes globales · extendido') {
-    const title = document.createElement('span');
-    title.textContent = name;
-    label.append(title);
-  } else {
-    label.textContent = name;
-  }
+  const title = document.createElement('span');
+  title.textContent = name;
+  label.append(title);
   if (dial) { dial.className = 'dial'; dial.setAttribute('aria-hidden', 'true'); }
   if (type === 'enum') {
     range.add(new Option('—', ''));
@@ -1297,7 +1318,17 @@ for (const parameter of displayParameters) {
     root.title = 'Lee los ajustes globales con el editor en el canal 1 para habilitar este control.';
   }
   if (isMatrixDestination(id)) range.title = 'Envío MIDI disponible para destinos 0–33.';
-  label.append(range);
+  const selectedOption = type === 'enum' && !binary && !switchBits ? document.createElement('span') : null;
+  if (selectedOption) {
+    const shell = document.createElement('span');
+    shell.className = 'parameter-selector';
+    selectedOption.className = 'parameter-option';
+    selectedOption.setAttribute('aria-hidden', 'true');
+    shell.append(selectedOption, range);
+    label.append(shell);
+  } else {
+    label.append(range);
+  }
   const makeSwitch = (text, next, selected, requiresValue = false) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -1343,7 +1374,7 @@ for (const parameter of displayParameters) {
     root.classList.add(isMatrixAmount ? 'matrix-intensity' : id % 2 === 0 ? 'matrix-source' : 'matrix-destination');
     slot.append(root);
   } else groupPanel(group).append(root);
-  controls.set(id, {id, root, dial, switches, range, readout, group, label: group + ' ' + name,min,max,type,scope,options});
+  controls.set(id, {id, root, dial, switches, range, selectedOption, readout, group, label: group + ' ' + name,min,max,type,scope,options});
   show(id, null, '');
   range.oninput = () => { if (range.value !== '') edit(id, Number(range.value)); };
   range.onchange = () => { if (range.value !== '') edit(id, Number(range.value)); };
@@ -1839,105 +1870,7 @@ for (const spec of ENVELOPE_SPECS) {
 
 
 const instrumentPanel = $('panel');
-const panelView = $('view-panel');
-const panelBrand = instrumentPanel.querySelector('.instrument-brand');
-const findPanelSection = name => instrumentPanel.querySelector(`[data-group="${name}"]`);
-const matrixSection = findPanelSection('Matriz de modulación · extendido');
-
-if (matrixSection) instrumentPanel.append(matrixSection);
-const panelSections = [...instrumentPanel.querySelectorAll('.control-section')];
-
-function layoutInstrumentPanel() {
-  const panel = instrumentPanel, view = panelView;
-  if (!view.clientWidth) return;
-
-  const stacked = view.clientWidth < 1000;
-  const caption = view.querySelector('.panel-caption');
-  panel.classList.toggle('panel-stacked', stacked);
-  if (stacked) {
-    panel.style.zoom = panel.style.display = panel.style.minHeight = '';
-    if (caption) { caption.style.zoom = ''; caption.style.width = '100%'; }
-    for (const section of panelSections) {
-      for (const property of ['position','left','top','width','height','min-height','margin']) {
-        section.style.removeProperty(property);
-      }
-    }
-    return;
-  }
-  const scale = Math.min(1, view.clientWidth / 1560);
-  panel.style.zoom = String(scale);
-  if (caption) { caption.style.zoom = String(scale); caption.style.width = ''; }
-  panel.style.display = 'block';
-
-  const style = getComputedStyle(panel);
-  const leftPadding = parseFloat(style.paddingLeft);
-  const rightPadding = parseFloat(style.paddingRight);
-  const topPadding = parseFloat(style.paddingTop);
-  const bottomPadding = parseFloat(style.paddingBottom);
-  const gap = 10;
-  const columns = 12;
-  const unit = (panel.clientWidth - leftPadding - rightPadding - gap * (columns - 1)) / columns;
-  const bottoms = Array(columns).fill(topPadding + panelBrand.offsetHeight + gap);
-
-  const sectionColumns = {
-    'Control': [0, 4], 'Oscilador 1': [4, 2], 'Oscilador 2': [6, 2],
-    'Filtro': [8, 4], 'Envolventes': [8, 4], 'Modulación': [4, 4],
-    'Oscilador 1 · extendido': [8, 2], 'Filtro · extendido': [10, 2],
-    'LFO y modulación · extendido': [4, 4], 'MIDI y teclado · extendido': [0, 4],
-    'Envolventes · extendido': [8, 4], 'Arpegiador · extendido': [0, 4]
-  };
-  const fullWidth = [];
-
-  function placeSection(section, column, span) {
-    const top = Math.max(...bottoms.slice(column, column + span));
-    section.style.position = 'absolute';
-    section.style.left = `${leftPadding + column * (unit + gap)}px`;
-    section.style.top = `${top}px`;
-    section.style.width = `${span * unit + (span - 1) * gap}px`;
-    section.style.height = 'auto';
-    section.style.minHeight = '0';
-    section.style.margin = '0';
-    bottoms.fill(top + section.offsetHeight + gap, column, column + span);
-  }
-
-  for (const section of panelSections) {
-    const group = section.dataset.group;
-    if (section === matrixSection || group === 'Ajustes globales · extendido') {
-      fullWidth.push(section);
-    } else {
-      placeSection(section, ...(sectionColumns[group] || [0, 4]));
-    }
-  }
-
-  for (const section of fullWidth) placeSection(section, 0, columns);
-  panel.style.minHeight = `${Math.max(...bottoms) + bottomPadding}px`;
+for (const group of ['Ajustes globales · extendido', 'Matriz de modulación · extendido']) {
+  const section = instrumentPanel.querySelector(`[data-group="${group}"]`);
+  if (section) instrumentPanel.append(section);
 }
-let panelLayoutFrame;
-function schedulePanelLayout() {
-  if (panelLayoutFrame !== undefined) return;
-  panelLayoutFrame = requestAnimationFrame(() => {
-    panelLayoutFrame = undefined;
-    layoutInstrumentPanel();
-  });
-}
-
-window.addEventListener('resize', schedulePanelLayout);
-document.getElementById('language-toggle')?.addEventListener('click', schedulePanelLayout);
-
-const panelSizeObserver = new ResizeObserver(entries => {
-  for (const entry of entries) {
-    if (entry.target !== panelView) {
-      schedulePanelLayout();
-      continue;
-    }
-    const width = entry.contentRect.width;
-    if (width !== lastPanelWidth) {
-      lastPanelWidth = width;
-      schedulePanelLayout();
-    }
-  }
-});
-let lastPanelWidth;
-panelSizeObserver.observe(panelView);
-for (const element of [panelBrand, ...panelSections]) panelSizeObserver.observe(element, {box:'border-box'});
-schedulePanelLayout();

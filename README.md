@@ -108,6 +108,8 @@ Referencias y capturas de protocolo: [retorno NRPN](docs/retorno-midi.md), [medi
 
 ## Panel visual V2
 
+Los módulos se redistribuyen según el ancho disponible. Las etiquetas y las opciones seleccionadas pueden ocupar varias líneas. En los desplegables de parámetros, el LED indica una opción activa y se apaga en estados como Apagado, Vacío o valor desconocido. En Atrophy, cada fader se sincroniza con el campo numérico y sus flechas. La edición manual se aplica a la copia local.
+
 Los recursos del paquete aportado para el proyecto se integran en el panel continuo: cada potenciómetro usa un solo puntero de valor, los parámetros binarios tienen un pulsador con LED y la pantalla muestra el control tocado o el último sonido leído. En pantallas estrechas los módulos se apilan para mantener los controles utilizables. Los deslizadores mantienen su acceso por teclado y los selectores de más de dos estados conservan sus menús.
 
 Los modos de oscilador, filtro, portamento y las rutas de modulación tienen pulsadores etiquetados. Cada pulsador de un parámetro con varias opciones independientes modifica únicamente su bit. Sus estados se actualizan con los valores que devuelve el sintetizador. Las formas de onda de los osciladores y de ambos LFO, así como el nivel de OSC 2, se eligen en listas desplegables. [Tabla MIDI y frontal del UB-Xa D](https://manualsfile.com/product/k5aobw4g40g.html).

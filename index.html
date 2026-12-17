@@ -3,7 +3,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tamabot · Editor UB-Xa D</title>
-<link rel="stylesheet" href="assets/panel/panel.css?v=global-controls-1">
 <link rel="stylesheet" href="assets/library.css?v=1">
 <style>
 :root{color-scheme:dark;--bg:#10151d;--panel:#1a222e;--well:#111923;--line:#35475d;--blue:#6da4dc;--text:#e0e9f4;--muted:#a1adbf;--mint:#72d7c2;--amber:#e5b46d}
@@ -38,8 +37,6 @@
 @media(max-width:900px){.matrix-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.matrix-slots{grid-template-columns:1fr}.matrix-slot{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #view-panel{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-color:#66889a #17232b}
-#panel.instrument-panel,.panel-caption{width:1560px;max-width:none}
-#panel.instrument-panel{grid-template-columns:repeat(12,minmax(0,1fr))}
 
 
 .globals-values{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,1fr);gap:5px 12px}.globals-values dd{margin:0;color:var(--text)}.globals-values dt{color:var(--muted)}
@@ -51,6 +48,7 @@
 .mpe-settings{margin-top:14px}
 #program-details label{display:block;margin-top:8px}#program-table th[scope=row]{font-weight:500}
 </style>
+<link rel="stylesheet" href="assets/panel/panel.css?v=responsive-controls-1">
 <main>
   <header>
     <div><div class="eyebrow">TAMABOT / EDITOR MIDI</div><h1>UB-Xa D</h1><div class="subtitle">Panel de control · MIDI bidireccional · NRPN de 14 bits</div></div>
@@ -201,7 +199,7 @@
         <dt>Perfil Atrophy global</dt><dd id="global-atrophy-profile"></dd>
       </dl>
       <div class="bar mpe-settings">
-        <label class="field-label">Perfil MPE<select id="mpe-profile" disabled>
+        <label class="field-label mpe-selector"><span>Perfil MPE</span><select id="mpe-profile" disabled>
           <option value="">—</option><option value="0">Desactivado</option><option value="1">Single</option><option value="2">Zonas</option>
         </select></label>
         <button id="apply-mpe" disabled>Aplicar perfil MPE</button>
@@ -417,23 +415,6 @@
 @media(max-width:720px){.dial:after{transform:translate(-50%,-50%) rotate(var(--angle,-135deg)) translateY(-16px)}}
 </style>
 
-<style>
-/* Keep the whole instrument in the viewport while preserving its fixed geometry. */
-#view-panel{overflow-x:clip}
-#panel.instrument-panel,.panel-caption{width:1560px;max-width:none}
-#panel .matrix-slots{grid-template-columns:repeat(4,minmax(0,1fr))}
-#panel .envelope-graphs{grid-template-columns:repeat(2,minmax(0,1fr))}
-#panel .envelope-knobs{grid-template-columns:repeat(4,minmax(0,1fr))}
-#panel .envelope-knobs .control-label{width:100%;overflow-wrap:anywhere;line-height:1.15}
-</style>
-
-<style>
-/* Instrument controls keep the same geometry at every window size. */
-#panel .dial{width:51px;height:51px}
-#panel .dial:after{transform:translate(-50%,-50%) rotate(var(--angle,-135deg)) translateY(-21px)}
-#panel .knobs:not(.matrix-slots):not(.envelope-knobs){grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:10px 5px}
-#panel .control-section[data-group="Ajustes globales · extendido"] .knobs{grid-template-columns:repeat(10,minmax(0,1fr))}
-</style>
 <script src="midi.js?v=lcd-presets-1"></script>
 <script src="editor-parameters.js?v=verified-routing-1"></script>
 <script src="editor-midi.js?v=manual-cc-1"></script>
@@ -443,6 +424,6 @@
 <script src="i18n.js?v=sound-generators-abc-1"></script>
 <script src="sound-generator.js?v=intensity-2"></script>
 <script src="atrophy-generator.js?v=intensity-2"></script>
-<script src="editor.js?v=sound-generator-a-1"></script>
+<script src="editor.js?v=responsive-controls-1"></script>
 <script src="sound-generator-ui.js?v=5"></script>
 </html>
