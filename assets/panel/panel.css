@@ -362,11 +362,43 @@
 #panel .envelope-knobs .control-label { font-size: 10px; }
 #panel .envelope-graph-card h3 > * { min-width: 0; }
 
-#view-atrophy .field-grid, #view-atrophy .pan-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
-  gap: 8px;
+#atrophy-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
+#atrophy-fields .group-fields { min-width: 0; margin: 0; }
+#atrophy-fields .field-grid {
+  --columns: 2;
+  --field-gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--field-gap);
+}
+#atrophy-fields .atrophy-field {
+  flex: 1 0 calc((100% - (var(--columns) - 1) * var(--field-gap)) / var(--columns));
+}
+#atrophy-fields .atrophy-adjustment { width: min(100%, 16rem); }
 #view-atrophy .pan-grid { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+
+@media (max-width: 400px) {
+  #atrophy-fields .field-grid { --columns: 1; }
+}
+@media (min-width: 680px) {
+  #atrophy-fields .field-grid { --columns: 3; }
+}
+@media (min-width: 900px) {
+  #atrophy-fields :is([data-atrophy-group="oscillators"], [data-atrophy-group="filter"]) .field-grid { --columns: 4; }
+}
+@media (min-width: 1150px) {
+  #atrophy-fields [data-atrophy-group="oscillators"] .field-grid { --columns: 5; }
+  #atrophy-fields [data-atrophy-group="filter"] .field-grid { --columns: 7; }
+}
+@media (min-width: 1360px) {
+  #atrophy-fields { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  #atrophy-fields :is([data-atrophy-group="oscillators"], [data-atrophy-group="filter"]) { grid-column: 1 / -1; }
+  #atrophy-fields [data-atrophy-group="vca"] .field-grid { --columns: 6; }
+}
 .atrophy-field, .pan-voice { min-width: 0; }
 .atrophy-field label { min-height: 0; font-size: 12px; }
 .atrophy-field p { min-height: 0; overflow-wrap: anywhere; }

@@ -185,13 +185,17 @@ function renderSequence() {
 }
 
 const ATROPHY_GROUPS = [
-  ['LFO y opciones globales',0,3], ['Osciladores',3,13], ['Filtro',13,26], ['VCA',26,32]
+  ['lfo', 'LFO y opciones globales', 0, 3],
+  ['vca', 'VCA', 26, 32],
+  ['oscillators', 'Osciladores', 3, 13],
+  ['filter', 'Filtro', 13, 26]
 ];
 
 function renderAtrophyFields() {
   if (!activeAtrophy) { $('atrophy-fields').replaceChildren(); return; }
-  const groups = ATROPHY_GROUPS.map(([title,start,end]) => {
+  const groups = ATROPHY_GROUPS.map(([group, title, start, end]) => {
     const section = document.createElement('div'); section.className = 'group-fields';
+    section.dataset.atrophyGroup = group;
     const heading = document.createElement('h3'); heading.textContent = title;
     const grid = document.createElement('div'); grid.className = 'field-grid';
     for (let id = start; id < end; id++) {
