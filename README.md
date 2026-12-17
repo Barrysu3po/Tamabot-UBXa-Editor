@@ -1,20 +1,22 @@
 # Tamabot UB-Xa D Web Editor
 
-Editor web estático para controlar y leer el Behringer UB-Xa D desde Chrome o Edge de escritorio. No requiere servidor de aplicación ni dependencias. El repositorio es [Barrysu3po/Tamabot-UBXa-Editor](https://github.com/Barrysu3po/Tamabot-UBXa-Editor), con publicación en GitHub Pages.
+Editor web estático para controlar y leer el Behringer UB-Xa D desde un navegador de escritorio con Web MIDI. El repositorio es [Barrysu3po/Tamabot-UBXa-Editor](https://github.com/Barrysu3po/Tamabot-UBXa-Editor), con publicación en GitHub Pages.
 
 ## Estado actual
 
 - Catálogo gráfico de 180 parámetros NRPN documentados: mandos de preset, controles discretos, ocho buses de matriz de modulación, arpegiador y ajustes globales. Cutoff (640) y resonancia (641) se comprobaron físicamente en ambos sentidos por USB en canal 1. El decodificador acepta ambos órdenes de bytes del valor NRPN y no retransmite los mensajes recibidos.
 - Lectura SysEx de Upper/Lower, comparación y copia del programa actual, posiciones A–D 001–128 y perfiles Atrophy. El lector comprueba tramas y checksum y se validó con UB-Xa D Desktop, firmware 0.3.124.
 - Edición de secuencia, notas y panorama Atrophy en una copia en memoria; reproductor MIDI de secuencias; mapa editable de 32 campos Atrophy. La escucha de ligaduras y pausas, la lectura de bancos y las copias sin modificar presets se documentan en [secuenciador](docs/secuenciador-interno.md) y [Atrophy](docs/atrophy.md).
-- Biblioteca local de instantáneas NRPN y una biblioteca IndexedDB para volcados SysEx completos, lectura secuencial de bancos con progreso/cancelación, importación/exportación .syx y copias JSON. El escaneo de 128 posiciones está implementado localmente y aún requiere una sesión de validación completa en hardware.
+- Biblioteca local de instantáneas NRPN y una biblioteca IndexedDB para volcados SysEx completos, lectura secuencial de bancos con progreso/cancelación, importación/exportación .syx y copias JSON. Con el UB-Xa D conectado se comprobó la cancelación en el banco B y la lectura de una posición que faltaba. La restauración del respaldo JSON recuperó 512 sonidos.
 - Interfaz organizada en tres pestañas: Panel con una placa visual inspirada en la distribución real del UB-Xa D (madera lateral, bandas azules, grupos de osciladores, filtro, envolventes y modulación); Atrophy con 32 valores y 16 panoramas en una sola vista; Biblioteca para sonidos locales e intercambio JSON. Los NRPN extendidos permanecen visibles en módulos adicionales.
 
-El Panel muestra el catálogo NRPN organizado por grupos y ofrece controles discretos cuando el manual define enumeraciones. Los ajustes globales y los parámetros que combinan alcance global y preset requieren marcar **Habilitar ajustes globales y de sistema**. La cobertura física es parcial: cutoff y resonancia están confirmados en transmisión y recepción. El usuario también confirmó el retorno de los mandos físicos de portamento, detune y detune de voces. Esos tres figuran entre los 46 parámetros comprobados por envío NRPN y lectura del búfer Upper; el retorno físico de los otros 43 sigue pendiente. Los restantes controles siguen basados en la tabla del manual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
+El Panel muestra el catálogo NRPN organizado por grupos y ofrece controles discretos cuando el manual define enumeraciones. Los ajustes globales y los parámetros que combinan alcance global y preset requieren marcar **Habilitar ajustes globales y de sistema**. La cobertura física es parcial: cutoff y resonancia están confirmados en transmisión y recepción. El usuario también confirmó el retorno de los mandos físicos de portamento, detune y detune de voces. Esos tres figuran entre los 46 parámetros comprobados por envío NRPN y lectura del búfer Upper; El usuario confirmó posteriormente que los demás mandos que probó se reflejaban en el editor, salvo volumen maestro, Balance y Master Tune. Queda registrar el retorno físico de los controles que aún carecen de evidencia individual. Algunos campos de Atrophy continúan editables, pero sin efecto acústico confirmado; la interfaz los marca como pendientes. La lectura SysEx se validó con el modelo Desktop y firmware indicados, no con todos los modelos o versiones. No se presentan los restantes mandos físicos como controles editables hasta contar con un mapeo fiable.
 
 Para el UB-Xa D con firmware 0.3.124, el lector Upper/Lower interpreta campos adicionales comprobados. Se han retirado lecturas discretas cuya posición no coincide con la guía; la lectura no implica validación de retorno físico. Véase [parametros-upper.md](docs/parametros-upper.md).
 
 ## Abrir el editor
+
+Chrome se usó para las pruebas del proyecto y Edge es otra opción de escritorio. El usuario confirmó que el editor funciona en Firefox de escritorio con su UB-Xa D conectado.
 
 Para probar Web MIDI desde este ordenador, inicia un servidor local en la carpeta del proyecto:
 
@@ -22,7 +24,7 @@ Para probar Web MIDI desde este ordenador, inicia un servidor local en la carpet
 python3 -m http.server 8766 --bind 127.0.0.1
 ```
 
-En Chrome o Edge abre `http://127.0.0.1:8766/`, pulsa **Activar MIDI** y selecciona por separado entrada, salida y canal. Con USB en el UB-Xa D, activa **Surface NRPN** y **USB Control → NRPN Tx/Rx**. **Simular filtro** permite explorar los indicadores sin conectar el sintetizador.
+Desde el navegador abre `http://127.0.0.1:8766/`, pulsa **Activar MIDI** y selecciona por separado entrada, salida y canal. Con USB en el UB-Xa D, activa **Surface NRPN** y **USB Control → NRPN Tx/Rx**. **Simular filtro** permite explorar los indicadores sin conectar el sintetizador.
 
 GitHub Pages está configurado desde `main` en [barrysu3po.github.io/Tamabot-UBXa-Editor](https://barrysu3po.github.io/Tamabot-UBXa-Editor/). Cada publicación en `main` activa el despliegue habitual del sitio; no se lanzan Actions manualmente.
 
@@ -96,7 +98,9 @@ Si el sonido usa un perfil global, C lee ese perfil y lo incorpora temporalmente
 - Confirmar con el UB-Xa D físico la recuperación de una lectura de banco tras desconectar y volver a conectar el USB. En Chrome con MIDI simulado se interrumpió la lectura a 126 de 128 posiciones, se restablecieron los puertos y se completó el banco al solicitar las dos posiciones restantes.
 - Confirmar qué mandos se probaron individualmente y comprobar el retorno de los tres mandos maestros. El usuario observó retorno en los demás mandos que probó. El resto del catálogo y los rangos que aún requieren validación se documentan en [parámetros Upper](docs/parametros-upper.md) y [catálogo NRPN](catalogo-nrpn.md).
 - Comprobar los efectos acústicos pendientes de Atrophy y revisar las opciones enumeradas del Panel que aún necesitan traducción.
-- Validar por separado el envío de los siete ajustes de sistema de solo lectura, los valores restantes de las máscaras probadas y el retorno físico que indica el catálogo.
+- Escuchar en el sintetizador las combinaciones del nuevo modo Extremo de los tres generadores tras recalibrar las intensidades.
+
+Los siete ajustes de sistema sin escritura verificada se consultan en los volcados y el comparador SysEx.
 
 La hoja de ruta persistente está en [docs/roadmap.md](docs/roadmap.md); la biblioteca SysEx se describe en [docs/biblioteca-sysex.md](docs/biblioteca-sysex.md).
 

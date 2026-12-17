@@ -8,7 +8,7 @@
 - **Atrophy:** la biblioteca web ya permite asociar un perfil a cada copia compatible y restaurar esas asociaciones desde JSON. Queda comprobar los efectos de los campos pendientes. Véase [Atrophy por sonido](atrophy.md#atrophy-por-sonido-de-la-biblioteca).
 - **Biblioteca:** conservar y organizar volcados SysEx completos, con ubicación de banco, importación/exportación, búsqueda y copias portables. La recuperación tras desconexión está comprobada en Chrome con MIDI simulado. Falta repetirla con el USB del sintetizador.
 
-## Generadores MIDI después de validar los controles
+## Generadores MIDI
 
 | Generador | Alcance |
 | --- | --- |
@@ -16,7 +16,7 @@
 | B · Ajustes extendidos | Implementado con parámetros verificados de Upper, aplicación directa, biblioteca independiente y hasta 16 niveles de deshacer. |
 | C · Atrophy | Implementado con SysEx limitado al búfer Upper, biblioteca independiente y hasta 16 niveles de deshacer. |
 
-Cada generador tendrá tres intensidades. **Sutil** y **Normal** deben producir resultados musicalmente utilizables. **Extremo** permite resultados extraños y experimentales dentro de los rangos que admite el instrumento. Cada generador tendrá su propia biblioteca de valores para guardar, cargar, exportar e importar ajustes. El envío MIDI actuará sobre el sonido activo o el perfil confirmado y la generación nunca guardará el resultado en los bancos de presets.
+Cada generador ofrece **Sutil**, **Normal** y **Extremo**, con su propia biblioteca para guardar, cargar, exportar e importar ajustes. El Normal actual usa la intensidad del Extremo anterior. Queda escuchar la calibración del nuevo Extremo en el instrumento. La generación actúa sobre el sonido activo en el búfer de edición.
 
 El generador C usa el perfil incrustado en Upper. Si el sonido usa un perfil global, copia sus datos mediante una solicitud de lectura y mantiene la edición en el búfer.
 
@@ -27,4 +27,4 @@ El generador C usa el perfil incrustado en Upper. Si el sonido usa un perfil glo
 3. La copia JSON transporta volcados completos, secuencias y Atrophy; los archivos `.syx` importados se validan antes de guardarse.
 4. El idioma cambia toda la interfaz y se mantiene al volver a abrirla.
 5. Los parámetros no medidos en el hardware quedan marcados con claridad.
-6. La revisión final comprueba el panel en Chrome/Edge y el protocolo con un UB-Xa D conectado, sin escribir presets.
+6. El funcionamiento con un UB-Xa D conectado se comprueba sin escribir presets. Chrome se usó en las pruebas del proyecto y el usuario confirmó el funcionamiento en Firefox de escritorio con su UB-Xa D.
