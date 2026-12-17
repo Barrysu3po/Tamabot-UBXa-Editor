@@ -71,35 +71,36 @@ function createSoundVariation(values, mode, random = Math.random) {
     const current = values[id];
     if (!Number.isInteger(current)) continue;
     if (id === 262 || id === 518 || id === 520) {
-      if (intensity && random() < [0, .38, .8][intensity]) {
-        entries.push([id,choose(id === 262 ? (intensity === 1 ? [0,1,2,5] : [2,3,4,6,7]) : [0,1,2])]);
+      if (random() < [.38,.8,1][intensity]) {
+        const shapes = [[0,1,2,5],[2,3,4,6,7],[3,4,6,7]][intensity];
+        entries.push([id,choose(id === 262 ? shapes : [0,1,2])]);
       }
       continue;
     }
-    if (intensity === 0 && ![257,259,384,385,387,388,389,391,512,514,640,641,642].includes(id)) continue;
     if (current < min || current > max) continue;
-    const spread = [0.075,0.27,0.73][intensity] * (max - min);
+    const spread = [.27,.73,1][intensity] * (max - min);
     const step = Math.round((random() - random()) * spread);
-    const next = Math.max(min, Math.min(max, current + step));
+    const next = intensity === 2 && random() < .4
+      ? choose([min,max]) : Math.max(min, Math.min(max, current + step));
     if (next !== current) entries.push([id,next]);
   }
 
   const routes = [
-    [[14,4],[28,4],[14,19]],
     [[14,4],[28,8],[17,19],[10,21],[14,23],[28,5]],
-    [[39,22],[41,17],[16,8],[18,23],[40,20],[15,31],[29,30]]
+    [[39,22],[41,17],[16,8],[18,23],[40,20],[15,31],[29,30]],
+    [[39,22],[41,17],[16,8],[18,23],[40,20],[15,31],[29,30],[40,33],[16,6],[41,16]]
   ];
   const buses = Array.from({length:8}, (_,index) => index)
     .filter(bus => [768 + bus,776 + 2 * bus,777 + 2 * bus].every(id => Number.isInteger(values[id])))
     .filter(bus => SOUND_GENERATOR_MATRIX_DESTINATIONS.has(values[777 + bus * 2]));
   const empty = buses.filter(bus => !values[776 + 2 * bus] || !values[777 + 2 * bus]);
-  for (let count = 0; count <= intensity; count++) {
+  for (let count = 0; count < [2,3,5][intensity]; count++) {
     const choices = empty.filter(bus => buses.includes(bus));
     const bus = choose(choices.length ? choices : buses);
     if (bus === undefined) break;
     buses.splice(buses.indexOf(bus), 1);
-    const depth = Math.round([350,1100,3400][intensity] * (.45 + .55 * random()));
-    if (!choices.length && intensity < 2) {
+    const depth = Math.round([1100,3400,3992][intensity] * (intensity === 2 ? .72 + .28 * random() : .45 + .55 * random()));
+    if (!choices.length && intensity === 0) {
       const current = values[768 + bus];
       const next = current + Math.round((random() - random()) * depth);
       if (next !== current && soundGeneratorValue(768 + bus,current) && soundGeneratorValue(768 + bus,next)) {
@@ -109,7 +110,7 @@ function createSoundVariation(values, mode, random = Math.random) {
     }
     const [source,destination] = choose(routes[intensity]);
     entries.push([776 + 2 * bus,source],[777 + 2 * bus,destination],
-      [768 + bus,8192 + (intensity === 2 && random() < .5 ? -depth : depth)]);
+      [768 + bus,8192 + (intensity > 0 && random() < .5 ? -depth : depth)]);
   }
   return entries;
 }
@@ -129,9 +130,9 @@ function createExtendedVariation(values, mode, random = Math.random) {
     change(id, Math.max(min, Math.min(max, current + Math.round((random() - random()) * radius))));
   };
 
-  for (const id of [392,393,394,395,396]) nudge(id,[420,1600,6100][intensity]);
-  for (const id of [533,647,657]) nudge(id,[4,13,35][intensity]);
-  if (intensity === 2) {
+  for (const id of [392,393,394,395,396]) nudge(id,[1600,6100,10240][intensity]);
+  for (const id of [533,647,657]) nudge(id,[13,35,72][intensity]);
+  if (intensity > 0) {
     // Change oscillator/filter LFO routes without introducing volume modulation.
     change(263, choose([1,2,4,5,6,7]));
     change(264, choose([0,1,2,3]));
@@ -139,23 +140,21 @@ function createExtendedVariation(values, mode, random = Math.random) {
   }
 
   if (values[1024] === 1) {
-    if (intensity === 2) {
-      change(1025, choose([3,4,5,8,11]));
-      change(1027, choose([0,2,4,5,6]));
-      change(1028, choose([16,29,53,88,95]));
+    if (intensity > 0) {
+      change(1025, choose(intensity === 1 ? [3,4,5,8,11] : [4,5,9,10,11]));
+      change(1027, choose(intensity === 1 ? [0,2,4,5,6] : [0,3,5,6]));
+      change(1028, choose(intensity === 1 ? [16,29,53,88,95] : [16,22,91,95]));
       change(1029, choose([0,1]));
-      change(1030, choose([2,3,4,5]));
-      change(1031, choose([0,3,7,10]));
-      change(1032, choose([2,5,8,10]));
+      change(1030, choose(intensity === 1 ? [2,3,4,5] : [4,5]));
+      change(1031, choose(intensity === 1 ? [0,3,7,10] : [0,9,10]));
+      change(1032, choose(intensity === 1 ? [2,5,8,10] : [8,9,10]));
     } else {
-      nudge(1028,[8,24][intensity]);
-      nudge(1031,[2,4][intensity]);
-      nudge(1032,[1,2][intensity]);
-      if (intensity === 1) {
-        change(1025,choose([0,1,2,3,6,7]));
-        change(1027,choose([0,1,2,4,5]));
-        nudge(1030,1);
-      }
+      nudge(1028,24);
+      nudge(1031,4);
+      nudge(1032,2);
+      change(1025,choose([0,1,2,3,6,7]));
+      change(1027,choose([0,1,2,4,5]));
+      nudge(1030,1);
     }
   }
   return entries;

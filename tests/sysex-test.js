@@ -353,7 +353,7 @@ for (const mode of SOUND_GENERATOR_MODES) {
   check(entries.every(([id,value])=>panning[id-ATROPHY_PAN_FIRST]===value) &&
     bytes.every((value,i)=>value===baseAtrophy[i] || (i>=717 && i<733)), 'el panorama solo cambia los 16 bytes previstos');
   const spread = Math.max(...panning)-Math.min(...panning);
-  check(mode==='subtle' ? spread<=24 : mode==='normal' ? spread>=35&&spread<=75 : spread>=150,
+  check(mode==='subtle' ? spread>=35&&spread<=75 : mode==='normal' ? spread>=150&&spread<255 : spread===255,
     'Sutil, Normal y Extremo tienen aperturas estéreo diferentes');
 }
 for (const invalid of [original.dump,currentBytes,Uint8Array.from(globalsFrames.flat())]) {

@@ -60,7 +60,7 @@ for (const mode of SOUND_GENERATOR_MODES) {
     const plan = prepareSoundGeneratorChange(initialExtended,preset,'B');
     check(plan.changes.length > 0 && entries.every(([id,value]) => soundGeneratorValue(id,value,'B')), 'los tres modos de B generan valores válidos');
     check(plan.expected.slice(739).every((byte,index) => byte === extendedReference[index + 739]), 'B solo escribe Upper');
-    check(!entries.some(([id]) => id <= 266) || mode === 'extreme', 'las rutas de LFO solo varían en Extremo');
+    check(!entries.some(([id]) => id <= 266) || mode !== 'subtle', 'las rutas de LFO solo varían en Normal y Extremo');
     const after = program(plan.expected);
     const undo = recoverableSoundGeneratorChanges(after,{bytes:extendedReference,original:plan.original},plan.changes);
     const restored = expectedSoundGeneratorProgram(after.bytes,firmware,undo);

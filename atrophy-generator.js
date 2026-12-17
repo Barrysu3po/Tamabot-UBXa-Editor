@@ -18,11 +18,11 @@ function createAtrophyVariation(values, mode, random = Math.random) {
   for (const [id,[min,max]] of ATROPHY_GENERATOR_RULES) {
     const current = values[id];
     if (!Number.isInteger(current)) continue;
-    if (intensity === 0 && ![521,522,523,524,527,528,530,665,666].includes(id)) continue;
-    if (intensity < 2 && (current < min || current > max)) continue;
-    const spread = [0.07,0.24,0.75][intensity] * (max - min);
+    if (intensity === 0 && (current < min || current > max)) continue;
+    const spread = [.24,.75,1][intensity] * (max - min);
     const delta = Math.round((random() - random()) * spread);
-    const next = Math.max(min, Math.min(max, current + delta));
+    const next = intensity === 2 && random() < .5
+      ? (random() < .5 ? min : max) : Math.max(min, Math.min(max, current + delta));
     if (next !== current) entries.push([id,next]);
   }
   return entries;
@@ -41,9 +41,9 @@ function createAtrophyPanning(panning, mode, random = Math.random) {
   const clamp = value => Math.max(0,Math.min(255,Math.round(value)));
   return voices.map((voice,index) => {
     const direction = index % 2 ? 1 : -1;
-    const value = intensity === 0 ? panning[voice] + direction * (4 + 8 * random())
-      : intensity === 1 ? panning[voice] * .55 + (128 + direction * (42 + 35 * random())) * .45
-      : direction > 0 ? 205 + 50 * random() : 50 * random();
+    const value = intensity === 0 ? panning[voice] * .55 + (128 + direction * (42 + 35 * random())) * .45
+      : intensity === 1 ? (direction > 0 ? 205 + 50 * random() : 50 * random())
+      : direction > 0 ? 255 : 0;
     return [ATROPHY_PAN_FIRST + voice,clamp(value)];
   });
 }
