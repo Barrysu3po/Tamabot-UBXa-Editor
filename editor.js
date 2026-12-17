@@ -211,8 +211,13 @@ function renderAtrophyFields() {
       adjustment.append(fader, input);
       const status = document.createElement('span'); status.className = 'field-status';
       status.textContent = effect ? 'Efecto medido' : 'Efecto pendiente';
-      const hint = document.createElement('p'); hint.textContent = effect || 'Parámetro identificado; efecto acústico aún no confirmado.';
-      card.append(label, adjustment, status, hint); grid.append(card);
+      card.append(label, adjustment, status);
+      if (effect) {
+        const hint = document.createElement('p');
+        hint.textContent = effect;
+        card.append(hint);
+      }
+      grid.append(card);
     }
     section.append(heading, grid); return section;
   });
