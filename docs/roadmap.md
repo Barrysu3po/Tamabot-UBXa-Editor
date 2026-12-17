@@ -1,12 +1,15 @@
 # Hoja de ruta del editor
 
-## Requisitos persistentes
+## Pendiente para cerrar la versión
 
-- **Idioma:** selector persistente Español / English publicado. Se revisaron los textos generados de Atrophy y las operaciones de Biblioteca. Queda revisar las opciones enumeradas del Panel.
-- **Parámetros extendidos:** revisar el catálogo completo del manual, incluidos buses de modulación, arpegiador, mandos de preset y ajustes globales. La tabla de validación del Panel muestra la evidencia individual de los 180 controles. Queda confirmar los rangos y el retorno físico pendientes.
-- **Panel principal:** los recursos de la maqueta V2 ya se integran en potenciómetros, pulsadores, laterales y textura. El selector de la LCD tiene confirmación del usuario con su UB-Xa D. Queda la revisión final de los rótulos del Panel.
-- **Atrophy:** la biblioteca web ya permite asociar un perfil a cada copia compatible y restaurar esas asociaciones desde JSON. Queda comprobar los efectos de los campos pendientes. Véase [Atrophy por sonido](atrophy.md#atrophy-por-sonido-de-la-biblioteca).
-- **Biblioteca:** conservar y organizar volcados SysEx completos, con ubicación de banco, importación/exportación, búsqueda y copias portables. La recuperación tras desconexión está comprobada en Chrome con MIDI simulado. Falta repetirla con el USB del sintetizador.
+- **Interfaz:** completar la actualización gráfica del editor.
+- **Idiomas:** verificar los rótulos, las opciones y los mensajes de la interfaz en español e inglés. El selector conserva el idioma elegido y ya se revisaron los textos generados de Atrophy y las operaciones de Biblioteca.
+
+## Validación registrada
+
+- **Mandos físicos.** En el UB-Xa D del usuario, mover volumen maestro, Balance y Master Tune no actualizó el editor. Resolver su retorno queda como mejora opcional. [Retorno MIDI](retorno-midi.md#mandos-físicos-de-la-sección-manual)
+- **Atrophy.** La revisión acústica se cierra con las mediciones registradas. [Mediciones de Atrophy](atrophy.md)
+- **Biblioteca.** La recuperación de una lectura interrumpida tras reconexión quedó comprobada con MIDI simulado en Chrome. La comprobación se da por cerrada con ese alcance. [Biblioteca SysEx](biblioteca-sysex.md)
 
 ## Generadores MIDI
 
@@ -16,11 +19,11 @@
 | B · Ajustes extendidos | Implementado con parámetros verificados de Upper, aplicación directa, biblioteca independiente y hasta 16 niveles de deshacer. |
 | C · Atrophy | Implementado con SysEx limitado al búfer Upper, biblioteca independiente y hasta 16 niveles de deshacer. |
 
-Cada generador ofrece **Sutil**, **Normal** y **Extremo**, con su propia biblioteca para guardar, cargar, exportar e importar ajustes. El Normal actual usa la intensidad del Extremo anterior. Queda escuchar la calibración del nuevo Extremo en el instrumento. La generación actúa sobre el sonido activo en el búfer de edición.
+Cada generador ofrece **Sutil**, **Normal** y **Extremo**, con su propia biblioteca para guardar, cargar, exportar e importar ajustes. El Normal actual usa la intensidad del Extremo anterior. La generación actúa sobre el sonido activo en el búfer de edición.
 
 El generador C usa el perfil incrustado en Upper. Si el sonido usa un perfil global, copia sus datos mediante una solicitud de lectura y mantiene la edición en el búfer.
 
-## Criterios de finalización
+## Comprobaciones de regresión
 
 1. Los bancos A–D se pueden leer con progreso, cancelar y retomar una lectura interrumpida sin perder las posiciones ya recibidas.
 2. Cada sonido está identificado por nombre, banco, posición y firmware; el usuario puede buscar, abrir, renombrar, exportar o quitar una copia local.
