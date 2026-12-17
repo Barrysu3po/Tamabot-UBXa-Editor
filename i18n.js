@@ -307,9 +307,10 @@ for (const [source, translation] of [
   ['UB-Xa (teclado)', 'UB-Xa (keyboard)'],
   ['Conecta el sintetizador para leer Upper, Lower o una posición de banco.', 'Connect the synth to read Upper, Lower or a bank slot.'],
   ['Activa la posición guardada en el sintetizador y lee Upper.', 'Select the stored slot on the synth and read Upper.'],
-  ['En modo teclado, los generadores MIDI y la escritura de ajustes globales permanecen reservados al UB-Xa D.', 'In keyboard mode, MIDI generators and editing global settings are reserved for the UB-Xa D.'],
+  ['Modo teclado. Los ajustes globales compatibles son de solo lectura. Los generadores MIDI requieren un UB-Xa D.', 'Keyboard mode. Supported global settings are read-only. MIDI generators require a UB-Xa D.'],
   ['Edición MPE validada en UB-Xa D.', 'MPE editing verified on the UB-Xa D.'],
   ['Generadores MIDI validados en UB-Xa D.', 'MIDI generators verified on the UB-Xa D.'],
+  ['Las dos copias deben tener la misma longitud.', 'Both backups must have the same length.'],
   ['Las dos copias deben pertenecer al mismo modelo.', 'Both backups must be from the same model.']
 ]) UI_EN.set(source, translation);
 

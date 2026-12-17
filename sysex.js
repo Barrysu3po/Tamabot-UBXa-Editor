@@ -142,11 +142,23 @@ const GLOBAL_FIELDS_03124 = {
   1666:[52,255], 1667:[53,255], 1668:[54,255], 1669:[55,255]
 };
 
-function decodeUbxaGlobals(bytes, firmware) {
-  if (bytes.length !== 65 || firmware.join('.') !== '0.3.124') return null;
+// Shared, documented fields before the version-dependent Transpose slot.
+const KEYBOARD_GLOBAL_FIELDS = {
+  8:[1,127], 9:[2,2], 10:[3,2], 136:[4,96], 137:[5,96], 904:[6,1], 911:[13,7], 912:[14,1]
+};
+
+function ubxaGlobalFields(byteLength, firmware, desktop) {
+  if (firmware.join('.') !== '0.3.124') return null;
+  if (desktop) return byteLength === 65 ? GLOBAL_FIELDS_03124 : null;
+  return byteLength === 64 || byteLength === 65 ? KEYBOARD_GLOBAL_FIELDS : null;
+}
+
+function decodeUbxaGlobals(bytes, firmware, desktop = true) {
+  const fields = ubxaGlobalFields(bytes.length, firmware, desktop);
+  if (!fields) return null;
   const settings = {values:{}};
   if (bytes[11] <= 7) settings.atrophy = bytes[11];
-  for (const [id, [offset, max, min = 0]] of Object.entries(GLOBAL_FIELDS_03124)) {
+  for (const [id, [offset, max, min = 0]] of Object.entries(fields)) {
     if (bytes[offset] >= min && bytes[offset] <= max) settings.values[id] = bytes[offset];
   }
   return settings;
@@ -195,7 +207,7 @@ function createUbxaPatchReader(part, filePrefix = UBXA_D_FILE) {
       if (data.length !== length) throw new Error('Volcado SysEx incompleto.');
       frames.push(...message);
       const result = {firmware, byteLength:length, bytes:new Uint8Array(data), dump:new Uint8Array(frames)};
-      if (globals) return {...result, globals:desktop ? decodeUbxaGlobals(data, firmware) : null};
+      if (globals) return {...result, globals:decodeUbxaGlobals(data, firmware, desktop)};
       if (program) return {...result, program:desktop ? decodeUbxaCurrentProgram(data, firmware) : null};
       const sections = profile ? inspectUbxaAtrophy(data, firmware) : inspectUbxaSections(data, firmware);
       const fields = profile ? {name:sections?.atrophyName} : decodeUbxaPatch(data, firmware, desktop);
@@ -324,12 +336,13 @@ function compareUbxaGlobalsFiles(before, after) {
   if (baseline.firmware.join('.') !== current.firmware.join('.')) {
     throw new Error('Las dos copias deben tener el mismo firmware.');
   }
+  if (baseline.byteLength !== current.byteLength) throw new Error('Las dos copias deben tener la misma longitud.');
   const differences = [];
   for (const [offset, previous] of baseline.bytes.entries()) {
     const next = current.bytes[offset];
     if (previous !== next) differences.push({offset, previous, next});
   }
-  return {firmware:baseline.firmware, differences};
+  return {firmware:baseline.firmware, byteLength:baseline.byteLength, model:baseline.dump[6], differences};
 }
 
 function decodeUbxaSysexFile(input) {

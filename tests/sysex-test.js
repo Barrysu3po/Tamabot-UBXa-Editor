@@ -339,8 +339,15 @@ const keyboardPatch = keyboardUpper.map(keyboardRead).at(-1);
 check(keyboardPatch.dump[6] === 0x21 && keyboardPatch.values[640] !== undefined &&
   keyboardPatch.values[11] === undefined, 'lee el mapa común sin aplicar los campos verificados solo en Desktop');
 const keyboardGlobals = Uint8Array.from(keyboardFrames(globalsFrames).flat());
-check(decodeUbxaGlobalsFile(keyboardGlobals).globals === null &&
-  decodeUbxaGlobalsFile(keyboardGlobals).dump[6] === 0x21, 'conserva Globals del teclado en bruto');
+const keyboardSettings = decodeUbxaGlobalsFile(keyboardGlobals);
+check(keyboardSettings.dump[6] === 0x21 && keyboardSettings.globals.atrophy === 4 &&
+  keyboardSettings.globals.values[8] === 64 && keyboardSettings.globals.values[136] === 12 &&
+  keyboardSettings.globals.values[1155] === undefined && keyboardSettings.globals.values[1165] === undefined,
+  'lee los campos globales comunes del teclado sin aplicar desplazamientos del Desktop');
+check(decodeUbxaGlobals(keyboardSettings.bytes.slice(0,64),[0,3,124],false).values[8] === 64 &&
+  decodeUbxaGlobals(keyboardSettings.bytes.slice(0,63),[0,3,124],false) === null &&
+  decodeUbxaGlobals(keyboardSettings.bytes,[0,3,125],false) === null,
+  'lee los dos tamaños admitidos y conserva formatos desconocidos en bruto');
 const keyboardProgram = Uint8Array.from(keyboardFrames(currentProgramFixture()).flat());
 check(decodeUbxaCurrentProgramFile(keyboardProgram).program === null, 'conserva Current Program del teclado en bruto');
 let rejectedModelComparison = false;

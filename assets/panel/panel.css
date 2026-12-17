@@ -250,7 +250,7 @@
 #panel .control-section {
   --module-accent: #80aabb;
   grid-column: span 1;
-  align-self: start;
+  align-self: stretch;
   min-width: 0;
   padding: 11px 12px 13px;
   border: 1px solid #536674;
@@ -404,6 +404,22 @@
 #panel .front-panel-column .control-section { width: 100%; }
 #panel .front-panel-column [data-group="Envolventes"] > .knobs:empty { display: none; }
 
+#panel > #extended-generator {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  background: #192833;
+  border-top-color: #779bae;
+}
+
+@media (min-width: 691px) {
+  #panel .front-panel-column {
+    grid-template-rows: 1fr;
+    align-content: stretch;
+  }
+  #panel .front-panel-column:nth-child(2) { grid-template-rows: auto 1fr; }
+  #panel .front-panel-column:nth-child(3) { grid-template-rows: auto auto 1fr; }
+}
 @media (min-width: 721px) {
   .connection { grid-template-columns: auto repeat(2, minmax(100px, 1fr)) auto auto auto; }
 }

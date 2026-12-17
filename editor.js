@@ -508,10 +508,10 @@ $('download-globals').onclick = () => {
   if (lastGlobalsDump) downloadDump(lastGlobalsDump, dumpFileModel(lastGlobalsDump) + '-Globals.syx');
 };
 
-function globalsDifferenceLabel(offset, firmware, desktop) {
-  if (!desktop || firmware.join('.') !== '0.3.124') return '';
+function globalsDifferenceLabel(offset, fields) {
+  if (!fields) return '';
   if (offset === 11) return 'Perfil Atrophy global';
-  const id = Object.keys(GLOBAL_FIELDS_03124).find(id => GLOBAL_FIELDS_03124[id][0] === offset);
+  const id = Object.keys(fields).find(id => fields[id][0] === offset);
   return PARAMS.find(item => item.id === Number(id))?.name || '';
 }
 
@@ -531,11 +531,11 @@ async function compareGlobalsCopies() {
     if ([previous, next].some(file => file.size > 4096)) throw new Error('El archivo es demasiado grande para una copia Globals.');
     const [before, after] = await Promise.all([previous.arrayBuffer(), next.arrayBuffer()]);
     if (revision !== globalsComparison) return;
-    const {firmware, differences} = compareUbxaGlobalsFiles(before, after);
-    const desktop = new Uint8Array(before)[6] === UBXA_D_FILE[6];
+    const {firmware, byteLength, model, differences} = compareUbxaGlobalsFiles(before, after);
+    const fields = ubxaGlobalFields(byteLength, firmware, model === UBXA_D_FILE[6]);
     const rows = differences.map(({offset, previous, next}) => {
       const row = document.createElement('tr');
-      for (const value of [offset, globalsDifferenceLabel(offset, firmware, desktop) || '—', previous, next]) {
+      for (const value of [offset, globalsDifferenceLabel(offset, fields) || '—', previous, next]) {
         const cell = document.createElement('td');
         cell.textContent = value;
         row.append(cell);
@@ -1914,8 +1914,9 @@ for (const names of [['Control'], ['Oscilador 1', 'Oscilador 2'], ['Filtro', 'En
   column.append(...names.map(sectionByName));
   frontPanel.append(column);
 }
-instrumentPanel.querySelector('.instrument-brand').after(frontPanel);
-for (const name of ['Ajustes globales · extendido', 'Matriz de modulación · extendido']) {
-  const section = sectionByName(name);
-  if (section) instrumentPanel.append(section);
-}
+instrumentPanel.querySelector('.instrument-brand').after(
+  frontPanel,
+  sectionByName('Matriz de modulación · extendido'),
+  $('extended-generator')
+);
+instrumentPanel.append(sectionByName('Ajustes globales · extendido'));
